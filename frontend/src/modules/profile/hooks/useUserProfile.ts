@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth';
 import { Address } from '../../../types';
 import {
@@ -11,7 +12,22 @@ import {
 
 export const useUserProfile = () => {
   const { currentUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'address'>('profile');
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const tabParam = searchParams.get('tab');
+  const fromParam = searchParams.get('from');
+
+  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'security' | 'address'>(() => {
+    if (tabParam === 'orders') return 'orders';
+    if (tabParam === 'address') return 'address';
+    if (tabParam === 'security') return 'security';
+    return 'profile';
+  });
+
+  const [defaultAddressId, setDefaultAddressId] = useState<string | number | null>(() => {
+    return localStorage.getItem('nexa_default_address_id');
+  });
 
   // Profile State
   const [profileForm, setProfileForm] = useState({
@@ -33,13 +49,24 @@ export const useUserProfile = () => {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newAddr, setNewAddr] = useState({
+  const [newAddr, setNewAddr] = useState<{
+    label: string;
+    phone: string;
+    street_address: string;
+    city: string;
+    country: string;
+    postal_code: string;
+    latitude?: number | null;
+    longitude?: number | null;
+  }>({
     label: '',
     phone: '',
     street_address: '',
     city: '',
     country: 'Indonesia',
     postal_code: '',
+    latitude: null,
+    longitude: null,
   });
 
   useEffect(() => {
@@ -94,13 +121,36 @@ export const useUserProfile = () => {
     }
   };
 
+  const handleSetDefaultAddress = (id: number | string) => {
+    localStorage.setItem('nexa_default_address_id', String(id));
+    setDefaultAddressId(id);
+  };
+
+  const handleSelectForCheckout = (id: number | string) => {
+    localStorage.setItem('nexa_default_address_id', String(id));
+    setDefaultAddressId(id);
+    navigate('/checkout');
+  };
+
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createAddress(newAddr);
+      const created = await createAddress(newAddr);
       setIsAddModalOpen(false);
-      setNewAddr({ label: '', phone: '', street_address: '', city: '', country: 'Indonesia', postal_code: '' });
+      setNewAddr({
+        label: '',
+        phone: '',
+        street_address: '',
+        city: '',
+        country: 'Indonesia',
+        postal_code: '',
+        latitude: null,
+        longitude: null,
+      });
       loadAddresses();
+      if (created?.id && !defaultAddressId) {
+        handleSetDefaultAddress(created.id);
+      }
     } catch (err: any) {
       alert('Gagal menambah alamat: ' + (err.response?.data?.message || err.message));
     }
@@ -110,6 +160,10 @@ export const useUserProfile = () => {
     if (!window.confirm('Hapus alamat ini?')) return;
     try {
       await deleteAddress(id);
+      if (String(defaultAddressId) === String(id)) {
+        localStorage.removeItem('nexa_default_address_id');
+        setDefaultAddressId(null);
+      }
       loadAddresses();
     } catch (err: any) {
       alert('Gagal menghapus alamat: ' + (err.response?.data?.message || err.message));
@@ -138,5 +192,10 @@ export const useUserProfile = () => {
     setNewAddr,
     handleAddAddress,
     handleDeleteAddress,
+    defaultAddressId,
+    handleSetDefaultAddress,
+    handleSelectForCheckout,
+    fromCheckout: fromParam === 'checkout',
+    navigate,
   };
 };

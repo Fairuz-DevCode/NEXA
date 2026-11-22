@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Order } from '../../../types';
 import { getOrderHistory, cancelOrder, getOrderDetail } from '../services/profileApi';
+import { api } from '../../../shared/services/api';
 
 export const useOrderHistory = () => {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -35,6 +36,18 @@ export const useOrderHistory = () => {
     }
   };
 
+  const handleCompleteOrder = async (orderId: number | string) => {
+    if (!window.confirm('Konfirmasi bahwa barang pesanan telah Anda terima dengan baik?')) return;
+    try {
+      await api.patch(`/shippings/order/${orderId}/complete`);
+      fetchOrders();
+      if (isDetailOpen) setIsDetailOpen(false);
+      alert('✅ Pesanan selesai! Anda sekarang dapat memberikan ulasan pada produk.');
+    } catch (err: any) {
+      alert('Gagal menyelesaikan pesanan: ' + (err.response?.data?.message || err.message));
+    }
+  };
+
   const handleViewDetail = async (orderId: number | string) => {
     try {
       const detail = await getOrderDetail(orderId);
@@ -52,6 +65,7 @@ export const useOrderHistory = () => {
     isDetailOpen,
     setIsDetailOpen,
     handleCancel,
+    handleCompleteOrder,
     handleViewDetail,
   };
 };

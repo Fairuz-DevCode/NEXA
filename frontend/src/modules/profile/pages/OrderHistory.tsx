@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, Clock, CheckCircle2, XCircle, Truck, RefreshCw, Eye } from 'lucide-react';
+import { Package, Clock, CheckCircle2, XCircle, Truck, RefreshCw, Eye, Star } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import EmptyState from '../../../shared/components/EmptyState';
 import Modal from '../../../shared/components/Modal';
@@ -14,6 +14,7 @@ export const OrderHistory: React.FC = () => {
     isDetailOpen,
     setIsDetailOpen,
     handleCancel,
+    handleCompleteOrder,
     handleViewDetail,
   } = useOrderHistory();
 
@@ -78,7 +79,7 @@ export const OrderHistory: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 font-body">
+    <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-extrabold font-headline text-gray-900">
           Riwayat Pesanan ({orders.length})
@@ -148,7 +149,7 @@ export const OrderHistory: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => handleViewDetail(order.id)}
                     className="px-3.5 py-2 rounded-xl border border-gray-300 text-xs font-label font-bold text-gray-800 hover:border-black flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -156,7 +157,25 @@ export const OrderHistory: React.FC = () => {
                     <Eye className="w-3.5 h-3.5" /> Detail
                   </button>
 
-                  {order.status === 'PENDING' && (
+                  {((order.status as string)?.toUpperCase() === 'SHIPPED') && (
+                    <button
+                      onClick={() => handleCompleteOrder(order.id)}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-label font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Pesanan Diterima
+                    </button>
+                  )}
+
+                  {((order.status as string)?.toUpperCase() === 'COMPLETED' || (order.status as string)?.toUpperCase() === 'DELIVERED') && items[0] && (
+                    <a
+                      href={`/product/${items[0].Product?.slug || items[0].product_id || items[0].id}`}
+                      className="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-label font-bold flex items-center gap-1.5 transition-colors"
+                    >
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> Beri Ulasan
+                    </a>
+                  )}
+
+                  {((order.status as string)?.toUpperCase() === 'PENDING') && (
                     <button
                       onClick={() => handleCancel(order.id)}
                       className="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-label font-bold transition-colors cursor-pointer"
