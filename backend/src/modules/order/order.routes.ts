@@ -8,14 +8,16 @@ import { OrderController } from "./order.controller.js";
 
 const router = express.Router();
 
+router.use(verifyAccessToken);
+
 // Admin routes (ditaruh sebelum /:id agar /admin tidak tertangkap sebagai param :id)
-router.get("/admin", verifyAccessToken, verifyAdmin, OrderController.getAllOrdersForAdmin);
-router.patch("/:id/status", verifyAccessToken, verifyAdmin, OrderController.updateOrderStatusByAdmin);
+router.get("/admin", verifyAdmin, OrderController.getAllOrdersForAdmin);
+router.patch("/:id/status", verifyAdmin, OrderController.updateOrderStatusByAdmin);
 
 // User routes
-router.post("/", verifyAccessToken, idempotency(120), validate(createOrderSchema), OrderController.createOrder);
-router.get("/", verifyAccessToken, OrderController.getOrderHistory);
-router.get("/:id", verifyAccessToken, OrderController.getOrderDetail);
-router.patch("/:id/cancel", verifyAccessToken, OrderController.cancelOrder);
+router.post("/", idempotency(120), validate(createOrderSchema), OrderController.createOrder);
+router.get("/", OrderController.getOrderHistory);
+router.get("/:id", OrderController.getOrderDetail);
+router.patch("/:id/cancel", OrderController.cancelOrder);
 
 export default router;

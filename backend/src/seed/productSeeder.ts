@@ -7,7 +7,7 @@ import { rawProducts } from "./data/productsData.js";
 import { seedCategories } from "./categorySeeder.js";
 
 /**
- * Helper untuk mengompres dan menyalin gambar produk ke public/img/products (*.webp)
+ * Helper untuk menghapus background putih studio dan mengompres ke WebP transparan
  */
 async function compressAndSave(sourceFileName: string, outputSlug: string): Promise<string> {
   const rootImgPath = path.resolve(process.cwd(), "..", "img", sourceFileName);
@@ -23,14 +23,74 @@ async function compressAndSave(sourceFileName: string, outputSlug: string): Prom
   }
 
   if (fs.existsSync(sourcePath)) {
-    await sharp(sourcePath)
+    const image = sharp(sourcePath);
+    const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { width, height, channels } = info;
+
+    // Deteksi warna background dari 4 sudut
+    const corners = [
+      0, // top-left
+      (width - 1) * channels, // top-right
+      ((height - 1) * width) * channels, // bottom-left
+      ((height - 1) * width + width - 1) * channels, // bottom-right
+    ];
+    let bgR = 0, bgG = 0, bgB = 0;
+    for (const cIdx of corners) {
+      bgR += data[cIdx];
+      bgG += data[cIdx + 1];
+      bgB += data[cIdx + 2];
+    }
+    bgR = Math.round(bgR / 4);
+    bgG = Math.round(bgG / 4);
+    bgB = Math.round(bgB / 4);
+
+    const visited = new Uint8Array(width * height);
+    const queue: number[] = [];
+
+    for (let x = 0; x < width; x++) {
+      queue.push(x, 0);
+      queue.push(x, height - 1);
+    }
+    for (let y = 0; y < height; y++) {
+      queue.push(0, y);
+      queue.push(width - 1, y);
+    }
+
+    let head = 0;
+    while (head < queue.length) {
+      const x = queue[head++];
+      const y = queue[head++];
+      const idx = y * width + x;
+      if (visited[idx]) continue;
+      visited[idx] = 1;
+
+      const pIdx = idx * channels;
+      const r = data[pIdx];
+      const g = data[pIdx + 1];
+      const b = data[pIdx + 2];
+
+      // Hapus background studio yang terhubung ke tepi luar (toleransi corner atau studio putih)
+      const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+      const isStudioBg = dist <= 35 || (r >= 225 && g >= 225 && b >= 225);
+
+      if (isStudioBg) {
+        data[pIdx + 3] = 0; // Alpha transparan
+
+        if (x > 0 && !visited[idx - 1]) queue.push(x - 1, y);
+        if (x < width - 1 && !visited[idx + 1]) queue.push(x + 1, y);
+        if (y > 0 && !visited[idx - width]) queue.push(x, y - 1);
+        if (y < height - 1 && !visited[idx + width]) queue.push(x, y + 1);
+      }
+    }
+
+    await sharp(data, { raw: { width, height, channels } })
       .resize(1000, 1000, {
         fit: "inside",
         withoutEnlargement: true,
       })
-      .webp({ quality: 80 })
+      .webp({ quality: 90, alphaQuality: 100 })
       .toFile(targetPath);
-    console.log(`   📸 Compressed & saved: ${targetFileName}`);
+    console.log(`   📸 Transparent WebP saved: ${targetFileName}`);
   } else {
     console.warn(`   ⚠️ Gambar sumber tidak ditemukan: ${sourcePath}`);
   }
@@ -42,7 +102,7 @@ async function compressAndSave(sourceFileName: string, outputSlug: string): Prom
  * Seeder untuk 25 produk, varian ukuran, dan stok beserta kompresi gambar
  */
 export async function seedProducts() {
-  console.log("👕 [START] Seeding 25 Products, Variants & Image Compression...");
+  console.log("👕 [START] Seeding Products, Variants & Image Compression...");
 
   // 1. Pastikan kategori sudah ada di database
   let categories = await prisma.categories.findMany({

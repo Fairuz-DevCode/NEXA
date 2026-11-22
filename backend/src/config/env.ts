@@ -54,6 +54,15 @@ const envSchema = z.object({
   // Google OAuth
   GOOGLE_CLIENT_ID: z.string().optional(),
 
+  // Biteship Logistics API
+  BITESHIP_API_KEY: z.string().optional(),
+  BITESHIP_ORIGIN_LAT: z.string().default("-7.1600").transform((val) => parseFloat(val)),
+  BITESHIP_ORIGIN_LNG: z.string().default("112.6500").transform((val) => parseFloat(val)),
+  BITESHIP_ORIGIN_POSTAL_CODE: z.string().default("61116"),
+  BITESHIP_ORIGIN_ADDRESS: z.string().default("Jl. Veteran No. 88, Gresik, Jawa Timur"),
+  BITESHIP_ORIGIN_CONTACT_NAME: z.string().default("NEXA Streetwear Store"),
+  BITESHIP_ORIGIN_CONTACT_PHONE: z.string().default("081234567890"),
+
   // SMTP Email Configuration (untuk Email OTP & Security Alerts)
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.string().default("587").transform((val) => parseInt(val, 10)),
@@ -112,7 +121,7 @@ const envSchema = z.object({
 const parseEnv = () => {
   const result = envSchema.safeParse(process.env);
   if (!result.success) {
-    console.error("❌ CRITICAL: Invalid or missing Environment Variables:");
+    console.error("CRITICAL: Invalid or missing Environment Variables:");
     console.error(result.error.format());
     process.exit(1);
   }

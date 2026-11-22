@@ -17,6 +17,8 @@ model addresses {
   city           String    @db.VarChar
   postal_code    String    @db.VarChar
   country        String    @db.VarChar(255)
+  latitude       Float?
+  longitude      Float?
   deleted_at     DateTime? @db.Timestamp(6)
   orders         orders[]
 

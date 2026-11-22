@@ -17,7 +17,7 @@ redis.on("connect", () => {
 });
 
 redis.on("error", (err: Error) => {
-  console.warn("⚠️ Redis connection warning:", err.message);
+  console.warn("Redis connection warning:", err.message);
 });
 
 export default redis;

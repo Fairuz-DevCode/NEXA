@@ -11,6 +11,7 @@ export class UserModel {
         email: true,
         phone: true,
         role: true,
+        is_two_factor_enabled: true,
       },
     });
   }
@@ -38,6 +39,7 @@ export class UserModel {
         email: true,
         phone: true,
         role: true,
+        is_two_factor_enabled: true,
       },
     });
   }

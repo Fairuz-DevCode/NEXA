@@ -10,6 +10,11 @@ const CSRF_HEADER_NAME = "x-csrf-token";
  * Mencegah serangan Cross-Site Request Forgery pada browser SPA/Client.
  */
 export const csrfProtection = (req: Request, res: Response, next: NextFunction) => {
+  // Dalam fase development / testing, nonaktifkan proteksi CSRF
+  if (env.NODE_ENV !== "production") {
+    return next();
+  }
+
   // 1. Jika belum ada cookie CSRF, buatkan token baru dan set ke client
   let token = req.cookies[CSRF_COOKIE_NAME];
   if (!token) {

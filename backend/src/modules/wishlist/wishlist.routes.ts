@@ -4,7 +4,9 @@ import { verifyAccessToken } from "../../middleware/authMiddleware.js";
 
 const router = Router();
 
-router.get("/", verifyAccessToken, WishlistController.getUserWishlist);
-router.post("/toggle", verifyAccessToken, WishlistController.toggleWishlist);
+router.use(verifyAccessToken);
+
+router.get("/", WishlistController.getUserWishlist);
+router.post("/toggle", WishlistController.toggleWishlist);
 
 export default router;

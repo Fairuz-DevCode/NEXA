@@ -42,6 +42,7 @@ export class ProductController {
       const cursor = req.query.cursor ? parseInt(req.query.cursor as string, 10) : undefined;
       const search = req.query.search ? String(req.query.search) : undefined;
       const limit = parseInt(req.query.limit as string, 10) || 10;
+      const filter = req.query.filter ? String(req.query.filter) : undefined;
 
       // Jika ada kursor atau search, gunakan Cursor-based pagination + PostgreSQL Trigram FTS
       if (cursor !== undefined || req.query.cursor === "" || search !== undefined) {
@@ -61,7 +62,7 @@ export class ProductController {
       const page = parseInt(req.query.page as string, 10) || 1;
       const offset = (page - 1) * limit;
 
-      const allProduct = await ProductServices.getProduct(limit, offset);
+      const allProduct = await ProductServices.getProduct(limit, offset, filter);
 
       return res.status(200).json({
         status: "success",

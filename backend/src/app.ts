@@ -99,6 +99,11 @@ const allowedOrigins: (string | RegExp)[] =
 app.use(
   cors({
     origin: (origin, callback) => {
+      // 0. Dalam fase development, izinkan seluruh origin
+      if (env.NODE_ENV !== "production") {
+        return callback(null, true);
+      }
+
       // 1. Izinkan request tanpa origin (misal mobile app, curl, server-to-server webhook Midtrans)
       if (!origin) {
         return callback(null, true);

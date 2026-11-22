@@ -44,29 +44,62 @@ export class ProductModel {
     });
   }
 
-  static async getAllProducts(limit = 10, offset = 0): Promise<{ products: ProductResponse[]; totalItems: number }> {
+  static async getAllProducts(
+    limit = 10,
+    offset = 0,
+    filter?: string
+  ): Promise<{ products: ProductResponse[]; totalItems: number }> {
+    const whereClause: any = { deleted_at: null };
+
+    // Filter New Arrivals: Produk yang dibuat dalam 7 hari terakhir
+    if (filter === "new-arrivals") {
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      whereClause.created_at = { gte: sevenDaysAgo };
+    }
+
     const [products, totalItems] = await Promise.all([
       prisma.products.findMany({
-        where: { deleted_at: null },
-        orderBy: { id: "asc" },
+        where: whereClause,
+        orderBy: filter === "new-arrivals" ? { created_at: "desc" } : { id: "asc" },
         take: limit,
         skip: offset,
         select: {
           id: true,
           category_id: true,
+          sku: true,
           name: true,
           slug: true,
+          description: true,
           price: true,
           img_url: true,
+          gender: true,
+          categories: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+          product_variants: {
+            where: { deleted_at: null },
+            select: { id: true, size: true, stock: true },
+          },
+          created_at: true,
         },
       }),
       prisma.products.count({
-        where: { deleted_at: null },
+        where: whereClause,
       }),
     ]);
 
+    const formattedProducts = products.map((p: any) => ({
+      ...p,
+      variants: p.product_variants,
+    }));
+
     return {
-      products: products as any,
+      products: formattedProducts as any,
       totalItems,
     };
   }
@@ -100,10 +133,24 @@ export class ProductModel {
       select: {
         id: true,
         category_id: true,
+        sku: true,
         name: true,
         slug: true,
+        description: true,
         price: true,
         img_url: true,
+        gender: true,
+        categories: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+        product_variants: {
+          where: { deleted_at: null },
+          select: { id: true, size: true, stock: true },
+        },
         created_at: true,
       },
     });
@@ -114,8 +161,13 @@ export class ProductModel {
       nextCursor = rows[rows.length - 1].id;
     }
 
+    const formattedRows = rows.map((r: any) => ({
+      ...r,
+      variants: r.product_variants,
+    }));
+
     return {
-      products: rows as any,
+      products: formattedRows as any,
       nextCursor,
     };
   }

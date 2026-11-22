@@ -16,7 +16,7 @@ export interface RawProductData {
 }
 
 export const rawProducts: RawProductData[] = [
-  // --- SNEAKERS (5 Produk) ---
+  // --- SNEAKERS (3 Produk) ---
   {
     categorySlug: "sneakers",
     sku: "SNK-LOW-01",
@@ -66,37 +66,6 @@ export const rawProducts: RawProductData[] = [
       { size: "41", stock: 20 },
     ],
   },
-  {
-    categorySlug: "sneakers",
-    sku: "SNK-RETRO-04",
-    name: "Nexa Court Vision Low",
-    slug: "nexa-court-vision-low",
-    gender: "men",
-    description: "Sporty court classic shoes engineered for daily streetwear comfort and traction.",
-    price: 750000,
-    imageSource: "snk1.jpg",
-    variants: [
-      { size: "40", stock: 14 },
-      { size: "41", stock: 18 },
-      { size: "42", stock: 16 },
-    ],
-  },
-  {
-    categorySlug: "sneakers",
-    sku: "SNK-STREET-05",
-    name: "Starlight Chunky Trainer",
-    slug: "starlight-chunky-trainer",
-    gender: "women",
-    description: "Bold chunky outsole design with multilayer leather and mesh elements.",
-    price: 820000,
-    imageSource: "snk2.jpg",
-    variants: [
-      { size: "36", stock: 8 },
-      { size: "37", stock: 12 },
-      { size: "38", stock: 15 },
-      { size: "39", stock: 10 },
-    ],
-  },
 
   // --- BOOTS (6 Produk) ---
   {
@@ -107,7 +76,7 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Classic Chelsea boots crafted from hand-finished genuine pull-up leather.",
     price: 1250000,
-    imageSource: "boots-chelsea-men.jpg",
+    imageSource: "boots-chelsea-man.jpg",
     variants: [
       { size: "40", stock: 8 },
       { size: "41", stock: 15 },
@@ -217,7 +186,7 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Featherlight running sneakers engineered for superior shock absorption.",
     price: 1420000,
-    imageSource: "runnig-woman.jpg",
+    imageSource: "running-woman.jpg",
     variants: [
       { size: "36", stock: 6 },
       { size: "37", stock: 12 },
@@ -326,7 +295,7 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Timeless slip-on penny loafers in polished leather with moc-toe detailing.",
     price: 1250000,
-    imageSource: "formal-loafers.JPG",
+    imageSource: "formal-loafers.jpg",
     variants: [
       { size: "40", stock: 10 },
       { size: "41", stock: 15 },
@@ -341,7 +310,7 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Sophisticated double buckle monk shoe in rich burnished brown finish.",
     price: 1500000,
-    imageSource: "category-oxford.png",
+    imageSource: "formal-monk-strap.png",
     variants: [
       { size: "40", stock: 8 },
       { size: "41", stock: 11 },
@@ -408,6 +377,110 @@ export const rawProducts: RawProductData[] = [
       { size: "36", stock: 10 },
       { size: "37", stock: 14 },
       { size: "38", stock: 12 },
+    ],
+  },
+
+  // --- TOP BRANDS COLLECTION (Nike, Adidas, Reebok, Hoka, Converse, 910 Nineten) ---
+  {
+    categorySlug: "sneakers",
+    sku: "BRD-NIKE-DUNK-01",
+    name: "Nike Dunk Low Retro White Black",
+    slug: "nike-dunk-low-retro-white-black",
+    gender: "unisex",
+    description: "Iconic 80s basketball silhouette with classic color blocking and premium leather upper.",
+    price: 1549000,
+    imageSource: "nike-dunk-low.png",
+    variants: [
+      { size: "39", stock: 15 },
+      { size: "40", stock: 20 },
+      { size: "41", stock: 25 },
+      { size: "42", stock: 30 },
+      { size: "43", stock: 15 },
+    ],
+  },
+  {
+    categorySlug: "sneakers",
+    sku: "BRD-ADI-SAMBA-02",
+    name: "Adidas Samba OG Cloud White Core Black",
+    slug: "adidas-samba-og-cloud-white-core-black",
+    gender: "unisex",
+    description: "Timeless street-style icon featuring a soft full-grain leather upper, suede T-toe, and signature gum sole.",
+    price: 1800000,
+    imageSource: "adidas-samba-og.jpg",
+    variants: [
+      { size: "39", stock: 12 },
+      { size: "40", stock: 18 },
+      { size: "41", stock: 22 },
+      { size: "42", stock: 20 },
+      { size: "43", stock: 10 },
+    ],
+  },
+  {
+    categorySlug: "sneakers",
+    sku: "BRD-RBK-CLUBC-03",
+    name: "Reebok Club C 85 Vintage Chalk",
+    slug: "reebok-club-c-85-vintage-chalk",
+    gender: "unisex",
+    description: "Classic court heritage sneaker with supple garment leather upper and vintage terry lining.",
+    price: 1399000,
+    imageSource: "reebok-club-c-85.jpg",
+    variants: [
+      { size: "39", stock: 10 },
+      { size: "40", stock: 15 },
+      { size: "41", stock: 20 },
+      { size: "42", stock: 15 },
+      { size: "43", stock: 8 },
+    ],
+  },
+  {
+    categorySlug: "athletic",
+    sku: "BRD-HOKA-CLIF-04",
+    name: "Hoka Clifton 9 All White",
+    slug: "hoka-clifton-9-all-white",
+    gender: "unisex",
+    description: "Ultralight everyday road running shoe with maximum cushioning and signature Meta-Rocker geometry.",
+    price: 2599000,
+    imageSource: "hoka-clifton-9.png",
+    variants: [
+      { size: "40", stock: 12 },
+      { size: "41", stock: 18 },
+      { size: "42", stock: 20 },
+      { size: "43", stock: 14 },
+      { size: "44", stock: 10 },
+    ],
+  },
+  {
+    categorySlug: "sneakers",
+    sku: "BRD-CNV-CHUCK-05",
+    name: "Converse Chuck 70 Vintage High Top Black",
+    slug: "converse-chuck-70-vintage-high-top-black",
+    gender: "unisex",
+    description: "Premium high-top canvas sneaker crafted with 12oz organic canvas, winged tongue stitching, and vintage license plate.",
+    price: 1199000,
+    imageSource: "converse-chuck-70.jpg",
+    variants: [
+      { size: "39", stock: 15 },
+      { size: "40", stock: 20 },
+      { size: "41", stock: 25 },
+      { size: "42", stock: 20 },
+      { size: "43", stock: 12 },
+    ],
+  },
+  {
+    categorySlug: "athletic",
+    sku: "BRD-910-GEIST-06",
+    name: "910 Nineten Geist Ekiden Hyperpulse",
+    slug: "910-nineten-geist-ekiden-hyperpulse",
+    gender: "unisex",
+    description: "High-performance marathon road racing shoe by 910 Nineten featuring carbon energy plate and breathable engineered mesh.",
+    price: 699000,
+    imageSource: "nineten-geist-ekiden.png",
+    variants: [
+      { size: "39", stock: 20 },
+      { size: "40", stock: 25 },
+      { size: "41", stock: 30 },
+      { size: "42", stock: 30 },
+      { size: "43", stock: 15 },
     ],
   },
 ];

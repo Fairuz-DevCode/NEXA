@@ -92,12 +92,19 @@ export class OrderModel {
     return await db.orders.findMany({
       where: { user_id: Number(userId) },
       orderBy: { created_at: "desc" },
-      select: {
-        id: true,
-        order_number: true,
-        total_amount: true,
-        status: true,
-        created_at: true,
+      include: {
+        order_items: {
+          include: {
+            products: {
+              select: {
+                id: true,
+                name: true,
+                img_url: true,
+              },
+            },
+          },
+        },
+        shippings: true,
       },
     });
   }
@@ -121,13 +128,14 @@ export class OrderModel {
     return await db.order_items.findMany({
       where: { order_id: Number(orderId) },
       orderBy: { id: "asc" },
-      select: {
-        id: true,
-        product_id: true,
-        product_name: true,
-        size: true,
-        price: true,
-        quantity: true,
+      include: {
+        products: {
+          select: {
+            id: true,
+            name: true,
+            img_url: true,
+          },
+        },
       },
     });
   }

@@ -1,11 +1,32 @@
+import prisma from "../../config/prisma.js";
 import { CartModel } from "./cart.model.js";
 import { AddCartItemDTO, CartResponse } from "./cart.types.js";
 import { AppError } from "../../utils/appError.js";
 
 export class CartServices {
   static async addItem(userId: number, { product_id, product_variant_id, quantity }: AddCartItemDTO): Promise<any> {
-    const variant = await CartModel.checkVariantStock(null, product_variant_id);
-    if (!variant || variant.product_id !== product_id) {
+    let resolvedVariantId = product_variant_id ? Number(product_variant_id) : undefined;
+
+    // Jika variant belum ditentukan (misal Quick Add dari Product Card), pilih variant default/pertama yang tersedia
+    if (!resolvedVariantId) {
+      const defaultVariant =
+        (await prisma.product_variants.findFirst({
+          where: { product_id: Number(product_id), deleted_at: null, stock: { gt: 0 } },
+          orderBy: { id: "asc" },
+        })) ||
+        (await prisma.product_variants.findFirst({
+          where: { product_id: Number(product_id), deleted_at: null },
+          orderBy: { id: "asc" },
+        }));
+
+      if (!defaultVariant) {
+        throw new AppError("Produk ini belum memiliki varian ukuran yang tersedia", 400);
+      }
+      resolvedVariantId = defaultVariant.id;
+    }
+
+    const variant = await CartModel.checkVariantStock(null, resolvedVariantId);
+    if (!variant || variant.product_id !== Number(product_id)) {
       throw new AppError("Product or variant not found", 404);
     }
 
@@ -14,7 +35,7 @@ export class CartServices {
     }
 
     const cart = await CartModel.findOrCreateCart(null, userId);
-    const existingItem = await CartModel.findCartItem(null, cart.id, product_variant_id);
+    const existingItem = await CartModel.findCartItem(null, cart.id, resolvedVariantId);
 
     if (existingItem) {
       const newQuantity = existingItem.quantity + quantity;
@@ -25,7 +46,7 @@ export class CartServices {
       return updated;
     }
 
-    const newItem = await CartModel.addCartItem(null, cart.id, product_id, product_variant_id, quantity);
+    const newItem = await CartModel.addCartItem(null, cart.id, Number(product_id), resolvedVariantId, quantity);
     return newItem;
   }
 
@@ -37,6 +58,7 @@ export class CartServices {
       id: item.id,
       product_id: item.product_id,
       product_name: item.product_name,
+      product_img_url: item.product_img_url,
       product_variant_id: item.product_variant_id,
       size: item.size,
       price: Number(item.price),

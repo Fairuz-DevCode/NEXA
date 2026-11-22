@@ -1,6 +1,6 @@
 export interface AddCartItemDTO {
   product_id: number;
-  product_variant_id: number;
+  product_variant_id?: number;
   quantity: number;
 }
 
@@ -12,6 +12,7 @@ export interface CartItemFormatted {
   id: number;
   product_id: number;
   product_name: string;
+  product_img_url?: string;
   product_variant_id: number;
   size: string;
   price: number;

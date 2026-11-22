@@ -35,6 +35,12 @@ export interface ProductResponse {
   description: string;
   price: number;
   img_url: string | null;
+  gender?: string | null;
   created_at?: Date;
+  categories?: {
+    id: number;
+    name: string;
+    slug: string;
+  };
   variants?: ProductVariantDTO[];
 }

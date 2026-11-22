@@ -130,8 +130,19 @@ export class OrderServices {
       id: o.id,
       order_number: o.order_number,
       total_amount: Number(o.total_amount),
+      shipping_cost: Number(o.shipping_cost || 0),
       status: o.status,
       created_at: o.created_at,
+      items: (o.order_items || []).map((it: any) => ({
+        id: it.id,
+        product_id: it.product_id,
+        product_name: it.product_name || it.products?.name,
+        size: it.size,
+        price: Number(it.price),
+        quantity: it.quantity,
+        img_url: it.products?.img_url,
+      })),
+      shipping: o.shippings?.[0] || null,
     }));
   }
 
@@ -143,6 +154,9 @@ export class OrderServices {
 
     const address = await OrderModel.getOrderAddress(null, order.address_id);
     const items = await OrderModel.getOrderItems(null, order.id);
+    const shipping = await prisma.shippings.findFirst({
+      where: { order_id: Number(order.id) },
+    });
 
     return {
       id: order.id,
@@ -151,6 +165,14 @@ export class OrderServices {
       shipping_cost: Number(order.shipping_cost),
       status: order.status,
       created_at: order.created_at,
+      shipping: shipping
+        ? {
+            courier: shipping.courier_name,
+            tracking_number: shipping.tracking_number,
+            status: shipping.shipping_status,
+            shipped_at: shipping.shipped_at,
+          }
+        : null,
       address: address
         ? {
             label: address.label,
@@ -164,10 +186,11 @@ export class OrderServices {
       items: items.map((item) => ({
         id: item.id,
         product_id: item.product_id,
-        product_name: item.product_name,
+        product_name: item.product_name || item.products?.name,
         size: item.size,
         price: Number(item.price),
         quantity: item.quantity,
+        img_url: item.products?.img_url,
       })),
     };
   }

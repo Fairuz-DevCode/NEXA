@@ -24,8 +24,12 @@ export class ProductServices {
     });
   }
 
-  static async getProduct(limit = 10, offset = 0): Promise<{ products: ProductResponse[]; totalItems: number }> {
-    return await ProductModel.getAllProducts(limit, offset);
+  static async getProduct(
+    limit = 10,
+    offset = 0,
+    filter?: string
+  ): Promise<{ products: ProductResponse[]; totalItems: number }> {
+    return await ProductModel.getAllProducts(limit, offset, filter);
   }
 
   static async getProductFeed(

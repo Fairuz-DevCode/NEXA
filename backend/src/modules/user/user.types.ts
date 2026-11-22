@@ -4,6 +4,7 @@ export interface UserProfileResponse {
   email: string;
   phone?: string | null;
   role: string | null;
+  is_two_factor_enabled?: boolean;
 }
 
 export interface UpdateProfileDTO {
