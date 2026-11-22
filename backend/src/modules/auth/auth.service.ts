@@ -88,7 +88,7 @@ export class AuthService {
     const tokenInDb = await AuthModel.findRefreshToken(decoded.id, refreshToken);
 
     if (!tokenInDb) {
-      // Cek apakah token masih berada dalam grace period 15 detik (request konkuren)
+      // Cek apakah token masih berada dalam grace period 60 detik (request konkuren)
       const isGrace = await AuthModel.checkGracePeriod(decoded.id, refreshToken);
       if (isGrace) {
         const currentToken = await AuthModel.getCurrentToken(decoded.id);
@@ -102,12 +102,12 @@ export class AuthService {
         };
       }
 
-      // Deteksi REUSE ATTEMPT! Token curian yang sudah pernah dirotasi dicoba dipakai lagi
+      // Deteksi REUSE ATTEMPT / Sesi kedaluwarsa
       console.warn(
-        `🚨 SECURITY ALERT: Refresh token reuse attempt detected for user ID ${decoded.id}! Revoking all sessions.`
+        `🚨 Sesi kedaluwarsa atau percobaan reuse token untuk user ID ${decoded.id}. Menutup sesi.`
       );
       await AuthModel.revokeAllUserTokens(decoded.id);
-      throw new AppError("Security alert: Token reuse detected. All sessions terminated.", 401);
+      throw new AppError("Sesi Anda telah berakhir. Silakan login kembali.", 401);
     }
 
     // 1. Generate Access Token baru (15m)

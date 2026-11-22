@@ -15,7 +15,7 @@ import {
 import { hashPassword } from "../../utils/password.js";
 import { encryptSecret, decryptSecret } from "../../utils/cryptoVault.js";
 import { recordAuditEvent } from "../../middleware/auditLogMiddleware.js";
-import { sendEmailOtp } from "../../services/emailService.js";
+import { sendEmailOtp } from "../../utils/emailService.js";
 import { AppError } from "../../utils/appError.js";
 import env from "../../config/env.js";
 

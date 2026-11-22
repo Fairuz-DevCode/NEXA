@@ -114,8 +114,8 @@ export class AuthModel {
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     try {
-      // Grace period 15 detik untuk menangani request konkuren dari frontend
-      await redis.set(`previous_refresh_token:${userId}`, oldToken, "EX", 15);
+      // Grace period 60 detik untuk menangani request konkuren dari frontend
+      await redis.set(`previous_refresh_token:${userId}`, oldToken, "EX", 60);
       await redis.set(`refresh_token:${userId}`, newToken, "EX", REFRESH_TOKEN_TTL);
     } catch (err) {
       console.warn("Redis rotateRefreshToken error, fallback to PostgreSQL:", err);
@@ -125,7 +125,6 @@ export class AuthModel {
       where: {
         OR: [
           { token: oldToken },
-          { user_id: userId },
           { expires_at: { lt: new Date() } },
         ],
       },
