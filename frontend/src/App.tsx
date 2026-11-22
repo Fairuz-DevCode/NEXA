@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Navbar, Footer, ProtectedRoute } from './shared';
+import { Navbar, Footer, ProtectedRoute, NexaChatBot } from './shared';
 import { ToastProvider } from './shared/components/Toast';
 import { ErrorBoundary } from './shared/components/ErrorBoundary';
 
@@ -9,7 +9,7 @@ import { LandingPage } from './modules/home';
 import { ProductCatalog } from './modules/catalog';
 import { ProductDetail } from './modules/product-detail';
 import { CartProvider, Cart } from './modules/cart';
-import { Checkout } from './modules/checkout';
+import { Checkout, CheckoutAddressSelect } from './modules/checkout';
 import { UserProfile, OrderHistory, WishlistPage } from './modules/profile';
 import { Dashboard, ManageOrders, ManageProduct, ManageDiscount } from './modules/admin';
 
@@ -21,29 +21,34 @@ export const App: React.FC = () => {
           <CartProvider>
             <Router>
               <Navbar />
-              <main className="pt-14 min-h-screen bg-[#FAFAF8] text-gray-900">
+              <main className="pt-16 lg:pt-18 xl:pt-20 min-h-screen bg-white text-gray-900">
                 <Routes>
               {/* RUTE PUBLIK (GUEST) */}
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/product" element={<ProductCatalog />} />
+              <Route path="/products" element={<ProductCatalog />} />
               <Route path="/product/:id" element={<ProductDetail />} />
+              <Route path="/products/:id" element={<ProductDetail />} />
 
-              {/* RUTE USER (login) */}
-              <Route
-                path="/cart"
-                element={
-                  <ProtectedRoute>
-                    <Cart />
-                  </ProtectedRoute>
-                }
-              />
+              {/* RUTE KERANJANG (Bisa diakses Guest & User) */}
+              <Route path="/cart" element={<Cart />} />
+
+              {/* RUTE USER (Wajib Login) */}
               <Route
                 path="/checkout"
                 element={
                   <ProtectedRoute allowedRoles={['user']}>
                     <Checkout />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout/address"
+                element={
+                  <ProtectedRoute allowedRoles={['user']}>
+                    <CheckoutAddressSelect />
                   </ProtectedRoute>
                 }
               />
@@ -110,6 +115,7 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
+          <NexaChatBot />
           <Footer />
         </Router>
       </CartProvider>

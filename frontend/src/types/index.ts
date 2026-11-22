@@ -1,10 +1,12 @@
 export interface User {
   id: number | string;
-  username: string;
+  name?: string;
+  username?: string;
   email: string;
   role: 'user' | 'admin' | string;
   avatar?: string;
   phone?: string;
+  is_two_factor_enabled?: boolean;
 }
 
 export interface Product {
@@ -58,6 +60,8 @@ export interface Address {
   city: string;
   country: string;
   postal_code: string;
+  latitude?: number | null;
+  longitude?: number | null;
   is_default?: boolean;
 }
 

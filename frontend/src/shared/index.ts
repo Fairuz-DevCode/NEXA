@@ -5,5 +5,6 @@ export { default as Modal } from './components/Modal';
 export { default as LoadingSpinner } from './components/LoadingSpinner';
 export { default as EmptyState } from './components/EmptyState';
 export { default as ProtectedRoute } from './components/ProtectedRoute';
+export { default as NexaChatBot } from './components/NexaChatBot';
 export { default as API, setAccessToken, getAccessToken } from './services/api';
 export { getImageUrl } from './utils/imageUrl';

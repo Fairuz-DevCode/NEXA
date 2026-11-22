@@ -1,12 +1,11 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { Send } from 'lucide-react';
-import { InstagramIcon, FacebookIcon, TwitterIcon, YoutubeIcon } from '../../assets/icons/SocialIcons';
 
 const Footer: React.FC = () => {
   const location = useLocation();
 
-  if (location.pathname.startsWith('/admin')) {
+  if (location.pathname.startsWith('/admin') || ['/login', '/register'].includes(location.pathname)) {
     return null;
   }
 
@@ -16,16 +15,12 @@ const Footer: React.FC = () => {
 
         {/* Brand Column */}
         <div className="lg:col-span-1">
-          <h2 className="text-white text-2xl font-bold mb-4 tracking-wide">StrideX</h2>
-          <p className="text-sm text-gray-400 mb-6 leading-relaxed pr-4">
-            Step into style and performance. Premium sneakers from top brands, made for every move.
+          <h2 className="text-white text-2xl font-black mb-4 tracking-wider font-headline">
+            NEXA<span className="text-blue-500">.</span>
+          </h2>
+          <p className="text-sm text-gray-400 mb-6 leading-relaxed pr-4 font-body">
+            Step into style and performance. Exclusive streetwear and premium sneakers made for your everyday move.
           </p>
-          <div className="flex gap-4">
-            <InstagramIcon size={20} className="hover:text-white cursor-pointer transition-colors" />
-            <FacebookIcon size={20} className="hover:text-white cursor-pointer transition-colors" />
-            <TwitterIcon size={20} className="hover:text-white cursor-pointer transition-colors" />
-            <YoutubeIcon size={20} className="hover:text-white cursor-pointer transition-colors" />
-          </div>
         </div>
 
         {/* Shop Column */}
