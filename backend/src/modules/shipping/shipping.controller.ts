@@ -59,4 +59,15 @@ export class ShippingController {
       next(error);
     }
   }
+
+  static async getShippingLabel(req: Request, res: Response, next: NextFunction) {
+    try {
+      const orderId = parseInt(req.params.orderId as string, 10);
+      const html = await ShippingServices.getShippingLabelHtml(orderId);
+      res.setHeader("Content-Type", "text/html");
+      return res.send(html);
+    } catch (error) {
+      next(error);
+    }
+  }
 }

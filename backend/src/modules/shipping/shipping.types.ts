@@ -6,8 +6,13 @@ export interface UpdateShippingDTO {
 
 export interface CalculateShippingDTO {
   destination_city?: string;
+  address_id?: number | string;
+  destination_latitude?: number | null;
+  destination_longitude?: number | null;
+  destination_postal_code?: string | number | null;
   weight?: number;
   courier?: string;
+  items?: Array<{ name: string; value: number; quantity: number; weight: number }>;
 }
 
 export interface ShippingResponse {

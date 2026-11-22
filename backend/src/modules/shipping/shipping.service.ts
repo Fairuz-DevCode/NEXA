@@ -2,6 +2,8 @@ import prisma from "../../config/prisma.js";
 import { ShippingModel } from "./shipping.model.js";
 import { OrderModel } from "../order/order.model.js";
 import { UpdateShippingDTO, CalculateShippingDTO, ShippingResponse } from "./shipping.types.js";
+import { BiteshipService } from "./biteship.service.js";
+import env from "../../config/env.js";
 import { AppError } from "../../utils/appError.js";
 
 export class ShippingServices {
@@ -82,13 +84,139 @@ export class ShippingServices {
     });
   }
 
-  static async calculateShippingCost({ destination_city, weight = 1000, courier = "JNE" }: CalculateShippingDTO): Promise<any> {
-    const baseCost = 20000;
+  static async calculateShippingCost(params: CalculateShippingDTO): Promise<any> {
+    let destLat = params.destination_latitude;
+    let destLng = params.destination_longitude;
+    let destPostal = params.destination_postal_code;
+
+    if (params.address_id) {
+      const address = await prisma.addresses.findUnique({
+        where: { id: Number(params.address_id) },
+      });
+      if (address) {
+        destLat = address.latitude ?? destLat;
+        destLng = address.longitude ?? destLng;
+        destPostal = address.postal_code ?? destPostal;
+      }
+    }
+
+    const rates = await BiteshipService.calculateRates({
+      destination_latitude: destLat,
+      destination_longitude: destLng,
+      destination_postal_code: destPostal,
+      items: params.items,
+    });
+
+    const courierKeyword = (params.courier || "jne").toLowerCase();
+    const matched =
+      rates.find(
+        (r) =>
+          r.courier_name.toLowerCase().includes(courierKeyword) ||
+          r.courier_code.toLowerCase().includes(courierKeyword)
+      ) || rates[0];
+
     return {
-      courier,
-      service: "REG",
-      cost: baseCost,
-      estimated_days: "2-3",
+      courier: matched?.courier_name || params.courier || "JNE",
+      service: matched?.service_name || "Reguler",
+      cost: matched?.price || 20000,
+      estimated_days: matched?.duration || "1-3 hari",
+      options: rates,
     };
+  }
+
+  static async getShippingLabelHtml(orderId: number): Promise<string> {
+    const order = await prisma.orders.findUnique({
+      where: { id: Number(orderId) },
+      include: {
+        addresses: true,
+        order_items: {
+          include: {
+            products: true,
+          },
+        },
+        shippings: true,
+      },
+    });
+
+    if (!order) {
+      throw new AppError("Order tidak ditemukan", 404);
+    }
+
+    const user = await prisma.users.findUnique({
+      where: { id: order.user_id },
+    });
+
+    let shipping = order.shippings[0];
+    let trackingNumber = shipping?.tracking_number;
+
+    if (!trackingNumber) {
+      const booked = await BiteshipService.createOrder({
+        order_id: order.id,
+        order_number: order.order_number,
+        recipient_name: user?.name || "Pelanggan",
+        recipient_phone: order.addresses?.phone || user?.phone || "08123456789",
+        destination_address: `${order.addresses?.street_address || ""}, ${order.addresses?.city || ""}`,
+        destination_postal_code: order.addresses?.postal_code || "61116",
+        destination_latitude: order.addresses?.latitude,
+        destination_longitude: order.addresses?.longitude,
+        courier_company: shipping?.courier_name || "jne",
+        courier_type: "reg",
+        items: order.order_items.map((it: any) => ({
+          name: it.product_name || it.products?.name || "Footwear",
+          quantity: it.quantity,
+          price: Number(it.price || 0),
+        })),
+      });
+
+      trackingNumber = booked.tracking_number;
+
+      if (shipping) {
+        shipping = await prisma.shippings.update({
+          where: { id: shipping.id },
+          data: {
+            tracking_number: trackingNumber,
+            shipping_status: "in_transit",
+            shipped_at: new Date(),
+          },
+        });
+      } else {
+        shipping = await prisma.shippings.create({
+          data: {
+            order_id: order.id,
+            courier_name: "JNE",
+            tracking_number: trackingNumber,
+            shipping_status: "in_transit",
+            shipped_at: new Date(),
+          },
+        });
+      }
+    }
+
+    return BiteshipService.renderThermalLabelHtml({
+      tracking_number: trackingNumber,
+      courier_name: shipping?.courier_name || "JNE",
+      courier_service: "REGULER",
+      order_number: order.order_number,
+      order_date: new Date(order.created_at || Date.now()).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      sender_name: env.BITESHIP_ORIGIN_CONTACT_NAME || "NEXA Streetwear Warehouse",
+      sender_phone: env.BITESHIP_ORIGIN_CONTACT_PHONE || "081234567890",
+      sender_address: env.BITESHIP_ORIGIN_ADDRESS || "Jl. Veteran No. 88, Gresik, Jawa Timur",
+      recipient_name: user?.name || "Pelanggan",
+      recipient_phone: order.addresses?.phone || user?.phone || "-",
+      recipient_address: order.addresses?.street_address || "-",
+      recipient_city: order.addresses?.city || "Kota",
+      recipient_postal_code: order.addresses?.postal_code || "-",
+      items: order.order_items.map((it: any) => ({
+        name: it.product_name || it.products?.name || "Produk Nexa",
+        quantity: it.quantity,
+        size: it.size || "Standard",
+      })),
+      total_amount: Number(order.total_amount),
+      weight: 1000 * Math.max(1, order.order_items.length),
+    });
   }
 }

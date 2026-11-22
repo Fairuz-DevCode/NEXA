@@ -7,9 +7,15 @@ import { ShippingController } from "./shipping.controller.js";
 
 const router = express.Router();
 
-router.patch("/order/:orderId", verifyAccessToken, verifyAdmin, validate(updateShippingSchema), ShippingController.updateShipping);
-router.get("/order/:orderId", verifyAccessToken, ShippingController.getShipping);
-router.patch("/order/:orderId/complete", verifyAccessToken, ShippingController.completeOrder);
+// Public route (kalkulasi estimasi biaya ongkir & cetak resi thermal)
 router.post("/calculate", ShippingController.calculateCost);
+router.get("/order/:orderId/label", ShippingController.getShippingLabel);
+
+// Protected routes (membutuhkan autentikasi token)
+router.use(verifyAccessToken);
+
+router.patch("/order/:orderId", verifyAdmin, validate(updateShippingSchema), ShippingController.updateShipping);
+router.get("/order/:orderId", ShippingController.getShipping);
+router.patch("/order/:orderId/complete", ShippingController.completeOrder);
 
 export default router;
