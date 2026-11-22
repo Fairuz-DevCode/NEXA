@@ -5,6 +5,14 @@ import { AppError } from "../../utils/appError.js";
 
 export class AddressServices {
   static async createAddress(userId: number, payload: AddressDTO): Promise<AddressResponse> {
+    const existingAddresses = await AddressModel.getAddressesByUserId(userId);
+    if (existingAddresses.length >= 10) {
+      throw new AppError(
+        "Batas maksimum alamat tercapai (maksimal 10 alamat tersimpan per akun). Silakan hapus alamat lama yang tidak digunakan.",
+        400
+      );
+    }
+
     const newAddress = await AddressModel.createAddress(userId, payload);
     return newAddress;
   }

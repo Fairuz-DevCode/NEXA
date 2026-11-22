@@ -36,6 +36,20 @@ export const createAddressSchema = z.object({
     .string()
     .trim()
     .regex(/^[0-9]{5}$/, "Postal code must be 5 digits"),
+
+  latitude: z
+    .number({
+      message: "Titik koordinat latitude wajib ditentukan di peta",
+    })
+    .min(-90, "Latitude tidak valid")
+    .max(90, "Latitude tidak valid"),
+
+  longitude: z
+    .number({
+      message: "Titik koordinat longitude wajib ditentukan di peta",
+    })
+    .min(-180, "Longitude tidak valid")
+    .max(180, "Longitude tidak valid"),
 });
 
 export const updateAddressSchema = createAddressSchema.partial();
