@@ -148,7 +148,7 @@ Sistem mendukung **2 Channel Verifikasi** sekaligus:
 4. **`POST /api/auth/2fa/disable` (Harus Login):** Membutuhkan kode OTP sah untuk menonaktifkan 2FA.
 
 #### Channel 2: Email OTP (Fallback Tanpa Aplikasi)
-5. **`POST /api/auth/2fa/email/request` (Publik):** Menghasilkan OTP 6-digit acak (`crypto.randomInt`), menyimpannya di Redis (TTL 5 menit), dan mengirimkannya ke email user via [`backend/src/services/emailService.ts`](file:///home/allrole/Documents/Learning/Streetwear%20|%20E-commerce%20Project/backend/src/services/emailService.ts). Memiliki proteksi cooldown 60 detik anti-spam.
+5. **`POST /api/auth/2fa/email/request` (Publik):** Menghasilkan OTP 6-digit acak (`crypto.randomInt`), menyimpannya di Redis (TTL 5 menit), dan mengirimkannya ke email user via [`backend/src/utils/emailService.ts`](file:///home/allrole/Documents/Learning/Streetwear%20|%20E-commerce%20Project/backend/src/utils/emailService.ts). Memiliki proteksi cooldown 60 detik anti-spam.
 6. **`POST /api/auth/2fa/email/verify` (Publik):** Memvalidasi kode OTP yang dikirim ke email, menghapus OTP dari Redis (anti-replay), dan menerbitkan JWT Access Token + HttpOnly Refresh Cookie.
 
 ### B. Two-Step Handshake di [`backend/src/modules/auth/auth.service.ts`](file:///home/allrole/Documents/Learning/Streetwear%20|%20E-commerce%20Project/backend/src/modules/auth/auth.service.ts#L48-L60)

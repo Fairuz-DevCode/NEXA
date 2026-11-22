@@ -62,7 +62,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    env_file:
+      - ./backend/.env
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 5000
       DB_HOST: pgbouncer
       DB_PORT: 6432
@@ -73,13 +76,15 @@ services:
       DATABASE_URL: "postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-admin123}@pgbouncer:6432/${DB_NAME:-db_nexa}?pgbouncer=true&connection_limit=50"
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-Acces89}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-Ref89}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-70115e3742ffbc4d1ce042705881c9bb3668458226ad68fd88b220a6d96bec46}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-92a576e8446a4599f74ca1914662fb2906d274baf321df7f54f16aa66b05183e}
       CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
     ports:
-      - "5000:5000"
+      - "${PORT:-5001}:5000"
+    volumes:
+      - ./backend/public:/app/public
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5000/api/health || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
