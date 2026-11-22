@@ -6,8 +6,13 @@ import { PaymentController } from "./payment.controller.js";
 
 const router = express.Router();
 
-router.post("/", verifyAccessToken, validate(createPaymentSchema), PaymentController.createPayment);
+// Webhook callback Midtrans (wajib publik tanpa token autentikasi)
 router.post("/notification", PaymentController.handleNotification);
-router.get("/order/:orderId", verifyAccessToken, PaymentController.getPaymentByOrder);
+
+// Protected routes (membutuhkan autentikasi token)
+router.use(verifyAccessToken);
+
+router.post("/", validate(createPaymentSchema), PaymentController.createPayment);
+router.get("/order/:orderId", PaymentController.getPaymentByOrder);
 
 export default router;
