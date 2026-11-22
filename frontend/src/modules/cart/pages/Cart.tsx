@@ -2,13 +2,26 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Trash2, Plus, Minus, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../../auth';
+import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import EmptyState from '../../../shared/components/EmptyState';
 
 export const Cart: React.FC = () => {
   const { cartData, cartLoading, updateQuantity, removeItem } = useCart();
+  const { currentUser } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
+
+  const handleProceedCheckout = () => {
+    if (!currentUser) {
+      toast.info('Silakan login terlebih dahulu untuk melakukan checkout pesanan');
+      navigate('/login?redirect=/checkout');
+      return;
+    }
+    navigate('/checkout');
+  };
 
   const items = cartData?.items || [];
   const totalHarga = cartData?.total_price || 0;
@@ -19,39 +32,53 @@ export const Cart: React.FC = () => {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto py-12 px-4">
-        <EmptyState
-          icon={ShoppingBag}
-          title="Keranjang Belanja Kosong"
-          description="Kamu belum menambahkan produk apa pun ke keranjang belanja."
-          actionLabel="Jelajahi Produk"
-          actionLink="/"
-        />
+      <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 lg:py-10 font-body">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold font-header text-gray-900">Keranjang Belanja</h1>
+            <p className="text-xs text-gray-500 mt-1">Produk-produk streetwear yang Anda pilih untuk dibeli.</p>
+          </div>
+          <span className="text-xs font-bold font-label bg-gray-100 text-gray-700 px-3 py-1.5 rounded-full">
+            0 Barang
+          </span>
+        </div>
+
+        <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 p-8 shadow-sm">
+          <ShoppingBag className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-lg font-bold text-gray-800 mb-2">Keranjang Belanja Anda Kosong</h3>
+          <p className="text-xs text-gray-500 max-w-sm mx-auto mb-6">
+            Jelajahi koleksi sneakers dan footwear kami lalu tambahkan produk ke keranjang belanja Anda.
+          </p>
+          <Link
+            to="/product"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold font-label shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+          >
+            Mulai Belanja <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 font-body">
+    <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-200 pb-4 mb-6">
-        <div className="flex items-center gap-3">
-          <ShoppingBag className="w-7 h-7 text-gray-900" />
-          <h1 className="text-2xl font-extrabold font-headline text-gray-900">
-            Keranjang Belanja ({items.length} Item)
-          </h1>
-        </div>
+      <div className="flex items-center gap-3 border-b border-gray-200 pb-4 mb-6">
         <Link
           to="/"
-          className="text-xs font-label font-semibold text-gray-600 hover:text-black flex items-center gap-1"
+          className="p-1.5 -ml-1.5 rounded-xl text-gray-700 hover:text-black hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+          title="Kembali Belanja"
         >
-          <ArrowLeft className="w-4 h-4" /> Lanjut Belanja
+          <ArrowLeft className="w-5 h-5" />
         </Link>
+        <h1 className="text-2xl font-extrabold font-headline text-gray-900 tracking-tight">
+          Keranjang Belanja ({items.length} Item)
+        </h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-8">
         {/* Item List */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 xl:col-span-3 space-y-4">
           {items.map((item: any) => {
             const product = item.Product || item.product;
             const variantSize = item.size || item.ProductVariant?.size;
@@ -64,8 +91,26 @@ export const Cart: React.FC = () => {
                 className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition-all"
               >
                 {/* Image */}
-                <div className="w-20 h-20 rounded-xl overflow-hidden bg-gray-50 shrink-0">
-                  <img src={image} alt={item.product_name || product?.name} className="w-full h-full object-cover" />
+                <div className="w-20 h-20 rounded-xl overflow-hidden bg-gray-50 shrink-0 flex items-center justify-center border border-gray-100">
+                  <img
+                    src={image}
+                    alt={item.product_name || product?.name}
+                    onError={(e: any) => {
+                      const currentSrc = e.target.src || '';
+                      if (currentSrc.includes('/products/')) {
+                        const parts = currentSrc.split('/products/');
+                        const filename = parts[parts.length - 1]?.split('?')[0];
+                        if (filename && !currentSrc.startsWith('/img/products/')) {
+                          e.target.src = `/img/products/${filename}`;
+                          return;
+                        }
+                      }
+                      e.target.onerror = null;
+                      e.target.src =
+                        'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=500&q=80';
+                    }}
+                    className="w-full h-full object-contain p-2"
+                  />
                 </div>
 
                 {/* Details */}
@@ -135,15 +180,15 @@ export const Cart: React.FC = () => {
             </div>
             <div className="border-t border-gray-100 pt-3 flex justify-between items-center font-bold text-base">
               <span className="text-gray-900">Total Harga</span>
-              <span className="text-xl font-black text-desert_sand-600 font-headline">
+              <span className="text-xl font-black text-blue-600 font-headline">
                 Rp {totalHarga.toLocaleString('id-ID')}
               </span>
             </div>
           </div>
 
           <button
-            onClick={() => navigate('/checkout')}
-            className="w-full py-3 px-4 rounded-xl bg-black text-white font-label font-bold text-sm flex items-center justify-center gap-2 hover:bg-gray-800 active:scale-98 transition-all shadow-md cursor-pointer"
+            onClick={handleProceedCheckout}
+            className="w-full py-3 px-4 rounded-xl bg-blue-600 text-white font-label font-bold text-sm flex items-center justify-center gap-2 hover:bg-blue-700 active:scale-98 transition-all shadow-md shadow-blue-600/25 cursor-pointer"
           >
             Lanjut ke Checkout <ArrowRight className="w-4 h-4" />
           </button>

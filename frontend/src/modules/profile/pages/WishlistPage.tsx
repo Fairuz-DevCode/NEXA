@@ -48,7 +48,7 @@ export const WishlistPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+    <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 lg:py-10 font-body">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold font-header text-gray-900">Wishlist Saya</h1>
@@ -74,7 +74,7 @@ export const WishlistPage: React.FC = () => {
           </p>
           <Link
             to="/product"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-black text-white text-xs font-bold font-label hover:bg-gray-800 transition-all"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold font-label shadow-md shadow-blue-600/20 transition-all cursor-pointer"
           >
             Mulai Belanja <ArrowRight className="w-4 h-4" />
           </Link>
