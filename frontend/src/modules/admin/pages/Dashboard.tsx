@@ -45,7 +45,7 @@ import ManageOrders from './ManageOrders';
 import ManageDiscount from './ManageDiscount';
 import { useAdminDashboard } from '../hooks/useAdminDashboard';
 
-import featureBasket from '../../../assets/img/feature-basket.jpg';
+import featureBasket from '../../../assets/img/feature-basket.webp';
 
 // Sparkline Configs & Data for Shadcn UI Chart
 const whiteSparklineConfig = {

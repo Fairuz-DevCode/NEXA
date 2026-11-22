@@ -1,4 +1,5 @@
 import API from "../../../shared/services/api";
+import { getProductById } from "../../catalog/services/catalogApi";
 
 export const getCart = async () => {
   const res = await API.get("/carts");
@@ -14,11 +15,34 @@ export const addCartItem = async ({
   product_variant_id?: number | string;
   quantity: number;
 }) => {
-  const res = await API.post("/carts/items", {
-    product_id,
-    product_variant_id,
-    quantity,
-  });
+  let resolvedVariantId =
+    product_variant_id !== undefined && product_variant_id !== null && product_variant_id !== ''
+      ? Number(product_variant_id)
+      : undefined;
+
+  // Auto-resolve variant ID jika belum ada (misal quick add tanpa pilih ukuran)
+  if (!resolvedVariantId) {
+    try {
+      const detail = await getProductById(product_id);
+      const vars = detail?.variants || detail?.product_variants || [];
+      if (vars.length > 0 && vars[0]?.id) {
+        resolvedVariantId = Number(vars[0].id);
+      }
+    } catch {
+      // Abaikan jika gagal
+    }
+  }
+
+  const payload: any = {
+    product_id: Number(product_id),
+    quantity: Number(quantity) || 1,
+  };
+
+  if (resolvedVariantId) {
+    payload.product_variant_id = resolvedVariantId;
+  }
+
+  const res = await API.post("/carts/items", payload);
   return res.data.data;
 };
 

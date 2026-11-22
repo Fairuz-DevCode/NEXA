@@ -1,51 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Maximize2, ShoppingCart, Star } from 'lucide-react';
 import { useCart } from '../../cart';
+import { useAuth } from '../../auth';
+import { useToast } from '../../../shared/components/Toast';
+import { api } from '../../../shared/services/api';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
+import { getProductById } from '../services/catalogApi';
 import { Product } from '../../../types';
 
 interface ProductCardProps {
   product: Product;
-  dealEndsAt?: Date;
+  pageBg?: string;
 }
-
-/* ──────────────────────────────────────────────────────────
-  Countdown hook
-────────────────────────────────────────────────────────── */
-function useCountdown(target?: Date) {
-  const calc = () => {
-    if (!target) return null;
-    const diff = target.getTime() - Date.now();
-    if (diff <= 0) return { d: 0, h: 0, m: 0, s: 0 };
-    const d = Math.floor(diff / 86_400_000);
-    const h = Math.floor((diff % 86_400_000) / 3_600_000);
-    const m = Math.floor((diff % 3_600_000) / 60_000);
-    const s = Math.floor((diff % 60_000) / 1_000);
-    return { d, h, m, s };
-  };
-
-  const [time, setTime] = useState(calc);
-  useEffect(() => {
-    if (!target) return;
-    const id = setInterval(() => setTime(calc()), 1000);
-    return () => clearInterval(id);
-  }, [target]);
-  return time;
-}
-
-/* ──────────────────────────────────────────────────────────
-  Helper: two-digit pad
-────────────────────────────────────────────────────────── */
-const pad = (n: number) => String(n).padStart(2, '0');
 
 /* ──────────────────────────────────────────────────────────
   ProductCard
 ────────────────────────────────────────────────────────── */
-export const ProductCard: React.FC<ProductCardProps> = ({ product, dealEndsAt }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6F7F9' }) => {
+  const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { user } = useAuth();
+  const toast = useToast();
   const [isFavorite, setIsFavorite] = useState(false);
-  const countdown = useCountdown(dealEndsAt);
+  const [isAddingCart, setIsAddingCart] = useState(false);
 
   /* price */
   const price = product.price ? Number(product.price) : 0;
@@ -72,23 +50,71 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, dealEndsAt })
     ? `/product/${(product as any).Category?.slug ? `${(product as any).Category.slug}/` : ''}${(product as any).slug}`
     : `/product/${product.id}`;
 
-  const handleAddCart = (e: React.MouseEvent) => {
+  const handleAddCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const variants = (product as any).variants || (product as any).Variants || [];
-    addToCart(product.id, variants[0]?.id, 1);
+
+    if (isAddingCart) return;
+
+    setIsAddingCart(true);
+    try {
+      let variants = (product as any).variants || (product as any).product_variants || (product as any).Variants || [];
+      let variantId = variants[0]?.id ? Number(variants[0].id) : undefined;
+      let variantSize = variants[0]?.size;
+
+      // Jika belum ada variant terpasang, resolve langsung dari API
+      if (!variantId) {
+        try {
+          const detail = await getProductById(product.id);
+          const detailVars = detail?.variants || detail?.product_variants || [];
+          if (detailVars.length > 0 && detailVars[0]?.id) {
+            variantId = Number(detailVars[0].id);
+            variantSize = detailVars[0].size;
+          }
+        } catch {
+          // fallback
+        }
+      }
+
+      const rawImg = (product as any).img_url || (product as any).image_url || product.image || primaryImage;
+
+      await addToCart(Number(product.id), variantId, 1, {
+        name: product.name,
+        img_url: rawImg,
+        price: price,
+        size: variantSize || 'Standard',
+      });
+      toast.success(`${product.name} berhasil ditambahkan ke keranjang!`);
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || err.message || 'Gagal menambah ke keranjang');
+    } finally {
+      setIsAddingCart(false);
+    }
   };
 
-  const toggleFavorite = (e: React.MouseEvent) => {
+  const toggleFavorite = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsFavorite((f) => !f);
+
+    if (!user) {
+      toast.error('Silakan login terlebih dahulu untuk menyimpan ke Wishlist');
+      return;
+    }
+
+    try {
+      const res = await api.post('/wishlist/toggle', { productId: product.id });
+      const inWishlist = res.data?.data?.inWishlist;
+      setIsFavorite(Boolean(inWishlist));
+      toast.success(res.data?.message || (inWishlist ? 'Ditambahkan ke Wishlist' : 'Dihapus dari Wishlist'));
+    } catch {
+      toast.error('Gagal memperbarui Wishlist');
+    }
   };
 
   return (
-    <div className="group relative flex flex-col w-full font-body select-none">
-      {/* ── IMAGE AREA ── */}
-      <div className="relative rounded-2xl bg-[#f0f0ee] overflow-hidden">
+    <div className="group relative flex flex-col w-full bg-white rounded-3xl p-3 sm:p-3.5 hover:-translate-y-1 transition-all duration-300 font-body select-none">
+      {/* ── IMAGE AREA (Sesuai Background, Tanpa Kotak Abu-abu) ── */}
+      <div className="relative rounded-2xl bg-white overflow-hidden">
         {/* Discount badge */}
         {discountPct > 0 && (
           <span className="absolute top-3 left-3 z-10 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">
@@ -119,15 +145,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, dealEndsAt })
           >
             <Maximize2 className="w-3.5 h-3.5 text-gray-500" />
           </Link>
-
-          {/* Add to cart */}
-          <button
-            onClick={handleAddCart}
-            className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
-            title="Tambah ke Keranjang"
-          >
-            <ShoppingCart className="w-3.5 h-3.5 text-gray-500" />
-          </button>
         </div>
 
         {/* Product Image */}
@@ -136,41 +153,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, dealEndsAt })
             src={primaryImage}
             alt={product.name}
             onError={(e: any) => {
+              const currentSrc = e.target.src || '';
+              if (currentSrc.includes('/uploads/products/')) {
+                const parts = currentSrc.split('/uploads/products/');
+                const filename = parts[1]?.split('?')[0];
+                if (filename && !currentSrc.startsWith('/img/products/')) {
+                  e.target.src = `/img/products/${filename}`;
+                  return;
+                }
+              }
               e.target.onerror = null;
               e.target.src =
                 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=500&q=80';
             }}
-            className="w-full h-56 sm:h-64 object-cover rounded-3xl p-4 group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-52 sm:h-60 object-contain rounded-2xl p-4 group-hover:scale-105 transition-transform duration-500"
           />
         </Link>
-
-        {/* Countdown timer (only when dealEndsAt is provided) */}
-        {countdown && (
-          <div className="absolute bottom-0 left-0 right-0 bg-[#c8a84b] rounded-b-2xl px-3 py-2.5 flex items-center justify-center gap-2">
-            {[
-              { val: countdown.d, label: 'Days' },
-              { val: countdown.h, label: 'Hours' },
-              { val: countdown.m, label: 'Mins' },
-              { val: countdown.s, label: 'Sec' },
-            ].map((unit, i) => (
-              <React.Fragment key={unit.label}>
-                {i > 0 && <span className="text-white/60 font-bold text-lg leading-none -mt-2">:</span>}
-                <div className="flex flex-col items-center min-w-8.5">
-                  <span className="text-white font-black text-lg leading-none tabular-nums">
-                    {pad(unit.val)}
-                  </span>
-                  <span className="text-white/70 text-[9px] font-semibold mt-0.5 tracking-wide">
-                    {unit.label}
-                  </span>
-                </div>
-              </React.Fragment>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* ── INFO AREA ── */}
-      <div className="mt-3 px-0.5">
+      <div className="mt-3 px-1 pb-1 pr-14">
         {/* Brand + Rating row */}
         <div className="flex items-center justify-between mb-0.5">
           <span className="text-xs text-gray-500 font-medium">
@@ -184,7 +186,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, dealEndsAt })
 
         {/* Product name */}
         <Link to={productPath}>
-          <h3 className="text-sm font-extrabold font-headline text-gray-900 line-clamp-1 hover:text-blue-600 transition-colors">
+          <h3 className="text-sm font-extrabold font-headline text-gray-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
             {product.name}
           </h3>
         </Link>
@@ -195,6 +197,43 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, dealEndsAt })
           <span className="text-sm text-gray-400 line-through font-medium">Rp {originalPrice}</span>
         </div>
       </div>
+
+      {/* ── CONTOURED NOTCH & FLOATING CART BUTTON (Bottom-Right Cutout) ── */}
+      {/* Top fillet curve (curving into right edge) */}
+      <svg
+        className="absolute bottom-14 right-0 w-4 h-4 pointer-events-none z-10"
+        viewBox="0 0 16 16"
+        fill="none"
+      >
+        <path d="M16 0 L16 16 L0 16 A 16 16 0 0 1 16 0 Z" fill={pageBg} />
+      </svg>
+      {/* Left fillet curve (curving into bottom edge) */}
+      <svg
+        className="absolute bottom-0 right-14 w-4 h-4 pointer-events-none z-10"
+        viewBox="0 0 16 16"
+        fill="none"
+      >
+        <path d="M0 16 L16 16 L16 0 A 16 16 0 0 1 0 16 Z" fill={pageBg} />
+      </svg>
+      {/* Nook Background Cutout */}
+      <div
+        style={{ backgroundColor: pageBg }}
+        className="absolute bottom-0 right-0 w-14 h-14 rounded-tl-2xl pointer-events-none z-10"
+      />
+
+      {/* Floating Cart Button */}
+      <button
+        onClick={handleAddCart}
+        disabled={isAddingCart}
+        className="absolute bottom-1 right-1 w-11 h-11 rounded-2xl bg-white shadow-md border border-gray-150 flex items-center justify-center text-gray-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer z-20 group/btn disabled:opacity-60 disabled:cursor-not-allowed"
+        title="Tambah ke Keranjang"
+      >
+        {isAddingCart ? (
+          <span className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        ) : (
+          <ShoppingCart className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
+        )}
+      </button>
     </div>
   );
 };

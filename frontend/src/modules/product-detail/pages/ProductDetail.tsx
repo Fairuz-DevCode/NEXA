@@ -95,21 +95,37 @@ export const ProductDetail: React.FC = () => {
   const handleAddToCart = async () => {
     if (!product) return;
     try {
-      await addToCart(product.id, selectedVariant?.id, quantity);
+      await addToCart(product.id, selectedVariant?.id, quantity, {
+        name: product.name,
+        img_url: selectedVariant?.img_url || (product as any).img_url || (product as any).image,
+        price: Number(product.price),
+        size: selectedVariant?.size || 'Standard',
+      });
       setAddedSuccess(true);
       setTimeout(() => setAddedSuccess(false), 3000);
+      toast.success('Berhasil ditambahkan ke keranjang!');
     } catch (err: any) {
-      alert('Gagal menambah ke keranjang: ' + (err.response?.data?.message || err.message));
+      toast.error(err.response?.data?.message || err.message || 'Gagal menambah ke keranjang');
     }
   };
 
   const handleBuyNow = async () => {
     if (!product) return;
     try {
-      await addToCart(product.id, selectedVariant?.id, quantity);
-      navigate('/cart');
+      await addToCart(product.id, selectedVariant?.id, quantity, {
+        name: product.name,
+        img_url: selectedVariant?.img_url || (product as any).img_url || (product as any).image,
+        price: Number(product.price),
+        size: selectedVariant?.size || 'Standard',
+      });
+      if (!user) {
+        toast.info('Silakan login terlebih dahulu untuk checkout pesanan');
+        navigate('/login?redirect=/checkout');
+      } else {
+        navigate('/checkout');
+      }
     } catch (err: any) {
-      alert('Gagal memproses pembelian: ' + (err.response?.data?.message || err.message));
+      toast.error(err.response?.data?.message || err.message || 'Gagal memproses pembelian');
     }
   };
 
@@ -120,7 +136,7 @@ export const ProductDetail: React.FC = () => {
         <p className="text-red-600 mb-4">{errorMsg || 'Produk tidak ditemukan.'}</p>
         <button
           onClick={() => navigate('/product')}
-          className="px-5 py-2.5 bg-black text-white rounded-full text-xs font-bold font-label cursor-pointer"
+          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full text-xs font-bold font-label shadow-md shadow-blue-600/20 cursor-pointer"
         >
           Kembali ke Katalog
         </button>
@@ -139,13 +155,13 @@ export const ProductDetail: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-gray-50 to-white text-gray-800 font-body py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F6F7F9] text-gray-800 font-body py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs font-label text-gray-500 mb-6">
-          <Link to="/" className="hover:text-black">Home</Link>
+          <Link to="/" className="hover:text-blue-600">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/product" className="hover:text-black">Catalog</Link>
+          <Link to="/product" className="hover:text-blue-600">Catalog</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="font-bold text-gray-900 truncate max-w-xs">{product.name}</span>
         </div>
@@ -153,11 +169,11 @@ export const ProductDetail: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 bg-white p-6 sm:p-10 rounded-3xl border border-gray-100 shadow-sm">
           {/* Left: Gallery Images */}
           <div className="space-y-4">
-            <div className="relative w-full h-96 sm:h-[450px] rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 flex items-center justify-center">
+            <div className="relative w-full h-96 sm:h-[450px] rounded-2xl overflow-hidden bg-white border border-gray-100 flex items-center justify-center">
               <img
                 src={selectedImage}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain p-4"
               />
               <button
                 onClick={toggleWishlist}
@@ -172,11 +188,11 @@ export const ProductDetail: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => setSelectedImage(img)}
-                  className={`w-full h-24 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                    selectedImage === img ? 'border-black scale-105 shadow-sm' : 'border-transparent opacity-70 hover:opacity-100'
+                  className={`w-full h-24 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-white ${
+                    selectedImage === img ? 'border-blue-600 scale-105 shadow-sm ring-2 ring-blue-600/20' : 'border-gray-100 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
+                  <img src={img} alt="" className="w-full h-full object-contain p-2" />
                 </button>
               ))}
             </div>
@@ -185,7 +201,7 @@ export const ProductDetail: React.FC = () => {
           {/* Right: Info & Buy Section */}
           <div className="flex flex-col justify-between">
             <div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold font-label bg-emerald-50 text-emerald-700 border border-emerald-100">
+              <span className="px-3 py-1 rounded-full text-xs font-bold font-label bg-blue-50 text-blue-600 border border-blue-100">
                 {product.brand || 'Streetwear Series'}
               </span>
 
@@ -202,7 +218,7 @@ export const ProductDetail: React.FC = () => {
                 <span className="text-xs font-bold font-label text-gray-700">4.9 (128 ulasan)</span>
               </div>
 
-              <div className="text-3xl font-black font-headline text-emerald-600 mb-6">
+              <div className="text-3xl font-black font-headline text-blue-600 mb-6">
                 Rp {displayPrice}
               </div>
 
@@ -217,7 +233,7 @@ export const ProductDetail: React.FC = () => {
                   <span className="text-xs font-bold font-label text-gray-900 uppercase tracking-wider">
                     Pilih Ukuran
                   </span>
-                  <span className="text-xs text-emerald-700 font-bold hover:underline cursor-pointer">Panduan Ukuran</span>
+                  <span className="text-xs text-blue-600 font-bold hover:underline cursor-pointer">Panduan Ukuran</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {variants.map((v: any) => {
@@ -228,8 +244,8 @@ export const ProductDetail: React.FC = () => {
                         onClick={() => setSelectedVariant(v)}
                         className={`px-4 py-2.5 rounded-xl text-xs font-bold font-label transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-black text-white shadow-md scale-105'
-                            : 'bg-gray-50 text-gray-700 border border-gray-200 hover:border-gray-400'
+                            ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25 scale-105 border border-blue-600'
+                            : 'bg-white text-gray-700 border border-gray-200 hover:border-blue-400'
                         }`}
                       >
                         EU {v.size}
@@ -243,7 +259,7 @@ export const ProductDetail: React.FC = () => {
             {/* Actions */}
             <div className="space-y-4 pt-4 border-t border-gray-100">
               {addedSuccess && (
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                <div className="flex items-center gap-2 text-xs font-bold text-blue-700 bg-blue-50 p-3 rounded-xl border border-blue-200">
                   <CheckCircle2 className="w-4 h-4" /> Berhasil ditambahkan ke keranjang!
                 </div>
               )}
@@ -251,13 +267,13 @@ export const ProductDetail: React.FC = () => {
               <div className="flex gap-4">
                 <button
                   onClick={handleAddToCart}
-                  className="flex-1 py-3.5 px-4 rounded-2xl border-2 border-black text-black font-bold font-label text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="flex-1 py-3.5 px-4 rounded-2xl border-2 border-blue-600 text-blue-600 font-bold font-label text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-blue-50/50 transition-colors cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4" /> Tambah Keranjang
                 </button>
                 <button
                   onClick={handleBuyNow}
-                  className="flex-1 py-3.5 px-4 rounded-2xl bg-black text-white font-bold font-label text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-gray-800 transition-colors shadow-md cursor-pointer"
+                  className="flex-1 py-3.5 px-4 rounded-2xl bg-blue-600 text-white font-bold font-label text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-blue-700 transition-colors shadow-md shadow-blue-600/25 cursor-pointer"
                 >
                   Beli Sekarang
                 </button>

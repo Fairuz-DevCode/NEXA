@@ -125,14 +125,14 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ productId }) => {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Bagikan pengalaman Anda mengenai kualitas produk ini..."
-              className="w-full text-xs p-3.5 bg-white rounded-xl border border-gray-200 focus:outline-none focus:border-black transition-all"
+              className="w-full text-xs p-3.5 bg-white rounded-xl border border-gray-200 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 transition-all font-body"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="px-5 py-2.5 rounded-xl bg-black text-white text-xs font-bold font-label hover:bg-gray-800 disabled:opacity-50 transition-all cursor-pointer"
+            className="px-6 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold font-label hover:bg-blue-700 shadow-md shadow-blue-600/25 disabled:opacity-50 transition-all cursor-pointer"
           >
             {submitting ? 'Mengirim...' : 'Kirim Ulasan'}
           </button>
