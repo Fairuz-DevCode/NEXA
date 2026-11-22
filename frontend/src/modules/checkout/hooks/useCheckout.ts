@@ -4,7 +4,6 @@ import { useCart } from '../../cart';
 import { Address, Order } from '../../../types';
 import {
   getAddresses,
-  createAddress,
   calculateShippingCost,
   createOrder,
   createPayment,
@@ -18,21 +17,12 @@ export const useCheckout = () => {
   const [selectedAddressId, setSelectedAddressId] = useState<number | string | null>(null);
   const [loadingAddresses, setLoadingAddresses] = useState(true);
 
-  // Modal State for new address
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newAddrForm, setNewAddrForm] = useState({
-    label: '',
-    phone: '',
-    street_address: '',
-    city: '',
-    country: 'Indonesia',
-    postal_code: '',
-  });
-
   // Shipping & Payment
-  const [shippingCost, setShippingCost] = useState(25000);
-  const [courier, setCourier] = useState('JNE Regular');
-  const [paymentType, setPaymentType] = useState('bank_transfer');
+  const [shippingCost, setShippingCost] = useState(19000);
+  const [courier, setCourier] = useState('JNE Reguler');
+  const [shippingOptions, setShippingOptions] = useState<any[]>([]);
+  const [loadingShipping, setLoadingShipping] = useState(false);
+  const [paymentType, setPaymentType] = useState('bca_va');
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
   // Success modal state
@@ -49,7 +39,23 @@ export const useCheckout = () => {
       .then((data) => {
         if (isMounted && data) {
           setAddresses(data);
-          if (data.length > 0 && data[0].id) setSelectedAddressId(data[0].id);
+          const activeCheckoutId = localStorage.getItem('nexa_checkout_address_id');
+          const savedDefaultId = localStorage.getItem('nexa_default_address_id');
+
+          const matchedCheckout = activeCheckoutId
+            ? data.find((a: any) => String(a.id) === String(activeCheckoutId))
+            : null;
+          const matchedDefault = savedDefaultId
+            ? data.find((a: any) => String(a.id) === String(savedDefaultId))
+            : null;
+
+          if (matchedCheckout && matchedCheckout.id) {
+            setSelectedAddressId(matchedCheckout.id);
+          } else if (matchedDefault && matchedDefault.id) {
+            setSelectedAddressId(matchedDefault.id);
+          } else if (data.length > 0 && data[0].id) {
+            setSelectedAddressId(data[0].id);
+          }
         }
       })
       .catch(() => {})
@@ -63,40 +69,43 @@ export const useCheckout = () => {
 
   useEffect(() => {
     if (selectedAddressId) {
+      setLoadingShipping(true);
       calculateShippingCost({ address_id: selectedAddressId, courier })
         .then((res) => {
-          if (res?.cost) setShippingCost(Number(res.cost));
+          if (res?.options && res.options.length > 0) {
+            setShippingOptions(res.options);
+            const sorted = [...res.options]
+              .filter((o: any) => o.shipping_type !== 'freight')
+              .sort((a: any, b: any) => a.price - b.price);
+            const bestOption = sorted[0] || res.options[0];
+            if (bestOption) {
+              setCourier(bestOption.full_name);
+              setShippingCost(Number(bestOption.price));
+            }
+          } else if (res?.cost) {
+            setShippingCost(Number(res.cost));
+          }
         })
         .catch(() => {
-          setShippingCost(25000);
+          setShippingCost(19000);
+        })
+        .finally(() => {
+          setLoadingShipping(false);
         });
     }
-  }, [selectedAddressId, courier]);
+  }, [selectedAddressId]);
 
-  const handleAddAddress = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const created = await createAddress(newAddrForm);
-      const updated = await getAddresses();
-      setAddresses(updated);
-      if (created?.id) setSelectedAddressId(created.id);
-      setIsModalOpen(false);
-      setNewAddrForm({
-        label: '',
-        phone: '',
-        street_address: '',
-        city: '',
-        country: 'Indonesia',
-        postal_code: '',
-      });
-    } catch (err: any) {
-      alert('Gagal menambah alamat: ' + (err.response?.data?.message || err.message));
+  const handleSelectShippingOption = (opt: any) => {
+    setCourier(opt.full_name || `${opt.courier_name} ${opt.service_name}`);
+    if (opt.price) {
+      setShippingCost(Number(opt.price));
     }
   };
 
   const handlePlaceOrder = async () => {
     if (!selectedAddressId) {
       alert('Silakan pilih atau tambahkan alamat pengiriman terlebih dahulu.');
+      navigate('/checkout/address');
       return;
     }
 
@@ -119,12 +128,44 @@ export const useCheckout = () => {
         }
       }
 
+      localStorage.removeItem('nexa_checkout_address_id');
       clearCart();
       setOrderSuccessData({ order, payment: paymentRes });
+
+      // Only trigger Snap Popup if explicitly selected card/snap option
+      if (paymentType === 'midtrans_snap') {
+        const snapToken = paymentRes?.snap_token;
+        if ((window as any).snap && snapToken && !snapToken.startsWith('snap_sim_')) {
+          try {
+            (window as any).snap.pay(snapToken, {
+              onSuccess: (result: any) => console.log('Midtrans Snap Success:', result),
+              onPending: (result: any) => console.log('Midtrans Snap Pending:', result),
+              onError: (err: any) => console.error('Midtrans Snap Error:', err),
+              onClose: () => console.log('Customer closed Snap popup'),
+            });
+          } catch (snapErr) {
+            console.error('Snap open error:', snapErr);
+          }
+        }
+      }
     } catch (err: any) {
       alert('Gagal membuat order: ' + (err.response?.data?.message || err.message));
     } finally {
       setSubmittingOrder(false);
+    }
+  };
+
+  const handlePayWithSnap = () => {
+    const snapToken = orderSuccessData?.payment?.snap_token;
+    if ((window as any).snap && snapToken && !snapToken.startsWith('snap_sim_')) {
+      (window as any).snap.pay(snapToken, {
+        onSuccess: (result: any) => console.log('Midtrans Snap Success:', result),
+        onPending: (result: any) => console.log('Midtrans Snap Pending:', result),
+        onError: (err: any) => console.error('Midtrans Snap Error:', err),
+        onClose: () => console.log('Customer closed Snap popup'),
+      });
+    } else if (orderSuccessData?.payment?.payment_url) {
+      window.open(orderSuccessData.payment.payment_url, '_blank');
     }
   };
 
@@ -136,20 +177,19 @@ export const useCheckout = () => {
     addresses,
     selectedAddressId,
     setSelectedAddressId,
-    isModalOpen,
-    setIsModalOpen,
-    newAddrForm,
-    setNewAddrForm,
     courier,
     setCourier,
     paymentType,
     setPaymentType,
     shippingCost,
+    shippingOptions,
+    loadingShipping,
+    handleSelectShippingOption,
     submittingOrder,
     totalHargaProduk,
     totalGrand,
     orderSuccessData,
-    handleAddAddress,
     handlePlaceOrder,
+    handlePayWithSnap,
   };
 };

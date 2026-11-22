@@ -29,21 +29,37 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
       <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
         {items.map((item) => (
           <div key={item.id} className="flex items-center gap-3 text-xs">
-            <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden shrink-0">
+            <div className="w-12 h-12 rounded-lg bg-gray-50 border border-gray-100 overflow-hidden shrink-0 flex items-center justify-center">
               <img
                 src={getImageUrl((item as any).product_img_url || item.Product?.image_url || item.product?.image_url || item)}
                 alt=""
-                className="w-full h-full object-cover"
+                onError={(e: any) => {
+                  const currentSrc = e.target.src || '';
+                  if (currentSrc.includes('/products/')) {
+                    const parts = currentSrc.split('/products/');
+                    const filename = parts[parts.length - 1]?.split('?')[0];
+                    if (filename && !currentSrc.startsWith('/img/products/')) {
+                      e.target.src = `/img/products/${filename}`;
+                      return;
+                    }
+                  }
+                  e.target.onerror = null;
+                  e.target.src = 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=500&q=80';
+                }}
+                className="w-full h-full object-contain p-1"
               />
             </div>
             <div className="flex-1">
               <p className="font-bold text-gray-900 line-clamp-1">
                 {(item as any).product_name || item.Product?.name || item.product?.name || 'Produk'}
               </p>
-              <p className="text-gray-500">Qty: {item.quantity}</p>
+              <p className="text-gray-500">
+                Qty: {item.quantity}
+                {(item as any).size ? ` • Size: ${(item as any).size}` : ''}
+              </p>
             </div>
             <span className="font-bold text-gray-900">
-              Rp {(Number((item as any).price_at_addition || item.Product?.price || item.product?.price || 0) * item.quantity).toLocaleString('id-ID')}
+              Rp {(Number((item as any).price || (item as any).price_at_addition || item.Product?.price || item.product?.price || 0) * item.quantity).toLocaleString('id-ID')}
             </span>
           </div>
         ))}
@@ -69,7 +85,7 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
       <button
         disabled={submittingOrder}
         onClick={onPlaceOrder}
-        className="w-full py-3 px-4 rounded-xl bg-black text-white font-label font-bold text-sm flex items-center justify-center gap-2 hover:bg-gray-800 disabled:bg-gray-400 transition-all shadow-md cursor-pointer"
+        className="w-full py-3 px-4 rounded-xl bg-blue-600 text-white font-label font-bold text-sm flex items-center justify-center gap-2 hover:bg-blue-700 disabled:bg-gray-400 transition-all shadow-md shadow-blue-600/25 cursor-pointer"
       >
         {submittingOrder ? 'Memproses Pesanan...' : 'Buat Pesanan Sekarang'} <ArrowRight className="w-4 h-4" />
       </button>
