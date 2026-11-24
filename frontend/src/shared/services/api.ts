@@ -7,8 +7,10 @@ const API = axios.create({
   withCredentials: true,
 });
 
-let memoryAccessToken: string | null = null;
+let memoryAccessToken: string | null =
+  typeof window !== "undefined" ? localStorage.getItem("nexa_access_token") : null;
 let isRefreshing = false;
+let refreshTimeoutId: ReturnType<typeof setTimeout> | null = null;
 let failedQueue: Array<{
   resolve: (token: string | null) => void;
   reject: (error: any) => void;
@@ -25,11 +27,118 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-export const setAccessToken = (token: string | null) => {
-  memoryAccessToken = token;
+/**
+ * Ekstraksi masa kedaluwarsa (exp) dari JWT access token (milidetik)
+ */
+const parseJwtExp = (token: string): number | null => {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return null;
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+        .join("")
+    );
+    const parsed = JSON.parse(jsonPayload);
+    return typeof parsed.exp === "number" ? parsed.exp * 1000 : null;
+  } catch {
+    return null;
+  }
 };
 
+/**
+ * Silent / Proactive Refresh:
+ * Menjadwalkan pembaruan access token secara otomatis di latar belakang
+ * sekitar 1 menit sebelum masa aktif 15 menit habis (di menit ke-14).
+ * Menjamin UX pengguna tidak pernah terganggu atau terkena jeda 401.
+ */
+const scheduleProactiveRefresh = (token: string) => {
+  if (refreshTimeoutId) {
+    clearTimeout(refreshTimeoutId);
+    refreshTimeoutId = null;
+  }
+
+  const expMs = parseJwtExp(token);
+  if (!expMs) return;
+
+  const remainingMs = expMs - Date.now();
+  // Jadwalkan 1 menit (60 detik) sebelum kedaluwarsa, minimal 10 detik dari sekarang
+  const refreshDelay = Math.max(remainingMs - 60_000, 10_000);
+
+  refreshTimeoutId = setTimeout(async () => {
+    try {
+      await refreshAccessToken();
+    } catch {
+      // Jika refresh gagal (misal koneksi putus sesaat),
+      // response interceptor tetap siap menangani 401 saat request berikutnya
+    }
+  }, refreshDelay);
+};
+
+export const setAccessToken = (token: string | null) => {
+  memoryAccessToken = token;
+
+  if (typeof window !== "undefined") {
+    if (token) {
+      localStorage.setItem("nexa_access_token", token);
+    } else {
+      localStorage.removeItem("nexa_access_token");
+    }
+  }
+
+  if (token) {
+    scheduleProactiveRefresh(token);
+  } else {
+    if (refreshTimeoutId) {
+      clearTimeout(refreshTimeoutId);
+      refreshTimeoutId = null;
+    }
+  }
+};
+
+if (memoryAccessToken) {
+  scheduleProactiveRefresh(memoryAccessToken);
+}
+
 export const getAccessToken = () => memoryAccessToken;
+
+/**
+ * Fungsi sentral pembaruan access token via refresh token cookie (HTTP-only)
+ */
+export const refreshAccessToken = async (): Promise<string | null> => {
+  if (isRefreshing) {
+    return new Promise((resolve, reject) => {
+      failedQueue.push({ resolve, reject });
+    });
+  }
+
+  isRefreshing = true;
+
+  try {
+    const response = await axios.post(
+      `${API_BASE_URL}/auth/refresh`,
+      {},
+      { withCredentials: true }
+    );
+
+    const newAccessToken = response.data?.payload?.accessToken;
+    setAccessToken(newAccessToken);
+    processQueue(null, newAccessToken);
+    return newAccessToken;
+  } catch (refreshError) {
+    processQueue(refreshError, null);
+    setAccessToken(null);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth:session-expired"));
+    }
+    throw refreshError;
+  } finally {
+    isRefreshing = false;
+  }
+};
 
 API.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
@@ -66,46 +175,16 @@ API.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            }
-            return API(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
 
       try {
-        const response = await axios.post(
-          `${API_BASE_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        );
-
-        const newAccessToken = response.data?.payload?.accessToken;
-        setAccessToken(newAccessToken);
-        processQueue(null, newAccessToken);
-
-        if (originalRequest.headers) {
+        const newAccessToken = await refreshAccessToken();
+        if (originalRequest.headers && newAccessToken) {
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         }
         return API(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
-        setAccessToken(null);
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("auth:session-expired"));
-        }
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 

@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import Button from "./Button";
 
 interface Props {
   children?: ReactNode;
@@ -37,13 +38,15 @@ export class ErrorBoundary extends Component<Props, State> {
                 Aplikasi mengalami kendala tak terduga. Silakan muat ulang halaman.
               </p>
             </div>
-            <button
+            <Button
+              type="button"
+              className="bg-white text-black hover:bg-neutral-200"
+              size="md"
+              icon={RefreshCw}
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-neutral-200 transition-colors"
             >
-              <RefreshCw className="w-4 h-4" />
               Muat Ulang Halaman
-            </button>
+            </Button>
           </div>
         </div>
       );

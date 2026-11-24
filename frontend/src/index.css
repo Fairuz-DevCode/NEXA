@@ -209,3 +209,24 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+/* --- ANIMATION: INFINITE CATEGORY MARQUEE --- */
+@keyframes categoryInfiniteMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.category-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: categoryInfiniteMarquee 28s linear infinite;
+  will-change: transform;
+}
+
+.category-marquee-track:hover {
+  animation-play-state: paused;
+}

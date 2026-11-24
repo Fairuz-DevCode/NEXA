@@ -1,6 +1,7 @@
 import React from 'react';
 import { PackageOpen, LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Button from './Button';
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -37,12 +38,14 @@ const EmptyState: React.FC<EmptyStateProps> = ({
       )}
 
       {actionLabel && onAction && !actionLink && (
-        <button
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
           onClick={onAction}
-          className="px-5 py-2.5 rounded-xl bg-black text-white text-sm font-label font-medium hover:bg-gray-800 transition-colors shadow-sm cursor-pointer"
         >
           {actionLabel}
-        </button>
+        </Button>
       )}
     </div>
   );
