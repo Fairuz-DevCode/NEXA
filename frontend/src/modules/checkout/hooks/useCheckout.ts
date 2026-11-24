@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../cart';
+import { useToast } from '../../../shared/components/Toast';
 import { Address, Order } from '../../../types';
 import {
   getAddresses,
@@ -8,9 +9,15 @@ import {
   createOrder,
   createPayment,
 } from '../services/checkoutApi';
+import {
+  DEFAULT_SHIPPING_COST,
+  DEFAULT_COURIER,
+  DEFAULT_PAYMENT_TYPE,
+} from '../constants';
 
 export const useCheckout = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const { cartData, clearCart, cartLoading } = useCart();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -18,15 +25,15 @@ export const useCheckout = () => {
   const [loadingAddresses, setLoadingAddresses] = useState(true);
 
   // Shipping & Payment
-  const [shippingCost, setShippingCost] = useState(19000);
-  const [courier, setCourier] = useState('JNE Reguler');
+  const [shippingCost, setShippingCost] = useState(DEFAULT_SHIPPING_COST);
+  const [courier, setCourier] = useState(DEFAULT_COURIER);
   const [shippingOptions, setShippingOptions] = useState<any[]>([]);
   const [loadingShipping, setLoadingShipping] = useState(false);
-  const [paymentType, setPaymentType] = useState('bca_va');
+  const [paymentType, setPaymentType] = useState(DEFAULT_PAYMENT_TYPE);
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
   // Success modal state
-  const [orderSuccessData, setOrderSuccessData] = useState<{ order: Order; payment: any } | null>(null);
+  const [orderSuccessData, setOrderSuccessData] = useState<{ order: Order; payment: any; totalAmount?: number } | null>(null);
 
   const items = cartData?.items || [];
   const totalHargaProduk = cartData?.total_price || 0;
@@ -123,14 +130,22 @@ export const useCheckout = () => {
             order_id: order.id,
             payment_type: paymentType,
           });
-        } catch {
-          // Fallback if payment record fails
+        } catch (err: any) {
+          console.error('Payment creation failed:', err);
+          const msg =
+            err.response?.data?.message ||
+            err.message ||
+            'Gagal membuat transaksi pembayaran ke Midtrans';
+          toast.error(msg);
+          setSubmittingOrder(false);
+          return;
         }
       }
 
       localStorage.removeItem('nexa_checkout_address_id');
+      const finalGrandTotal = Number((order as any)?.total_amount || totalGrand);
       clearCart();
-      setOrderSuccessData({ order, payment: paymentRes });
+      setOrderSuccessData({ order, payment: paymentRes, totalAmount: finalGrandTotal });
 
       // Only trigger Snap Popup if explicitly selected card/snap option
       if (paymentType === 'midtrans_snap') {

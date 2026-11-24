@@ -25,3 +25,9 @@ export const createPayment = async (payload: { order_id: number | string; paymen
   const res = await API.post('/payments', payload);
   return res.data.data;
 };
+
+export const getPaymentStatusByOrder = async (orderId: number | string) => {
+  const res = await API.get(`/payments/order/${orderId}`);
+  return res.data.data;
+};
+

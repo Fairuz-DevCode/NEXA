@@ -1,4 +1,12 @@
 export { default as Checkout } from './pages/Checkout';
 export { default as CheckoutAddressSelect } from './pages/CheckoutAddressSelect';
+export { default as PaymentInstruction } from './pages/PaymentInstruction';
 export { useCheckout } from './hooks/useCheckout';
+export { useCheckoutAddressSelect } from './hooks/useCheckoutAddressSelect';
+export { useShippingMethod } from './hooks/useShippingMethod';
+export { usePaymentMethod } from './hooks/usePaymentMethod';
+export { useAddressSelector } from './hooks/useAddressSelector';
+export { usePaymentInstructions } from './hooks/usePaymentInstructions';
+export * from './components';
 export * from './services/checkoutApi';
+export * from './constants';

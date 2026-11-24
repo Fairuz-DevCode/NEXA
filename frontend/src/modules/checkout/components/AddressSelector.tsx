@@ -1,31 +1,21 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { MapPin, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
-import { Address } from '../../../types';
-import { useAuth } from '../../auth';
-
-interface AddressSelectorProps {
-  addresses: Address[];
-  selectedAddressId: number | string | null;
-  onSelectAddress?: (id: number | string) => void;
-}
+import { Button } from '../../../shared';
+import { AddressSelectorProps } from '../../../types';
+import { useAddressSelector } from '../hooks/useAddressSelector';
 
 export const AddressSelector: React.FC<AddressSelectorProps> = ({
   addresses,
   selectedAddressId,
 }) => {
-  const navigate = useNavigate();
-  const { currentUser } = useAuth();
-
-  // Cari alamat yang sedang terpilih atau alamat pertama
-  const selectedAddress =
-    addresses.find((a) => String(a.id) === String(selectedAddressId)) ||
-    addresses[0] ||
-    null;
-
-  const handleGoToAddressSelection = () => {
-    navigate('/checkout/address');
-  };
+  const {
+    selectedAddress,
+    recipientName,
+    handleGoToAddressSelection,
+  } = useAddressSelector({
+    addresses,
+    selectedAddressId,
+  });
 
   return (
     <div className="relative overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-xs hover:border-gray-300 transition-all">
@@ -63,14 +53,15 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
             <p className="text-[11px] text-gray-500 mb-4 max-w-sm mx-auto">
               Silakan pilih atau tambahkan alamat pengiriman untuk melanjutkan pemesanan checkout Anda.
             </p>
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="sm"
+              icon={MapPin}
               onClick={handleGoToAddressSelection}
-              className="px-5 py-2.5 bg-black hover:bg-gray-800 text-white text-xs font-bold font-label rounded-xl shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5"
             >
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Pilih / Tambah Alamat</span>
-            </button>
+              Pilih / Tambah Alamat
+            </Button>
           </div>
         ) : (
           /* Card Alamat Terpilih Shopee Style */
@@ -81,7 +72,7 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
           >
             <div className="flex flex-col sm:flex-row sm:items-baseline gap-2 mb-1.5">
               <span className="text-sm font-extrabold text-gray-900 font-headline">
-                {currentUser?.username || currentUser?.name || 'Penerima'} ({selectedAddress.phone})
+                {recipientName} ({selectedAddress.phone})
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[10px] font-extrabold font-label uppercase px-2 py-0.5 bg-gray-200 text-gray-800 rounded">
@@ -104,14 +95,13 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
                   <span>Titik Peta Terpasang Akurat</span>
                 </span>
               ) : (
-                <span className="text-[10px] text-gray-400">
-                  Alamat pengiriman pesanan Anda
+                <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/60 font-medium">
+                  <span>Pin Peta Belum Diatur</span>
                 </span>
               )}
 
-              <span className="text-[11px] font-bold text-gray-500 group-hover/card:text-blue-600 flex items-center gap-0.5">
-                <span>Klik untuk ganti alamat</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-[11px] font-bold font-label text-blue-600 group-hover/card:underline">
+                Ubah Alamat &gt;
               </span>
             </div>
           </div>

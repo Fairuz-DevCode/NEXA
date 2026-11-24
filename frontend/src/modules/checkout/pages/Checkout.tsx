@@ -5,7 +5,7 @@ import AddressSelector from '../components/AddressSelector';
 import ShippingMethod from '../components/ShippingMethod';
 import PaymentMethod from '../components/PaymentMethod';
 import OrderSummary from '../components/OrderSummary';
-import DirectPaymentSuccess from '../components/DirectPaymentSuccess';
+import PaymentInstruction from './PaymentInstruction';
 
 export const Checkout: React.FC = () => {
   const {
@@ -49,10 +49,10 @@ export const Checkout: React.FC = () => {
 
       {orderSuccessData ? (
         /* SHOPEE STYLE DIRECT PAYMENT INSTRUCTION SCREEN */
-        <DirectPaymentSuccess
+        <PaymentInstruction
           order={orderSuccessData.order}
           payment={orderSuccessData.payment}
-          totalGrand={totalGrand}
+          totalGrand={orderSuccessData.totalAmount || (orderSuccessData.order as any)?.total_amount || totalGrand}
           navigate={navigate}
         />
       ) : (
