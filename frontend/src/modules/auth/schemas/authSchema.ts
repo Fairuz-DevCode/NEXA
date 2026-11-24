@@ -1,14 +1,17 @@
 import { z } from "zod";
-
-const forbiddenNames = ['admin', 'root'];
+import { FORBIDDEN_NAMES } from "../constants";
 
 export const nameSchema = z.string()
   .min(1, "Nama tidak boleh kosong")
   .max(50, "Nama maksimal 50 karakter")
-  .refine(
-    (val) => !forbiddenNames.includes(val.toLowerCase().trim()),
-    (val) => ({ message: `Nama "${val}" tidak diperbolehkan` })
-  );
+  .superRefine((val, ctx) => {
+    if (FORBIDDEN_NAMES.includes(val.toLowerCase().trim())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Nama "${val}" tidak diperbolehkan`,
+      });
+    }
+  });
 
 export const emailSchema = z.string()
   .min(1, "Email tidak boleh kosong")
@@ -17,7 +20,7 @@ export const emailSchema = z.string()
   .refine(
     (val) => {
       const localPart = val.split('@')[0]?.toLowerCase() || '';
-      return !forbiddenNames.some(name => localPart.includes(name));
+      return !FORBIDDEN_NAMES.some(name => localPart.includes(name));
     },
     { message: 'Email tidak boleh mengandung kata "admin" atau "root"' }
   );
