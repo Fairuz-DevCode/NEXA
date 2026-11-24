@@ -1,77 +1,18 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Ticket, Plus } from 'lucide-react';
 import Modal from '../../../shared/components/Modal';
+import { useManageDiscounts } from '../hooks/useManageDiscounts';
 
 export const ManageDiscount: React.FC = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [vouchers, setVouchers] = useState([
-    {
-      id: 1,
-      code: 'STRT30',
-      desc: 'App Exclusive Drop',
-      type: 'Persentase (%)',
-      discount: '30% (Max 500rb)',
-      used: '620 / 800',
-      progress: 77.5,
-      period: '1 Sep 2026 – 30 Sep 2026',
-      active: true,
-    },
-    {
-      id: 2,
-      code: 'VIPFREESHIP',
-      desc: 'Tier Obsidian Members',
-      type: 'Ongkir Gratis',
-      discount: 'Flat Rp 100.000',
-      used: '189 / Tak Terbatas',
-      progress: 45,
-      period: 'Permanen (Always On)',
-      active: true,
-    },
-    {
-      id: 3,
-      code: 'SUNBURSTFLAT',
-      desc: 'End of Season Clearance',
-      type: 'Nominal Tetap',
-      discount: 'Rp 250.000',
-      used: '100 / 100 (Full)',
-      progress: 100,
-      period: '1 Ags – 15 Ags 2026 (Expired)',
-      active: false,
-    },
-  ]);
-
-  const [newVoucher, setNewVoucher] = useState({
-    code: '',
-    desc: '',
-    type: 'Persentase (%)',
-    discount: '',
-    quota: '100',
-  });
-
-  const toggleStatus = (id: number) => {
-    setVouchers(vouchers.map((v) => (v.id === id ? { ...v, active: !v.active } : v)));
-  };
-
-  const handleAddVoucher = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newVoucher.code) return;
-    setVouchers([
-      ...vouchers,
-      {
-        id: Date.now(),
-        code: newVoucher.code.toUpperCase(),
-        desc: newVoucher.desc || 'Promo Diskon Spesial',
-        type: newVoucher.type,
-        discount: newVoucher.discount || '15%',
-        used: `0 / ${newVoucher.quota}`,
-        progress: 0,
-        period: '1 Okt – 31 Okt 2026',
-        active: true,
-      },
-    ]);
-    setIsModalOpen(false);
-    setNewVoucher({ code: '', desc: '', type: 'Persentase (%)', discount: '', quota: '100' });
-  };
+  const {
+    isModalOpen,
+    setIsModalOpen,
+    vouchers,
+    newVoucher,
+    setNewVoucher,
+    toggleStatus,
+    handleAddVoucher,
+  } = useManageDiscounts();
 
   return (
     <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200/90 shadow-xl shadow-gray-200/40 mb-8 font-body">
@@ -90,6 +31,7 @@ export const ManageDiscount: React.FC = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => setIsModalOpen(true)}
           className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-md transition-all self-start sm:self-auto cursor-pointer"
         >
@@ -139,6 +81,7 @@ export const ManageDiscount: React.FC = () => {
                 <td className="py-3.5 px-4 text-gray-500 font-medium">{v.period}</td>
                 <td className="py-3.5 px-4 text-center">
                   <button
+                    type="button"
                     onClick={() => toggleStatus(v.id)}
                     className={`px-3 py-1 rounded-full text-[10px] font-extrabold transition-colors cursor-pointer ${
                       v.active

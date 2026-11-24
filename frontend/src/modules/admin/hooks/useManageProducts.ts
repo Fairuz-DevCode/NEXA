@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Product, Category } from '../../../types';
+import { INITIAL_PRODUCT_FORM } from '../constants';
 import { getProductById, getProducts } from '../../catalog/services/catalogApi';
 import { adminCreateProduct, adminUpdateProduct, adminDeleteProduct } from '../services/adminApi';
 import API from '../../../shared/services/api';
@@ -14,17 +15,7 @@ export const useManageProduct = () => {
   const [editingId, setEditingId] = useState<number | string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [form, setForm] = useState({
-    category_id: '',
-    name: '',
-    price: '',
-    gender: 'man',
-    sku: '',
-    slug: '',
-    description: '',
-    img_url: '',
-    variants: [{ size: '40', stock: 10 }],
-  });
+  const [form, setForm] = useState(INITIAL_PRODUCT_FORM);
 
   const loadData = async () => {
     setLoading(true);
