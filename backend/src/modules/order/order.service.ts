@@ -124,9 +124,16 @@ export class OrderServices {
     return result;
   }
 
-  static async getUserOrders(userId: number): Promise<any[]> {
-    const orders = await OrderModel.getUserOrders(null, userId);
-    return orders.map((o) => ({
+  static async getUserOrders(
+    userId: number,
+    options?: { page?: number; limit?: number; status?: string }
+  ): Promise<{
+    orders: any[];
+    pagination: any;
+    counts: any;
+  }> {
+    const result = await OrderModel.getUserOrders(null, userId, options);
+    const mappedOrders = result.orders.map((o) => ({
       id: o.id,
       order_number: o.order_number,
       total_amount: Number(o.total_amount),
@@ -144,6 +151,12 @@ export class OrderServices {
       })),
       shipping: o.shippings?.[0] || null,
     }));
+
+    return {
+      orders: mappedOrders,
+      pagination: result.pagination,
+      counts: result.counts,
+    };
   }
 
   static async getOrderDetail(userId: number, orderId: number, userRole = "customer"): Promise<any> {

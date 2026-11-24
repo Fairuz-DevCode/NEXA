@@ -19,11 +19,17 @@ export class OrderController {
   static async getOrderHistory(req: Request, res: Response, next: NextFunction) {
     try {
       const userId = req.user!.id;
-      const orders = await OrderServices.getUserOrders(userId);
+      const page = req.query.page ? parseInt(req.query.page as string, 10) : undefined;
+      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
+      const status = req.query.status as string | undefined;
+
+      const result = await OrderServices.getUserOrders(userId, { page, limit, status });
       return res.status(200).json({
         status: "success",
         message: "Order history fetched successfully",
-        data: orders,
+        data: result.orders,
+        pagination: result.pagination,
+        counts: result.counts,
       });
     } catch (error) {
       next(error);

@@ -76,6 +76,7 @@ export class PaymentServices {
           expiryTime = chargeRes.expiry_time || "";
           paymentUrl = JSON.stringify({
             payment_type,
+            transaction_order_id: transactionOrderId,
             bank: bankName,
             va_number: vaNumber,
             expiry_time: expiryTime,
@@ -106,6 +107,7 @@ export class PaymentServices {
           expiryTime = chargeRes.expiry_time || "";
           paymentUrl = JSON.stringify({
             payment_type,
+            transaction_order_id: transactionOrderId,
             bank: bankName,
             bill_key: billKey,
             biller_code: billerCode,
@@ -132,6 +134,7 @@ export class PaymentServices {
           expiryTime = chargeRes.expiry_time || "";
           paymentUrl = JSON.stringify({
             payment_type,
+            transaction_order_id: transactionOrderId,
             qr_code_url: qrCodeUrl,
             expiry_time: expiryTime,
           });
@@ -156,31 +159,13 @@ export class PaymentServices {
           paymentUrl = transaction.redirect_url;
           snapToken = transaction.token;
         }
-      } catch (midtransErr) {
-        console.error("Midtrans direct charge error, fallback simulation:", midtransErr);
-        if (
-          payment_type === "bca_va" ||
-          payment_type === "bni_va" ||
-          payment_type === "bri_va" ||
-          payment_type === "permata_va" ||
-          payment_type === "cimb_va" ||
-          payment_type.startsWith("manual_")
-        ) {
-          bankName = payment_type.replace("_va", "").replace("manual_", "").toUpperCase();
-          vaNumber = `89176${Math.floor(1000000000 + Math.random() * 9000000000)}`;
-          paymentUrl = JSON.stringify({ payment_type, bank: bankName, va_number: vaNumber });
-        } else if (payment_type === "mandiri_bill") {
-          bankName = "MANDIRI";
-          billKey = `${Math.floor(100000000000 + Math.random() * 900000000000)}`;
-          billerCode = "70012";
-          paymentUrl = JSON.stringify({ payment_type, bank: bankName, bill_key: billKey, biller_code: billerCode });
-        } else if (payment_type === "qris" || payment_type === "gopay" || payment_type === "shopeepay") {
-          qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=MIDTRANS_QRIS_${order.order_number}`;
-          paymentUrl = JSON.stringify({ payment_type, qr_code_url: qrCodeUrl });
-        } else {
-          snapToken = `snap_sim_${crypto.randomBytes(8).toString("hex")}`;
-          paymentUrl = `https://app.sandbox.midtrans.com/snap/v2/vtweb/${snapToken}`;
-        }
+      } catch (midtransErr: any) {
+        console.error("Midtrans charge error:", midtransErr);
+        const errorMessage =
+          midtransErr?.ApiResponse?.status_message ||
+          midtransErr?.message ||
+          "Gagal memproses transaksi ke Midtrans";
+        throw new AppError(`Midtrans Error: ${errorMessage}`, 502);
       }
     }
 
@@ -307,7 +292,7 @@ export class PaymentServices {
       throw new AppError("Payment details not found", 404);
     }
 
-    const payment = await PaymentModel.getPaymentByOrderId(null, orderId);
+    let payment = await PaymentModel.getPaymentByOrderId(null, orderId);
     if (!payment) {
       throw new AppError("Payment details not found", 404);
     }
@@ -319,12 +304,45 @@ export class PaymentServices {
       } catch {}
     }
 
+    // Active sync with Midtrans if status is still pending (crucial for localhost sandbox testing!)
+    if (order.status === "pending" || payment.transaction_status === "pending") {
+      try {
+        const orderIdToCheck = parsedExtra.transaction_order_id || order.order_number;
+        let midtransRes: any = null;
+        try {
+          midtransRes = await coreApi.transaction.status(orderIdToCheck);
+        } catch {
+          if (orderIdToCheck !== order.order_number) {
+            try {
+              midtransRes = await coreApi.transaction.status(order.order_number);
+            } catch {}
+          }
+        }
+
+        if (midtransRes && midtransRes.transaction_status) {
+          await PaymentServices.processNotification(midtransRes);
+          const updatedPayment = await PaymentModel.getPaymentByOrderId(null, orderId);
+          if (updatedPayment) {
+            payment = updatedPayment;
+          }
+          const updatedOrder = await OrderModel.getOrderById(null, orderId);
+          if (updatedOrder) {
+            (order as any).status = updatedOrder.status;
+          }
+        }
+      } catch (err: any) {
+        // Continue gracefully if offline or transaction not yet on Midtrans
+      }
+    }
+
     return {
       id: payment.id,
       order_id: payment.order_id,
+      order_status: order.status,
       payment_type: payment.payment_type || "bank_transfer",
       transaction_status: payment.transaction_status || "pending",
       payment_url: payment.payment_url || "",
+      transaction_order_id: parsedExtra.transaction_order_id,
       va_number: parsedExtra.va_number,
       bank: parsedExtra.bank,
       bill_key: parsedExtra.bill_key,

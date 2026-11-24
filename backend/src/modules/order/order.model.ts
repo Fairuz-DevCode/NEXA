@@ -87,26 +87,123 @@ export class OrderModel {
     );
   }
 
-  static async getUserOrders(tx: any, userId: number): Promise<any[]> {
+  static async getUserOrders(
+    tx: any,
+    userId: number,
+    options?: { page?: number; limit?: number; status?: string }
+  ): Promise<{
+    orders: any[];
+    pagination: {
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+      hasMore: boolean;
+    };
+    counts: {
+      ALL: number;
+      PENDING: number;
+      PROCESSING: number;
+      SHIPPED: number;
+      COMPLETED: number;
+      CANCELLED: number;
+    };
+  }> {
     const db = tx || prisma;
-    return await db.orders.findMany({
-      where: { user_id: Number(userId) },
-      orderBy: { created_at: "desc" },
-      include: {
-        order_items: {
-          include: {
-            products: {
-              select: {
-                id: true,
-                name: true,
-                img_url: true,
+    const { page, limit, status } = options || {};
+
+    let statusFilter: any = undefined;
+    if (status && status !== "ALL") {
+      const upper = status.toUpperCase();
+      if (upper === "PENDING") {
+        statusFilter = "pending";
+      } else if (upper === "PROCESSING" || upper === "PAID") {
+        statusFilter = "paid";
+      } else if (upper === "SHIPPED") {
+        statusFilter = "shipped";
+      } else if (upper === "COMPLETED" || upper === "DELIVERED") {
+        statusFilter = "completed";
+      } else if (upper === "CANCELLED" || upper === "CANCEL") {
+        statusFilter = "cancel";
+      }
+    }
+
+    const where: any = { user_id: Number(userId) };
+    if (statusFilter) {
+      where.status = statusFilter;
+    }
+
+    const isPaginated = page !== undefined || limit !== undefined || status !== undefined;
+    const activePage = Math.max(1, Number(page) || 1);
+    const activeLimit = Math.max(1, Number(limit) || 4);
+    const skip = isPaginated ? (activePage - 1) * activeLimit : undefined;
+    const take = isPaginated ? activeLimit : undefined;
+
+    // Index-backed query: utilizes @@index([user_id, created_at(sort: Desc)])
+    const [rawOrders, total, countRecords] = await Promise.all([
+      db.orders.findMany({
+        where,
+        orderBy: { created_at: "desc" },
+        ...(skip !== undefined ? { skip } : {}),
+        ...(take !== undefined ? { take } : {}),
+        include: {
+          order_items: {
+            include: {
+              products: {
+                select: {
+                  id: true,
+                  name: true,
+                  img_url: true,
+                },
               },
             },
           },
+          shippings: true,
         },
-        shippings: true,
+      }),
+      db.orders.count({ where }),
+      db.orders.groupBy({
+        by: ["status"],
+        where: { user_id: Number(userId) },
+        _count: { id: true },
+      }),
+    ]);
+
+    let totalCount = 0;
+    const statusCounts = {
+      ALL: 0,
+      PENDING: 0,
+      PROCESSING: 0,
+      SHIPPED: 0,
+      COMPLETED: 0,
+      CANCELLED: 0,
+    };
+
+    for (const record of countRecords) {
+      const c = record._count.id;
+      totalCount += c;
+      const s = (record.status || "").toLowerCase();
+      if (s === "pending") statusCounts.PENDING += c;
+      else if (s === "paid" || s === "processing") statusCounts.PROCESSING += c;
+      else if (s === "shipped") statusCounts.SHIPPED += c;
+      else if (s === "completed" || s === "delivered") statusCounts.COMPLETED += c;
+      else if (s === "cancel" || s === "cancelled") statusCounts.CANCELLED += c;
+    }
+    statusCounts.ALL = totalCount;
+
+    const totalPages = isPaginated ? Math.ceil(total / activeLimit) || 1 : 1;
+
+    return {
+      orders: rawOrders,
+      pagination: {
+        total,
+        page: isPaginated ? activePage : 1,
+        limit: isPaginated ? activeLimit : total,
+        totalPages,
+        hasMore: isPaginated ? activePage < totalPages : false,
       },
-    });
+      counts: statusCounts,
+    };
   }
 
   static async getOrderById(tx: any, orderId: number): Promise<any> {

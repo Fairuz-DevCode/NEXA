@@ -6,9 +6,11 @@ export interface CreatePaymentDTO {
 export interface PaymentResponse {
   id: number;
   order_id: number;
+  order_status?: string;
   payment_type: string;
   transaction_status: string;
   payment_url: string;
+  transaction_order_id?: string;
   snap_token?: string;
   va_number?: string;
   bank?: string;
