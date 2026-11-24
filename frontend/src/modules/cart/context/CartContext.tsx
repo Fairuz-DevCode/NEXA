@@ -2,32 +2,10 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 import { getCart, addCartItem, updateCartItem, removeCartItem } from '../services/cartApi';
 import { getProductById } from '../../catalog/services/catalogApi';
 import { useAuth } from '../../auth';
-import { CartData, CartItem } from '../../../types';
+import { CartData, CartItem, ProductMeta, CartContextType } from '../../../types';
+import { GUEST_CART_KEY } from '../constants';
 
-export interface ProductMeta {
-  name?: string;
-  img_url?: string;
-  price?: number;
-  size?: string;
-}
-
-interface CartContextType {
-  cartData: CartData;
-  cartLoading: boolean;
-  fetchCart: () => Promise<void>;
-  addToCart: (
-    product_id: number | string,
-    product_variant_id?: number | string,
-    quantity?: number,
-    meta?: ProductMeta
-  ) => Promise<void>;
-  updateQuantity: (itemId: number | string, quantity: number) => Promise<void>;
-  removeItem: (itemId: number | string) => Promise<void>;
-  clearCart: () => void;
-  getCartCount: () => number;
-}
-
-const GUEST_CART_KEY = 'nexa_guest_cart';
+export type { ProductMeta, CartContextType };
 
 const loadGuestCart = (): CartData => {
   try {
@@ -251,10 +229,4 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-export const useCart = () => {
-  const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart harus digunakan di dalam CartProvider');
-  }
-  return context;
-};
+export { useCart } from '../hooks/useCart';
