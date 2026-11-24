@@ -1,7 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getProducts } from '../services/catalogApi';
-import { mockProducts, topCategories, genders, brandsList, priceRanges, colorsList, materialsList, solesList } from '../constants/catalogOptions';
+import {
+  topCategories,
+  genders,
+  brandsList,
+  priceRanges,
+  colorsList,
+  materialsList,
+  solesList,
+} from '../constants/catalogOptions';
 import { Product } from '../../../types';
 
 export const useProductCatalog = () => {
@@ -33,11 +41,44 @@ export const useProductCatalog = () => {
   const [selectedSoles, setSelectedSoles] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch product list (meneruskan filter new-arrivals jika aktif)
+  // Hitung rentang harga aktif
+  const activePriceRange = priceRanges.find((r) => r.label === selectedPriceRange);
+
+  // Normalisasi gender untuk query database (men, women, kids)
+  const activeGender =
+    selectedGenders.length > 0
+      ? selectedGenders[0].toLowerCase() === 'man'
+        ? 'men'
+        : selectedGenders[0].toLowerCase() === 'woman'
+        ? 'women'
+        : selectedGenders[0].toLowerCase() === 'children'
+        ? 'kids'
+        : selectedGenders[0].toLowerCase()
+      : undefined;
+
+  // Tentukan kategori aktif untuk query database
+  const activeCategory =
+    selectedTopCategory !== 'All Product'
+      ? selectedTopCategory
+      : categoryParam && !['man', 'girl', 'kids', 'brand'].includes(categoryParam.toLowerCase())
+      ? categoryParam
+      : undefined;
+
+  // Server-Side Fetching: Database yang memfilter kategori, gender, harga, dan search!
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
-    getProducts(1, 100, isNewArrivals ? 'new-arrivals' : undefined)
+
+    getProducts({
+      page: 1,
+      limit: 100,
+      filter: isNewArrivals ? 'new-arrivals' : undefined,
+      category: activeCategory,
+      gender: activeGender,
+      minPrice: activePriceRange?.min,
+      maxPrice: activePriceRange?.max,
+      search: searchQuery.trim() || undefined,
+    })
       .then((data) => {
         if (isMounted) {
           const list = data?.products || (Array.isArray(data) ? data : []);
@@ -50,8 +91,16 @@ export const useProductCatalog = () => {
       .finally(() => {
         if (isMounted) setLoading(false);
       });
+
     return () => { isMounted = false; };
-  }, [isNewArrivals]);
+  }, [
+    isNewArrivals,
+    activeCategory,
+    activeGender,
+    activePriceRange?.min,
+    activePriceRange?.max,
+    searchQuery,
+  ]);
 
   const toggleGender = (gender: string) => {
     setSelectedGenders((prev) =>
@@ -99,300 +148,38 @@ export const useProductCatalog = () => {
     setFavorites((prev) => ({ ...prev, [productId]: !prev[productId] }));
   };
 
-  // Filtering products logic
+  // Client-Side Filter ringan untuk atribut tambahan (Brand, Warna, Bahan, Sol)
   const filteredProducts = useMemo(() => {
-    let listToFilter = apiProducts;
-
-    // Filter New Arrivals: Produk yang di-create dalam 7 hari terakhir
-    if (isNewArrivals) {
-      const now = Date.now();
-      const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
-      listToFilter = listToFilter.filter((product: any) => {
-        if (!product.created_at) return false;
-        const createdAtTime = new Date(product.created_at).getTime();
-        return (now - createdAtTime) <= sevenDaysInMs;
-      });
-      // Urutkan dari produk terbaru
-      listToFilter = [...listToFilter].sort((a: any, b: any) => {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      });
-    }
-
-    // Filter Collection (Running, Lifestyle, Training, Basketball)
-    if (activeCollection) {
-      const col = activeCollection.toLowerCase();
-      listToFilter = listToFilter.filter((product: any) => {
-        const name = (product.name || '').toLowerCase();
-        const desc = (product.description || '').toLowerCase();
-        const cat = (product.category || product.Category?.name || product.categories?.name || '').toLowerCase();
-
-        if (col === 'running') {
-          return name.includes('run') || desc.includes('run') || cat.includes('run') || cat.includes('athletic');
-        }
-        if (col === 'lifestyle') {
-          return (
-            cat.includes('sneaker') ||
-            cat.includes('casual') ||
-            name.includes('street') ||
-            name.includes('retro') ||
-            name.includes('low') ||
-            name.includes('slip') ||
-            desc.includes('streetwear') ||
-            desc.includes('casual') ||
-            desc.includes('everyday')
-          );
-        }
-        if (col === 'training') {
-          return (
-            name.includes('train') ||
-            name.includes('gym') ||
-            name.includes('workout') ||
-            desc.includes('train') ||
-            desc.includes('gym') ||
-            desc.includes('workout') ||
-            desc.includes('squat') ||
-            cat.includes('athletic')
-          );
-        }
-        if (col === 'basketball') {
-          return name.includes('basket') || desc.includes('basket') || desc.includes('court') || desc.includes('pivot');
-        }
-        return name.includes(col) || cat.includes(col) || desc.includes(col);
-      });
-    }
-
-    // Filter Category Param (e.g. from CategorySection: sneakers-kasual, boots, athletic, heels-flats, formal)
-    if (categoryParam && !['man', 'girl', 'kids', 'brand'].includes(categoryParam.toLowerCase())) {
-      const catQuery = categoryParam.toLowerCase();
-      listToFilter = listToFilter.filter((product: any) => {
-        const prodCat = (product.category || product.Category?.name || product.categories?.name || '').toLowerCase();
-        const prodSlug = (product.categories?.slug || '').toLowerCase();
-        const prodName = (product.name || '').toLowerCase();
-        if (catQuery.includes('sneaker')) return prodCat.includes('sneaker') || prodCat.includes('casual') || prodSlug.includes('sneaker') || prodName.includes('street') || prodName.includes('runner');
-        if (catQuery.includes('boot')) return prodCat.includes('boot') || prodSlug.includes('boot') || prodName.includes('boot') || prodName.includes('chelsea');
-        if (catQuery.includes('athletic')) return prodCat.includes('athletic') || prodCat.includes('sport') || prodSlug.includes('athletic') || prodName.includes('runner') || prodName.includes('trainer') || prodName.includes('basket');
-        if (catQuery.includes('formal')) return prodCat.includes('formal') || prodSlug.includes('formal') || prodName.includes('oxford') || prodName.includes('derby');
-        if (catQuery.includes('heel') || catQuery.includes('flat')) return prodCat.includes('heel') || prodSlug.includes('heel') || prodName.includes('heel') || prodName.includes('flat');
-        return prodCat.includes(catQuery) || prodSlug.includes(catQuery) || prodName.includes(catQuery);
-      });
-    }
-
-    return listToFilter.filter((product: any) => {
-      // Top Category
-      if (selectedTopCategory !== 'All Product') {
-        const topCat = selectedTopCategory.toLowerCase();
-        const prodCatName = (
-          product.category ||
-          product.Category?.name ||
-          product.categories?.name ||
-          ''
-        ).toLowerCase();
-        const prodCatSlug = (
-          product.categories?.slug ||
-          product.Category?.slug ||
-          ''
-        ).toLowerCase();
-        const prodName = (product.name || '').toLowerCase();
-        const prodDesc = (product.description || '').toLowerCase();
-        const catId = Number(product.category_id);
-
-        if (topCat === 'limited edition') {
-          const isLimited =
-            prodName.includes('limited') ||
-            prodDesc.includes('limited') ||
-            prodName.includes('dunk') ||
-            prodName.includes('samba') ||
-            prodName.includes('retro') ||
-            prodName.includes('vintage') ||
-            prodName.includes('ekiden') ||
-            Number(product.price) >= 1500000;
-          if (!isLimited) return false;
-        } else if (topCat === 'sneakers') {
-          const isSneaker =
-            catId === 1 ||
-            prodCatName.includes('sneaker') ||
-            prodCatSlug.includes('sneaker') ||
-            prodName.includes('low') ||
-            prodName.includes('high') ||
-            prodName.includes('runner') ||
-            prodName.includes('street') ||
-            prodName.includes('samba') ||
-            prodName.includes('dunk') ||
-            prodName.includes('club c') ||
-            prodName.includes('chuck') ||
-            prodName.includes('clifton') ||
-            prodName.includes('ekiden') ||
-            prodDesc.includes('sneaker');
-          if (!isSneaker) return false;
-        } else if (topCat === 'boots') {
-          const isBoot =
-            catId === 2 ||
-            prodCatName.includes('boot') ||
-            prodCatSlug.includes('boot') ||
-            prodName.includes('boot') ||
-            prodName.includes('chelsea') ||
-            prodName.includes('chukka');
-          if (!isBoot) return false;
-        } else if (topCat.includes('formal') || topCat.includes('loafer')) {
-          const isFormal =
-            catId === 4 ||
-            prodCatName.includes('formal') ||
-            prodCatSlug.includes('formal') ||
-            prodName.includes('oxford') ||
-            prodName.includes('derby') ||
-            prodName.includes('loafer') ||
-            prodName.includes('monk') ||
-            prodName.includes('dress');
-          if (!isFormal) return false;
-        } else if (topCat.includes('sport') || topCat.includes('running') || topCat.includes('athletic')) {
-          const isSport =
-            catId === 3 ||
-            prodCatName.includes('athletic') ||
-            prodCatName.includes('sport') ||
-            prodCatSlug.includes('athletic') ||
-            prodName.includes('run') ||
-            prodName.includes('speed') ||
-            prodName.includes('cloud') ||
-            prodName.includes('clifton') ||
-            prodName.includes('ekiden') ||
-            prodName.includes('trainer') ||
-            prodName.includes('matrix');
-          if (!isSport) return false;
-        } else if (topCat.includes('basket')) {
-          const isBasket =
-            prodName.includes('basket') ||
-            prodDesc.includes('basket') ||
-            prodName.includes('pivot') ||
-            prodName.includes('fastbreak');
-          if (!isBasket) return false;
-        } else if (topCat.includes('slip') || topCat.includes('slipper')) {
-          const isSlip =
-            prodName.includes('slip') ||
-            prodName.includes('flat') ||
-            prodDesc.includes('slip') ||
-            prodCatName.includes('flat') ||
-            prodCatSlug.includes('flat');
-          if (!isSlip) return false;
-        } else if (topCat.includes('casual')) {
-          const isCasual =
-            catId === 1 ||
-            prodName.includes('casual') ||
-            prodName.includes('street') ||
-            prodName.includes('samba') ||
-            prodName.includes('dunk') ||
-            prodName.includes('retro');
-          if (!isCasual) return false;
-        } else {
-          const match =
-            prodCatName.includes(topCat) ||
-            prodCatSlug.includes(topCat) ||
-            prodName.includes(topCat) ||
-            prodDesc.includes(topCat);
-          if (!match) return false;
-        }
-      }
-
-      // Search Query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const nameMatch = product.name?.toLowerCase().includes(q);
-        const brandMatch = (product.brand || product.Brand?.name || '').toLowerCase().includes(q);
-        const descMatch = (product.description || '').toLowerCase().includes(q);
-        if (!nameMatch && !brandMatch && !descMatch) return false;
-      }
-
-      // Gender
-      if (selectedGenders.length > 0) {
-        const pGender = (product.gender || '').toLowerCase();
-        const pName = (product.name || '').toLowerCase();
-        const matchesGender = selectedGenders.some((g) => {
-          const targetG = g.toLowerCase();
-          if (targetG === 'man') {
-            return pGender === 'men' || pGender === 'unisex' || pName.includes('men') || (!pName.includes('women') && !pName.includes('girl'));
-          }
-          if (targetG === 'woman') {
-            return pGender === 'women' || pGender === 'unisex' || pName.includes('women') || pName.includes('girl') || pName.includes('heels');
-          }
-          if (targetG === 'children') {
-            return pGender === 'kids' || pName.includes('kid') || pName.includes('child');
-          }
-          return pGender === targetG;
-        });
-        if (!matchesGender) return false;
-      }
-
-      // Brand
+    return apiProducts.filter((product) => {
+      // Filter Brand
       if (selectedBrands.length > 0) {
         const pName = (product.name || '').toLowerCase();
-        const pBrand = (product.brand || product.Brand?.name || '').toLowerCase();
-        const matchesBrand = selectedBrands.some((brand) => {
-          const b = brand.toLowerCase();
-          if (b.includes('reebok') || b.includes('reebook')) {
-            return (
-              pBrand.includes('reebok') ||
-              pBrand.includes('reebook') ||
-              pName.includes('reebok') ||
-              pName.includes('reebook')
-            );
-          }
-          if (b.includes('nineten')) {
-            return (
-              pBrand.includes('nineten') ||
-              pBrand.includes('910') ||
-              pName.includes('nineten') ||
-              pName.includes('910')
-            );
-          }
-          return pBrand.includes(b) || pName.includes(b);
+        const pBrand = (product.brand || (product as any).Brand?.name || '').toLowerCase();
+        const matchesBrand = selectedBrands.some((b) => {
+          const brandLower = b.toLowerCase();
+          return pBrand.includes(brandLower) || pName.includes(brandLower);
         });
-
         if (!matchesBrand) return false;
       }
 
-      // Price Range
-      if (selectedPriceRange) {
-        const range = priceRanges.find((r) => r.label === selectedPriceRange);
-        if (range) {
-          const price = product.price || 0;
-          if (range.min !== undefined && price < range.min) return false;
-          if (range.max !== undefined && price > range.max) return false;
-        }
+      // Filter Warna
+      if (selectedColors.length > 0 && !selectedColors.includes(product.color || 'White')) {
+        return false;
       }
 
-      // Color
-      if (selectedColors.length > 0) {
-        const pColor = product.color || 'White';
-        if (!selectedColors.includes(pColor)) return false;
+      // Filter Bahan
+      if (selectedMaterials.length > 0 && !selectedMaterials.includes(product.material || 'Real Skin')) {
+        return false;
       }
 
-      // Material
-      if (selectedMaterials.length > 0) {
-        const pMat = product.material || 'Real Skin';
-        if (!selectedMaterials.includes(pMat)) return false;
-      }
-
-      // Sole
-      if (selectedSoles.length > 0) {
-        const pSole = product.sole || 'Rubber Sole';
-        if (!selectedSoles.includes(pSole)) return false;
+      // Filter Sol
+      if (selectedSoles.length > 0 && !selectedSoles.includes(product.sole || 'Rubber Sole')) {
+        return false;
       }
 
       return true;
     });
-  }, [
-    apiProducts,
-    isNewArrivals,
-    activeCollection,
-    categoryParam,
-    selectedTopCategory,
-    searchQuery,
-    selectedGenders,
-    selectedBrands,
-    selectedPriceRange,
-    selectedColors,
-    selectedMaterials,
-    selectedSoles,
-  ]);
+  }, [apiProducts, selectedBrands, selectedColors, selectedMaterials, selectedSoles]);
 
   const activeFilterCount =
     (isNewArrivals ? 1 : 0) +
@@ -449,3 +236,5 @@ export const useProductCatalog = () => {
     },
   };
 };
+
+export default useProductCatalog;
