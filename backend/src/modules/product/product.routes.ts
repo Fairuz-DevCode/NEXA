@@ -37,7 +37,16 @@ router.delete(
 router.get(
   "/",
   cacheResponse(600, "products", {
-    shouldSkip: (req) => Boolean(req.query.search || req.query.cursor),
+    shouldSkip: (req) =>
+      Boolean(
+        req.query.search ||
+        req.query.cursor ||
+        req.query.category ||
+        req.query.gender ||
+        req.query.minPrice ||
+        req.query.maxPrice ||
+        req.query.sort
+      ),
   }),
   ProductController.getProduct
 );

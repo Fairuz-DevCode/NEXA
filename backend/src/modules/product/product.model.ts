@@ -1,5 +1,11 @@
 import prisma from "../../config/prisma.js";
-import { CreateProductDTO, ProductResponse, ProductVariantDTO, UpdateProductDTO } from "./product.types.js";
+import {
+  CreateProductDTO,
+  ProductQueryFilters,
+  ProductResponse,
+  ProductVariantDTO,
+  UpdateProductDTO,
+} from "./product.types.js";
 
 export class ProductModel {
   static async createProduct(
@@ -45,23 +51,99 @@ export class ProductModel {
   }
 
   static async getAllProducts(
-    limit = 10,
-    offset = 0,
-    filter?: string
+    limitOrFilters: number | ProductQueryFilters = 10,
+    offsetArg = 0,
+    filterArg?: string
   ): Promise<{ products: ProductResponse[]; totalItems: number }> {
+    const opts: ProductQueryFilters =
+      typeof limitOrFilters === "object"
+        ? limitOrFilters
+        : { limit: limitOrFilters, offset: offsetArg, filter: filterArg };
+
+    const limit = opts.limit !== undefined ? Number(opts.limit) : 10;
+    const offset = opts.offset !== undefined ? Number(opts.offset) : 0;
+    const filter = opts.filter;
+    const category = opts.category;
+    const gender = opts.gender;
+    const minPrice = opts.minPrice;
+    const maxPrice = opts.maxPrice;
+    const search = opts.search;
+    const sort = opts.sort;
+
     const whereClause: any = { deleted_at: null };
 
-    // Filter New Arrivals: Produk yang dibuat dalam 7 hari terakhir
+    // 1. Filter New Arrivals: Produk yang dibuat dalam 7 hari terakhir
     if (filter === "new-arrivals") {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
       whereClause.created_at = { gte: sevenDaysAgo };
     }
 
+    // 2. Filter Kategori (slug atau ID)
+    if (category && category !== "All Product") {
+      if (/^\d+$/.test(category)) {
+        whereClause.category_id = Number(category);
+      } else {
+        const catSlug = category.toLowerCase().trim();
+        whereClause.categories = {
+          slug: { contains: catSlug, mode: "insensitive" },
+        };
+      }
+    }
+
+    // 3. Filter Gender (men, women, unisex, kids)
+    if (gender) {
+      const g = gender.toLowerCase().trim();
+      if (g === "man" || g === "men") {
+        whereClause.gender = { in: ["men", "unisex"] };
+      } else if (g === "woman" || g === "women") {
+        whereClause.gender = { in: ["women", "unisex"] };
+      } else if (g === "children" || g === "kids") {
+        whereClause.gender = "kids";
+      } else if (["men", "women", "unisex", "kids"].includes(g)) {
+        whereClause.gender = g;
+      }
+    }
+
+    // 4. Filter Rentang Harga
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      whereClause.price = {};
+      if (minPrice !== undefined && !isNaN(Number(minPrice))) {
+        whereClause.price.gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined && !isNaN(Number(maxPrice))) {
+        whereClause.price.lte = Number(maxPrice);
+      }
+    }
+
+    // 5. Search Text (Name & Description)
+    if (search && search.trim().length > 0) {
+      const query = search.trim();
+      whereClause.AND = whereClause.AND || [];
+      whereClause.AND.push({
+        OR: [
+          { name: { contains: query, mode: "insensitive" } },
+          { description: { contains: query, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    // 6. Sorting / Ordering
+    let orderBy: any = { id: "asc" };
+    if (sort === "newest" || filter === "new-arrivals") {
+      orderBy = { created_at: "desc" };
+    } else if (sort === "oldest") {
+      orderBy = { created_at: "asc" };
+    } else if (sort === "price-asc") {
+      orderBy = { price: "asc" };
+    } else if (sort === "price-desc") {
+      orderBy = { price: "desc" };
+    }
+
     const [products, totalItems] = await Promise.all([
       prisma.products.findMany({
         where: whereClause,
-        orderBy: filter === "new-arrivals" ? { created_at: "desc" } : { id: "asc" },
+        orderBy,
         take: limit,
         skip: offset,
         select: {

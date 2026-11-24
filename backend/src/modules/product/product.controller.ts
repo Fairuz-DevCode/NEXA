@@ -43,9 +43,15 @@ export class ProductController {
       const search = req.query.search ? String(req.query.search) : undefined;
       const limit = parseInt(req.query.limit as string, 10) || 10;
       const filter = req.query.filter ? String(req.query.filter) : undefined;
+      const category = req.query.category ? String(req.query.category) : undefined;
+      const gender = req.query.gender ? String(req.query.gender) : undefined;
+      const minPrice = req.query.minPrice !== undefined ? Number(req.query.minPrice) : undefined;
+      const maxPrice = req.query.maxPrice !== undefined ? Number(req.query.maxPrice) : undefined;
+      const sort = req.query.sort ? String(req.query.sort) : undefined;
 
-      // Jika ada kursor atau search, gunakan Cursor-based pagination + PostgreSQL Trigram FTS
-      if (cursor !== undefined || req.query.cursor === "" || search !== undefined) {
+      // Jika ada kursor murni tanpa faceted filter, gunakan Cursor-based pagination + PostgreSQL Trigram FTS
+      const hasFacetFilter = Boolean(category || gender || minPrice !== undefined || maxPrice !== undefined || sort);
+      if ((cursor !== undefined || req.query.cursor === "") && !hasFacetFilter) {
         const feed = await ProductServices.getProductFeed(limit, cursor, search);
         return res.status(200).json({
           status: "success",
@@ -62,7 +68,18 @@ export class ProductController {
       const page = parseInt(req.query.page as string, 10) || 1;
       const offset = (page - 1) * limit;
 
-      const allProduct = await ProductServices.getProduct(limit, offset, filter);
+      const allProduct = await ProductServices.getProduct({
+        limit,
+        offset,
+        page,
+        filter,
+        category,
+        gender,
+        minPrice,
+        maxPrice,
+        search,
+        sort,
+      });
 
       return res.status(200).json({
         status: "success",

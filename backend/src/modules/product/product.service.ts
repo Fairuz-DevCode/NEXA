@@ -1,6 +1,11 @@
 import prisma from "../../config/prisma.js";
 import { ProductModel } from "./product.model.js";
-import { CreateProductDTO, ProductResponse, UpdateProductDTO } from "./product.types.js";
+import {
+  CreateProductDTO,
+  ProductQueryFilters,
+  ProductResponse,
+  UpdateProductDTO,
+} from "./product.types.js";
 import { AppError } from "../../utils/appError.js";
 
 export class ProductServices {
@@ -25,11 +30,14 @@ export class ProductServices {
   }
 
   static async getProduct(
-    limit = 10,
+    limitOrFilters: number | ProductQueryFilters = 10,
     offset = 0,
     filter?: string
   ): Promise<{ products: ProductResponse[]; totalItems: number }> {
-    return await ProductModel.getAllProducts(limit, offset, filter);
+    if (typeof limitOrFilters === "object") {
+      return await ProductModel.getAllProducts(limitOrFilters);
+    }
+    return await ProductModel.getAllProducts({ limit: limitOrFilters, offset, filter });
   }
 
   static async getProductFeed(

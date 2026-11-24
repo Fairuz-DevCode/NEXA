@@ -44,3 +44,16 @@ export interface ProductResponse {
   };
   variants?: ProductVariantDTO[];
 }
+
+export interface ProductQueryFilters {
+  limit?: number;
+  offset?: number;
+  page?: number;
+  filter?: string;
+  category?: string;
+  gender?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  search?: string;
+  sort?: string;
+}
