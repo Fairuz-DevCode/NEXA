@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Truck, RotateCcw, Headset, LockKeyhole, ArrowRight } from 'lucide-react';
+import { Button } from '../../../shared';
 
 import CategorySection from '../components/CategorySection';
 import FeatureGrid from '../components/FeatureGrid';
@@ -81,19 +82,23 @@ export const LandingPage: React.FC = () => {
 
               {/* CTA Buttons */}
               <div className="flex flex-wrap items-center gap-4 pt-2">
-                <button
+                <Button
+                  variant="blue"
+                  size="xl"
+                  className="rounded-full shadow-xl shadow-blue-600/35 hover:scale-105"
                   onClick={() => navigate('/product')}
-                  className="px-8 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-headline font-bold text-xs sm:text-sm shadow-xl shadow-blue-600/35 hover:scale-105 transition-all cursor-pointer flex items-center gap-2"
+                  iconRight={ArrowRight}
                 >
-                  <span>Shop Collection</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
+                  Shop Collection
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xl"
+                  className="rounded-full bg-white/90 hover:bg-white text-gray-800 border-gray-200/90 shadow-xs hover:border-blue-400 hover:text-blue-600 backdrop-blur-xs"
                   onClick={() => navigate('/product')}
-                  className="px-8 py-3.5 rounded-full bg-white/90 hover:bg-white text-gray-800 font-headline font-bold text-xs sm:text-sm border border-gray-200/90 shadow-xs hover:border-blue-400 hover:text-blue-600 backdrop-blur-xs transition-all cursor-pointer"
                 >
                   Explore Catalog
-                </button>
+                </Button>
               </div>
             </div>
 
