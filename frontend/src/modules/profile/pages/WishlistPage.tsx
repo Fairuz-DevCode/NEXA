@@ -1,62 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Heart, ShoppingBag, ArrowRight } from 'lucide-react';
+import React from 'react';
+import { Heart, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { api } from '../../../shared/services/api';
-import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
 import { ProductCardSkeleton } from '../../../shared/components/SkeletonLoader';
-
-interface WishlistItem {
-  id: number;
-  product_id: number;
-  name: string;
-  slug: string;
-  price: number;
-  img_url: string;
-  category_name?: string;
-}
+import { useWishlist } from '../hooks/useWishlist';
 
 export const WishlistPage: React.FC = () => {
-  const [items, setItems] = useState<WishlistItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const toast = useToast();
-
-  const fetchWishlist = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/wishlist');
-      setItems(res.data?.data || []);
-    } catch {
-      toast.error('Gagal memuat daftar wishlist');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchWishlist();
-  }, []);
-
-  const handleRemove = async (productId: number) => {
-    try {
-      await api.post('/wishlist/toggle', { productId });
-      setItems((prev) => prev.filter((item) => item.product_id !== productId));
-      toast.success('Dihapus dari Wishlist');
-    } catch {
-      toast.error('Gagal menghapus produk');
-    }
-  };
+  const { items, loading, handleRemove } = useWishlist();
 
   return (
     <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 lg:py-10 font-body">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-start mb-8">
         <div>
           <h1 className="text-2xl font-bold font-header text-gray-900">Wishlist Saya</h1>
           <p className="text-xs text-gray-500 mt-1">Produk-produk yang Anda sukai dan simpan.</p>
         </div>
-        <span className="text-xs font-bold font-label bg-gray-100 text-gray-700 px-3 py-1.5 rounded-full">
-          {items.length} Barang
-        </span>
       </div>
 
       {loading ? (
@@ -81,50 +39,58 @@ export const WishlistPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex flex-col justify-between group hover:shadow-md transition-all relative"
-            >
-              <button
-                onClick={() => handleRemove(item.product_id)}
-                className="absolute top-6 right-6 p-2 bg-white/90 backdrop-blur-md rounded-full text-rose-500 shadow-sm hover:scale-110 transition-transform cursor-pointer z-10"
-                title="Hapus dari Wishlist"
+          {items.map((item) => {
+            const image = getImageUrl(item.img_url);
+            return (
+              <div
+                key={item.id}
+                className="bg-white rounded-3xl border border-gray-100 p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
               >
-                <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
-              </button>
-
-              <Link to={`/product/${item.slug || item.product_id}`} className="block">
-                <div className="w-full aspect-square bg-gray-50 rounded-xl overflow-hidden mb-3">
+                <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-50 mb-3 flex items-center justify-center p-4">
                   <img
-                    src={getImageUrl(item.img_url)}
+                    src={image}
                     alt={item.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(item.product_id)}
+                    className="absolute top-2 right-2 p-2 rounded-full bg-white/80 backdrop-blur-md shadow-xs hover:bg-white text-red-500 transition-colors cursor-pointer"
+                    title="Hapus dari Wishlist"
+                  >
+                    <Heart className="w-4 h-4 fill-red-500 text-red-500" />
+                  </button>
                 </div>
-                {item.category_name && (
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-                    {item.category_name}
-                  </span>
-                )}
-                <h4 className="text-xs font-bold text-gray-900 line-clamp-1 group-hover:text-black">
-                  {item.name}
-                </h4>
-                <p className="text-xs font-bold text-gray-900 mt-2">
-                  Rp {Number(item.price).toLocaleString('id-ID')}
-                </p>
-              </Link>
 
-              <Link
-                to={`/product/${item.slug || item.product_id}`}
-                className="mt-4 w-full py-2.5 rounded-xl bg-gray-50 hover:bg-black hover:text-white text-gray-800 text-xs font-bold font-label flex items-center justify-center gap-2 transition-all cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" /> Lihat Detail
-              </Link>
-            </div>
-          ))}
+                <div>
+                  <span className="text-[10px] font-label font-bold text-gray-400 uppercase tracking-wider block mb-1">
+                    {item.category_name || 'Footwear'}
+                  </span>
+                  <Link
+                    to={`/product/${item.slug || item.product_id}`}
+                    className="font-bold text-gray-900 text-sm hover:text-blue-600 line-clamp-1 block mb-2"
+                  >
+                    {item.name}
+                  </Link>
+                  <div className="flex items-center justify-between mt-auto">
+                    <span className="font-headline font-black text-gray-900 text-sm">
+                      Rp {Number(item.price).toLocaleString('id-ID')}
+                    </span>
+                    <Link
+                      to={`/product/${item.slug || item.product_id}`}
+                      className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-black hover:text-white text-gray-700 text-xs font-bold font-label transition-colors"
+                    >
+                      Beli
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
   );
 };
+
+export default WishlistPage;
