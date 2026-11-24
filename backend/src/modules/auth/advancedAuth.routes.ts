@@ -234,7 +234,7 @@ router.post("/2fa/login", async (req: Request, res: Response, next: NextFunction
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: "strict",
+      sameSite: env.NODE_ENV === "production" ? "strict" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -396,7 +396,7 @@ router.post("/2fa/email/verify", async (req: Request, res: Response, next: NextF
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: "strict",
+      sameSite: env.NODE_ENV === "production" ? "strict" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -529,6 +529,9 @@ router.post("/google", async (req: Request, res: Response, next: NextFunction) =
     const accessToken = generateAccessToken({ id: user.id, role: user.role || "user" });
     const refreshToken = generateRefreshToken({ id: user.id, role: user.role || "user" });
 
+    // Simpan refresh token di Redis & PostgreSQL agar proses refresh token berjalan lancar
+    await AuthModel.saveRefreshToken(user.id, refreshToken);
+
     // Rekam jejak digital di Audit Log
     const clientIp =
       (req.headers["cf-connecting-ip"] as string) ||
@@ -554,7 +557,7 @@ router.post("/google", async (req: Request, res: Response, next: NextFunction) =
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: "strict",
+      sameSite: env.NODE_ENV === "production" ? "strict" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
