@@ -1,82 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Star, MessageSquare } from 'lucide-react';
-import { api } from '../../../shared/services/api';
-import { useAuth } from '../../auth';
-import { useToast } from '../../../shared/components/Toast';
-
-interface Review {
-  id: number;
-  product_id: number;
-  rating: number;
-  comment: string;
-  created_at: string;
-  user_name: string;
-}
-
-interface ReviewSectionProps {
-  productId: number;
-}
+import { useProductReviews } from '../hooks/useProductReviews';
+import { ReviewSectionProps } from '../../../types';
 
 export const ReviewSection: React.FC<ReviewSectionProps> = ({ productId }) => {
-  const { user } = useAuth();
-  const toast = useToast();
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [stats, setStats] = useState<{ avg_rating: number; total_reviews: number }>({
-    avg_rating: 0,
-    total_reviews: 0,
-  });
-  const [rating, setRating] = useState<number>(5);
-  const [comment, setComment] = useState<string>('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const fetchReviews = async () => {
-    try {
-      const res = await api.get(`/products/${productId}/reviews`);
-      if (res.data?.data) {
-        setReviews(res.data.data.reviews || []);
-        setStats({
-          avg_rating: Number(res.data.data.stats?.avg_rating || 0),
-          total_reviews: Number(res.data.data.stats?.total_reviews || 0),
-        });
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  useEffect(() => {
-    if (productId) {
-      fetchReviews();
-    }
-  }, [productId]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) {
-      toast.error('Silakan login terlebih dahulu untuk memberikan ulasan');
-      return;
-    }
-    if (!comment.trim()) {
-      toast.error('Mohon tuliskan ulasan Anda');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await api.post(`/products/${productId}/reviews`, {
-        rating,
-        comment,
-      });
-      toast.success('Ulasan berhasil dikirim!');
-      setComment('');
-      setRating(5);
-      fetchReviews();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Gagal mengirimkan ulasan');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    reviews,
+    stats,
+    rating,
+    setRating,
+    comment,
+    setComment,
+    submitting,
+    handleSubmit,
+  } = useProductReviews(productId);
 
   return (
     <div className="mt-12 pt-8 border-t border-gray-100">
@@ -177,3 +114,5 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ productId }) => {
     </div>
   );
 };
+
+export default ReviewSection;
