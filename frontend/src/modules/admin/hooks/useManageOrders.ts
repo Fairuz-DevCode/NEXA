@@ -4,6 +4,9 @@ import { adminGetOrders, adminUpdateShipping, adminUpdateOrderStatus } from '../
 export const useManageOrders = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [totalOrders, setTotalOrders] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
+  const [limit] = useState<number>(10);
+  const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState(true);
   const [selectedOrderFilter, setSelectedOrderFilter] = useState('Semua');
   const [searchTerm, setSearchTerm] = useState('');
@@ -25,6 +28,8 @@ export const useManageOrders = () => {
         return 'pending';
       case 'Paid':
         return 'paid';
+      case 'Packing':
+        return 'packing';
       case 'Shipped':
         return 'shipped';
       case 'Completed':
@@ -39,22 +44,36 @@ export const useManageOrders = () => {
   const loadOrders = useCallback(() => {
     setLoading(true);
     const status = mapFilterToStatus(selectedOrderFilter);
-    adminGetOrders({ status, search: searchTerm })
+    adminGetOrders({ page, limit, status, search: searchTerm.trim() || undefined })
       .then((data) => {
         if (data && data.orders) {
           setOrders(data.orders);
-          setTotalOrders(data.total);
+          setTotalOrders(data.total || 0);
+          setTotalPages(data.totalPages || Math.max(1, Math.ceil((data.total || 0) / limit)));
         } else {
           setOrders([]);
           setTotalOrders(0);
+          setTotalPages(1);
         }
       })
       .catch((err) => {
         console.error('Failed to load admin orders:', err);
         setOrders([]);
+        setTotalOrders(0);
+        setTotalPages(1);
       })
       .finally(() => setLoading(false));
-  }, [selectedOrderFilter, searchTerm]);
+  }, [page, limit, selectedOrderFilter, searchTerm]);
+
+  const handleFilterChange = (filter: string) => {
+    setSelectedOrderFilter(filter);
+    setPage(1);
+  };
+
+  const handleSearchChange = (term: string) => {
+    setSearchTerm(term);
+    setPage(1);
+  };
 
   useEffect(() => {
     loadOrders();
@@ -110,14 +129,30 @@ export const useManageOrders = () => {
     }
   };
 
+  const handleQuickStatusChange = async (orderId: number, newStatus: string) => {
+    try {
+      setSubmitting(true);
+      await adminUpdateOrderStatus(orderId, newStatus);
+      loadOrders();
+    } catch (err: any) {
+      alert('Gagal memperbarui status: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return {
     orders,
     totalOrders,
     loading,
     selectedOrderFilter,
-    setSelectedOrderFilter,
+    setSelectedOrderFilter: handleFilterChange,
     searchTerm,
-    setSearchTerm,
+    setSearchTerm: handleSearchChange,
+    page,
+    setPage,
+    limit,
+    totalPages,
     isShippingModalOpen,
     setIsShippingModalOpen,
     isStatusModalOpen,
@@ -132,6 +167,7 @@ export const useManageOrders = () => {
     handleOpenStatusModal,
     handleUpdateShipping,
     handleUpdateStatus,
+    handleQuickStatusChange,
     loadOrders,
   };
 };

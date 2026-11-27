@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Product, Category } from '../../../types';
 import { INITIAL_PRODUCT_FORM } from '../constants';
 import { getProductById, getProducts } from '../../catalog/services/catalogApi';
@@ -11,34 +11,77 @@ export const useManageProduct = () => {
   const [loading, setLoading] = useState(true);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [form, setForm] = useState(INITIAL_PRODUCT_FORM);
 
-  const loadData = async () => {
+  const loadData = useCallback(async (targetPage = page) => {
     setLoading(true);
     try {
+      const categoryParam =
+        selectedCategoryFilter !== 'Semua' ? selectedCategoryFilter : undefined;
+      const searchParam = searchQuery.trim() || undefined;
+
       const [productRes, categoriesRes] = await Promise.all([
-        getProducts(1, 100).catch(() => ({ products: [] })),
-        API.get('/categories').then(res => res.data.payload).catch(() => ({ categories: [] })),
+        getProducts({
+          page: targetPage,
+          limit,
+          category: categoryParam,
+          search: searchParam,
+        }).catch(() => ({ products: [], total: 0, totalPages: 1 })),
+        categories.length === 0
+          ? API.get('/categories')
+              .then((res) => res.data.payload)
+              .catch(() => ({ categories: [] }))
+          : Promise.resolve(categories),
       ]);
 
-      setProducts(productRes?.products || []);
-      setCategories(categoriesRes?.categories || categoriesRes || []);
+      const fetchedProducts = productRes?.products || [];
+      const fetchedTotal =
+        productRes?.total ?? productRes?.totalItems ?? fetchedProducts.length;
+      const fetchedPages =
+        productRes?.totalPages ?? Math.max(1, Math.ceil(fetchedTotal / limit));
+
+      setProducts(fetchedProducts);
+      setTotalItems(fetchedTotal);
+      setTotalPages(fetchedPages);
+
+      if (categories.length === 0) {
+        setCategories(categoriesRes?.categories || categoriesRes || []);
+      }
     } catch (err) {
       console.error(err);
       setProducts([]);
-      setCategories([]);
+      setTotalItems(0);
+      setTotalPages(1);
     } finally {
       setLoading(false);
     }
+  }, [page, limit, selectedCategoryFilter, searchQuery, categories]);
+
+  // Muat data saat page, category, atau search berubah
+  useEffect(() => {
+    loadData(page);
+  }, [page, selectedCategoryFilter, searchQuery]);
+
+  // Handler jika ganti filter kategori, kembalikan ke page 1
+  const handleCategoryChange = (cat: string) => {
+    setSelectedCategoryFilter(cat);
+    setPage(1);
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // Handler jika ganti keyword search, kembalikan ke page 1
+  const handleSearchChange = (q: string) => {
+    setSearchQuery(q);
+    setPage(1);
+  };
 
   const generateSKU = (formState: typeof form) => {
     const brandOrName = (formState.name || 'PRD').substring(0, 3).toUpperCase();
@@ -159,18 +202,8 @@ export const useManageProduct = () => {
     }
   };
 
-  const filteredProducts =
-    products?.filter((p) => {
-      const nameMatch =
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        ((p as any).sku && (p as any).sku.toLowerCase().includes(searchQuery.toLowerCase()));
-      if (selectedCategoryFilter === 'Semua') return nameMatch;
-      return (
-        nameMatch &&
-        (p.category === selectedCategoryFilter ||
-          (p as any).Category?.name === selectedCategoryFilter)
-      );
-    }) || [];
+  // Produk langsung dari database per-halaman terindeks
+  const filteredProducts = products || [];
 
   return {
     loading,
@@ -178,9 +211,14 @@ export const useManageProduct = () => {
     products,
     filteredProducts,
     selectedCategoryFilter,
-    setSelectedCategoryFilter,
+    setSelectedCategoryFilter: handleCategoryChange,
     searchQuery,
-    setSearchQuery,
+    setSearchQuery: handleSearchChange,
+    page,
+    setPage,
+    limit,
+    totalItems,
+    totalPages,
     isModalOpen,
     setIsModalOpen,
     editingId,

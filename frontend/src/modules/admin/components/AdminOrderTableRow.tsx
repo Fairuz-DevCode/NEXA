@@ -1,12 +1,14 @@
 import React from 'react';
-import { Truck, Edit3, Printer } from 'lucide-react';
+import { Edit3, Printer, CheckCircle2, XCircle, Truck, ReceiptText } from 'lucide-react';
 import { AdminOrderStatusBadge } from './AdminOrderStatusBadge';
 import { AdminOrderTableRowProps } from '../../../types';
 
 export const AdminOrderTableRow: React.FC<AdminOrderTableRowProps> = ({
   order,
-  onOpenShippingModal,
+  rowNumber,
   onOpenStatusModal,
+  onOpenFinanceModal,
+  onQuickStatusChange,
 }) => {
   const dateStr = order.created_at
     ? new Date(order.created_at).toLocaleDateString('id-ID', {
@@ -22,72 +24,226 @@ export const AdminOrderTableRow: React.FC<AdminOrderTableRowProps> = ({
   const location = order.city || order.street_address || 'Indonesia';
   const itemsList = Array.isArray(order.items) ? order.items : [];
   const firstItem = itemsList[0];
-  const itemSummary = firstItem
-    ? `${firstItem.quantity}x ${firstItem.product_name} (${firstItem.size})`
-    : 'Pesanan Produk';
-  const otherItemsCount = itemsList.length > 1 ? ` +${itemsList.length - 1} item lainnya` : '';
-  const amount = `Rp ${Number(order.total_amount || 0).toLocaleString('id-ID')}`;
+  const isCancelled =
+    order.status?.toLowerCase() === 'cancel' ||
+    order.status?.toLowerCase() === 'cancelled' ||
+    order.status?.toLowerCase() === 'dibatalkan';
+  const totalQuantity = itemsList.reduce(
+    (sum: number, it: any) => sum + (Number(it.quantity) || 1),
+    0
+  );
+  const itemsSubtotal = itemsList.reduce(
+    (sum: number, it: any) => sum + (Number(it.price || 0) * (Number(it.quantity) || 1)),
+    0
+  );
+  const shippingFee = Number(order.shipping_cost || 0);
+  const originalGrossTotal = itemsSubtotal + shippingFee;
+  const netPaidAmount = Number(order.total_amount || 0);
+  const discountAmount = Number(order.discount_amount || 0);
+  const pointsDiscount = Number(order.points_discount || 0);
+  const totalSavings =
+    discountAmount + pointsDiscount > 0
+      ? discountAmount + pointsDiscount
+      : Math.max(0, originalGrossTotal - netPaidAmount);
+  const hasDiscount = totalSavings > 0;
+  const amount = `Rp ${netPaidAmount.toLocaleString('id-ID')}`;
 
   return (
     <tr className="hover:bg-gray-50/60 transition-colors">
-      <td className="py-3.5 px-4">
+      <td className="py-3.5 px-3 text-center font-bold text-gray-400 font-mono text-xs">
+        {rowNumber}
+      </td>
+      <td className="py-3.5 px-4 whitespace-nowrap border-l border-gray-100">
         <span className="font-extrabold text-gray-900 font-mono">
           {order.order_number || `#${order.id}`}
         </span>
         <p className="text-[11px] text-gray-400">{dateStr}</p>
       </td>
-      <td className="py-3.5 px-4">
+      <td className="py-3.5 px-4 min-w-[150px] border-l border-gray-100">
         <h4 className="font-bold text-gray-900">{buyerName}</h4>
         <p className="text-[11px] text-gray-500">{location}</p>
         {buyerEmail && <p className="text-[10px] text-gray-400">{buyerEmail}</p>}
       </td>
-      <td className="py-3.5 px-4">
-        <p className="font-bold text-gray-800">{itemSummary}</p>
-        {otherItemsCount && (
-          <span className="text-[10px] text-gray-500 font-medium">{otherItemsCount}</span>
+      <td className="p-0 min-w-[200px] align-middle border-l border-gray-100">
+        {isCancelled ? (
+          <div className="py-2.5 px-4 min-h-[40px] flex items-center">
+            <span className="font-bold text-rose-600 text-xs">
+              Produk dibatalkan
+            </span>
+            {itemsList.length > 0 && (
+              <span
+                className="text-[11px] text-gray-400 font-normal ml-1.5 truncate max-w-[200px]"
+                title={itemsList.map((it: any) => it.product_name).join(', ')}
+              >
+                ({itemsList.map((it: any) => it.product_name).join(', ')})
+              </span>
+            )}
+          </div>
+        ) : itemsList.length > 0 ? (
+          <div className="divide-y divide-gray-100">
+            {itemsList.map((item: any, idx: number) => (
+              <div key={item.id || idx} className="py-2.5 px-4 min-h-[40px] flex items-center">
+                <p
+                  className="font-bold text-gray-900 text-xs leading-snug truncate max-w-[240px]"
+                  title={item.product_name}
+                >
+                  {item.product_name}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="py-2.5 px-4 min-h-[40px] flex items-center">
+            <p className="font-bold text-gray-400 text-xs">Pesanan Produk</p>
+          </div>
         )}
       </td>
-      <td className="py-3.5 px-4">
+      <td className="p-0 text-center whitespace-nowrap border-l border-gray-100 min-w-[70px] align-middle">
+        {isCancelled || itemsList.length === 0 ? (
+          <div className="py-2.5 px-3 min-h-[40px] flex items-center justify-center">
+            <span className="text-gray-400 text-xs">-</span>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {itemsList.map((item: any, idx: number) => (
+              <div key={item.id || idx} className="py-2.5 px-3 min-h-[40px] flex items-center justify-center">
+                <span className="text-xs font-black font-headline text-gray-900">
+                  {item.quantity || 1}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </td>
+      <td className="p-0 text-center whitespace-nowrap border-l border-gray-100 min-w-[70px] align-middle">
+        {isCancelled || itemsList.length === 0 ? (
+          <div className="py-2.5 px-3 min-h-[40px] flex items-center justify-center">
+            <span className="text-gray-400 text-xs">-</span>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {itemsList.map((item: any, idx: number) => {
+              const sizeVal = item.size || '-';
+              return (
+                <div key={item.id || idx} className="py-2.5 px-3 min-h-[40px] flex items-center justify-center">
+                  <span className="text-xs font-black font-headline text-gray-900">
+                    {sizeVal}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </td>
+      <td className="py-3.5 px-4 whitespace-nowrap border-l border-gray-100">
         <p className="font-bold text-gray-800">{order.courier_name || 'JNE Regular'}</p>
         <span className="text-[10px] text-gray-500 font-mono">
           {order.tracking_number ? `Resi: ${order.tracking_number}` : 'Belum ada resi'}
         </span>
       </td>
-      <td className="py-3.5 px-4">
+      <td className="py-3.5 px-4 border-l border-gray-100">
         <AdminOrderStatusBadge status={order.status} />
       </td>
-      <td className="py-3.5 px-4 font-black text-gray-900">{amount}</td>
-      <td className="py-3.5 px-4 text-center">
-        <div className="flex items-center justify-center gap-1.5">
+      <td className="py-3.5 px-4 whitespace-nowrap border-l border-gray-100 min-w-[130px]">
+        <span className="font-black text-gray-900 block text-xs font-headline">
+          {amount}
+        </span>
+        {hasDiscount && (
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="text-[10px] text-gray-400 line-through">
+              Rp {originalGrossTotal.toLocaleString('id-ID')}
+            </span>
+            <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1 py-0.2 rounded">
+              Hemat Rp {totalSavings.toLocaleString('id-ID')}
+            </span>
+          </div>
+        )}
+      </td>
+      {/* 1. Kolom Aksi SETUJUI / PROSES */}
+      <td className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-100">
+        {order.status?.toLowerCase() === 'paid' ? (
+          <button
+            type="button"
+            onClick={() => onQuickStatusChange?.(order.id, 'packing')}
+            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-emerald-600 text-white hover:bg-emerald-700 transition-all inline-flex items-center gap-1 cursor-pointer shadow-xs"
+            title="Setujui pesanan & teruskan ke Packing Gudang"
+          >
+            <CheckCircle2 size={13} />
+            <span>Setujui</span>
+          </button>
+        ) : order.status?.toLowerCase() === 'packing' ? (
+          <button
+            type="button"
+            onClick={() => onQuickStatusChange?.(order.id, 'shipped')}
+            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-blue-600 text-white hover:bg-blue-700 transition-all inline-flex items-center gap-1 cursor-pointer shadow-xs"
+            title="Tandai pesanan telah dikirim ke kurir (Shipped)"
+          >
+            <Truck size={13} />
+            <span>Kirim</span>
+          </button>
+        ) : !isCancelled && order.tracking_number ? (
           <a
             href={`http://localhost:5001/api/shippings/order/${order.id}/label`}
             target="_blank"
             rel="noreferrer"
-            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-all flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-all inline-flex items-center gap-1 cursor-pointer"
             title="Cetak Label Resi Pengiriman (Biteship Thermal)"
           >
             <Printer size={13} />
             <span>Label</span>
           </a>
+        ) : (
+          <span className="text-gray-300 text-xs font-bold">-</span>
+        )}
+      </td>
+
+      {/* 2. Kolom Aksi BATALKAN */}
+      <td className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-100">
+        {order.status?.toLowerCase() === 'paid' ? (
           <button
             type="button"
-            onClick={() => onOpenShippingModal(order)}
-            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-black text-white hover:bg-gray-800 transition-all flex items-center gap-1 cursor-pointer"
-            title="Input atau perbarui resi kurir"
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Batalkan pesanan ini karena stok habis atau kendala gudang? Stok produk & varian akan otomatis dikembalikan ke katalog.'
+                )
+              ) {
+                onQuickStatusChange?.(order.id, 'cancel');
+              }
+            }}
+            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-all inline-flex items-center gap-1 cursor-pointer"
+            title="Batalkan pesanan & pulihkan stok"
           >
-            <Truck size={13} />
-            <span>Resi</span>
+            <XCircle size={13} />
+            <span>Batalkan</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onOpenStatusModal(order)}
-            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-gray-100 text-gray-800 hover:bg-gray-200 transition-all flex items-center gap-1 cursor-pointer"
-            title="Ubah status pesanan"
+        ) : order.status?.toLowerCase() === 'packing' && order.tracking_number ? (
+          <a
+            href={`http://localhost:5001/api/shippings/order/${order.id}/label`}
+            target="_blank"
+            rel="noreferrer"
+            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-all inline-flex items-center gap-1 cursor-pointer"
+            title="Cetak Label Resi Pengiriman (Biteship Thermal)"
           >
-            <Edit3 size={13} />
-            <span>Status</span>
-          </button>
-        </div>
+            <Printer size={13} />
+            <span>Label</span>
+          </a>
+        ) : (
+          <span className="text-gray-300 text-xs font-bold">-</span>
+        )}
+      </td>
+
+      {/* 3. Kolom Aksi STATUS */}
+      <td className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-100">
+        <button
+          type="button"
+          onClick={() => onOpenStatusModal(order)}
+          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-gray-100 text-gray-800 hover:bg-gray-200 transition-all inline-flex items-center gap-1 cursor-pointer"
+          title="Ubah status pesanan"
+        >
+          <Edit3 size={13} />
+          <span>Status</span>
+        </button>
       </td>
     </tr>
   );
