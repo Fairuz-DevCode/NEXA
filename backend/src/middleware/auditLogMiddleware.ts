@@ -1,45 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import fs from "fs";
-import path from "path";
-import prisma from "../config/prisma.js";
-
-// Direktori warm file audit log
-const AUDIT_LOG_DIR = path.resolve(process.cwd(), "logs/audit");
-if (!fs.existsSync(AUDIT_LOG_DIR)) {
-  fs.mkdirSync(AUDIT_LOG_DIR, { recursive: true });
-}
-
-let currentDateStr = "";
-let currentAuditStream: fs.WriteStream | null = null;
-
-const getTodayDateString = (): string => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const getAuditStream = (): fs.WriteStream => {
-  const today = getTodayDateString();
-  if (currentAuditStream && currentDateStr === today && !currentAuditStream.destroyed) {
-    return currentAuditStream;
-  }
-
-  if (currentAuditStream && !currentAuditStream.destroyed) {
-    currentAuditStream.end();
-  }
-
-  currentDateStr = today;
-  const filePath = path.join(AUDIT_LOG_DIR, `audit-${today}.jsonl`);
-  currentAuditStream = fs.createWriteStream(filePath, { flags: "a", encoding: "utf8" });
-
-  currentAuditStream.on("error", (err) => {
-    console.error("Audit Log Stream Error:", err);
-  });
-
-  return currentAuditStream;
-};
+import { logger } from "../utils/logger.js";
 
 // Daftar key sensitif yang wajib di-masking
 const SENSITIVE_KEYS = new Set([
@@ -98,12 +58,11 @@ export interface AuditEventParams {
 
 /**
  * Programmatic Audit Logger:
- * Digunakan untuk mencatat audit event penting dari Service/Controller
- * lengkap dengan perubahan nilai (before/after).
+ * Mengirim audit event terstruktur hanya ke console (stdout -> Filebeat -> Elasticsearch)
+ * melalui pipeline Log Management, tanpa menyimpan log ke database PostgreSQL atau file lokal.
  */
 export const recordAuditEvent = async (params: AuditEventParams) => {
   try {
-    const timestamp = new Date().toISOString();
     const sanitizedChanges = params.changes
       ? {
           before: sanitizeData(params.changes.before),
@@ -118,49 +77,28 @@ export const recordAuditEvent = async (params: AuditEventParams) => {
       ...(params.resourceId ? { resource_id: String(params.resourceId) } : {}),
     };
 
-    // 1. Hot Storage: Simpan ke PostgreSQL via Prisma
-    const dbPromise = prisma.audit_logs.create({
-      data: {
-        user_id: params.userId ? Number(params.userId) : null,
-        action: params.action.slice(0, 100),
-        method: (params.method || "EVENT").slice(0, 10),
-        path: (params.path || "system").slice(0, 255),
-        status_code: params.statusCode || 200,
-        ip_address: String(params.ip || "127.0.0.1").slice(0, 50),
-        user_agent: params.userAgent || "internal",
-        details: sanitizedDetails as any,
-      },
-    });
-
-    // 2. Warm Storage: Tulis ke file JSONL lokal (Append-only & resilient)
-    const logEntry = {
-      timestamp,
+    // Kirim sebagai JSON terstruktur ke stdout agar ditarik Filebeat ke Elasticsearch
+    logger.audit({
       user_id: params.userId || null,
       action: params.action,
       method: params.method || "EVENT",
-      path: params.path || "system",
+      request_path: params.path || "system",
       status_code: params.statusCode || 200,
-      ip: params.ip || "127.0.0.1",
-      user_agent: params.userAgent || "internal",
-      details: sanitizedDetails,
-    };
-
-    const stream = getAuditStream();
-    stream.write(JSON.stringify(logEntry) + "\n");
-
-    await dbPromise;
+      client_ip: params.ip || "127.0.0.1",
+      user_agent_raw: params.userAgent || "internal",
+      audit_details: sanitizedDetails,
+    });
   } catch (err: any) {
-    console.warn("Failed to record audit event:", err.message);
+    logger.warn("Failed to record audit event", { error_message: err?.message || String(err) });
   }
 };
 
 /**
  * Audit Logging Middleware:
- * Mencatat mutasi HTTP (POST, PUT, PATCH, DELETE) secara otomatis.
+ * Mencatat mutasi HTTP (POST, PUT, PATCH, DELETE) secara otomatis ke Log Management (stdout -> Filebeat -> Elasticsearch).
  */
 export const auditLogger = () => {
   return (req: Request, res: Response, next: NextFunction) => {
-    // Lewati GET request biasa dan health check agar log tetap fokus pada mutasi
     if (req.method === "GET" || req.path.includes("/health")) {
       return next();
     }
@@ -190,7 +128,6 @@ export const auditLogger = () => {
         body: sanitizedBody && Object.keys(sanitizedBody).length > 0 ? sanitizedBody : undefined,
       };
 
-      // Tulis secara non-blocking
       recordAuditEvent({
         userId,
         action,
