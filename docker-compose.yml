@@ -76,6 +76,8 @@ services:
       DATABASE_URL: "postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-admin123}@pgbouncer:6432/${DB_NAME:-db_nexa}?pgbouncer=true&connection_limit=50"
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_INDEX_PATTERN: "nexa-logs-*"
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-70115e3742ffbc4d1ce042705881c9bb3668458226ad68fd88b220a6d96bec46}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-92a576e8446a4599f74ca1914662fb2906d274baf321df7f54f16aa66b05183e}
       CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
@@ -83,6 +85,11 @@ services:
       - "${PORT:-5001}:5000"
     volumes:
       - ./backend/public:/app/public
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/health || exit 1"]
       interval: 10s
@@ -102,5 +109,62 @@ services:
       timeout: 5s
       retries: 5
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: nexa_elasticsearch
+    restart: always
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - nexa_esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://127.0.0.1:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.15.3
+    container_name: nexa_filebeat
+    restart: always
+    user: root
+    command: ["-e", "-strict.perms=false"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    volumes:
+      - ./logging/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - nexa_filebeat_data:/usr/share/filebeat/data
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    container_name: nexa_kibana
+    restart: always
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=nexa-kibana
+    ports:
+      - "5601:5601"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -I http://127.0.0.1:5601/api/status | grep -qE 'HTTP/[0-9.]+ (200|302)'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
 volumes:
   nexa_pgdata:
+  nexa_esdata:
+  nexa_filebeat_data:

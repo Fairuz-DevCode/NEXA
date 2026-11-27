@@ -5,13 +5,50 @@ import { AppError } from "../../utils/appError.js";
 export class OrderModel {
   static async createOrder(
     tx: any,
-    { order_number, user_id, address_id, total_amount, shipping_cost, status = "pending" }: {
+    {
+      order_number,
+      user_id,
+      address_id,
+      total_amount,
+      shipping_cost,
+      status = "pending",
+      shipping_label,
+      shipping_recipient_name,
+      shipping_phone,
+      shipping_street_address,
+      shipping_district,
+      shipping_city,
+      shipping_province,
+      shipping_postal_code,
+      shipping_country,
+      shipping_courier_notes,
+      voucher_code,
+      shipping_voucher_code,
+      discount_amount,
+      points_used,
+      points_discount,
+    }: {
       order_number: string;
       user_id: number;
       address_id: number;
       total_amount: number;
       shipping_cost: number;
       status?: string;
+      shipping_label?: string | null;
+      shipping_recipient_name?: string | null;
+      shipping_phone?: string | null;
+      shipping_street_address?: string | null;
+      shipping_district?: string | null;
+      shipping_city?: string | null;
+      shipping_province?: string | null;
+      shipping_postal_code?: string | null;
+      shipping_country?: string | null;
+      shipping_courier_notes?: string | null;
+      voucher_code?: string | null;
+      shipping_voucher_code?: string | null;
+      discount_amount?: number;
+      points_used?: number;
+      points_discount?: number;
     }
   ): Promise<any> {
     const db = tx || prisma;
@@ -23,6 +60,21 @@ export class OrderModel {
         total_amount,
         shipping_cost,
         status: (status as PrismaOrderStatus) || "pending",
+        ...(shipping_label !== undefined && { shipping_label }),
+        ...(shipping_recipient_name !== undefined && { shipping_recipient_name }),
+        ...(shipping_phone !== undefined && { shipping_phone }),
+        ...(shipping_street_address !== undefined && { shipping_street_address }),
+        ...(shipping_district !== undefined && { shipping_district }),
+        ...(shipping_city !== undefined && { shipping_city }),
+        ...(shipping_province !== undefined && { shipping_province }),
+        ...(shipping_postal_code !== undefined && { shipping_postal_code }),
+        ...(shipping_country !== undefined && { shipping_country }),
+        ...(shipping_courier_notes !== undefined && { shipping_courier_notes }),
+        ...(voucher_code !== undefined && { voucher_code }),
+        ...(shipping_voucher_code !== undefined && { shipping_voucher_code }),
+        ...(discount_amount !== undefined && { discount_amount }),
+        ...(points_used !== undefined && { points_used }),
+        ...(points_discount !== undefined && { points_discount }),
       },
     });
   }
@@ -117,8 +169,8 @@ export class OrderModel {
       const upper = status.toUpperCase();
       if (upper === "PENDING") {
         statusFilter = "pending";
-      } else if (upper === "PROCESSING" || upper === "PAID") {
-        statusFilter = "paid";
+      } else if (upper === "PROCESSING" || upper === "PAID" || upper === "PACKING") {
+        statusFilter = { in: ["paid", "packing"] };
       } else if (upper === "SHIPPED") {
         statusFilter = "shipped";
       } else if (upper === "COMPLETED" || upper === "DELIVERED") {
@@ -184,7 +236,7 @@ export class OrderModel {
       totalCount += c;
       const s = (record.status || "").toLowerCase();
       if (s === "pending") statusCounts.PENDING += c;
-      else if (s === "paid" || s === "processing") statusCounts.PROCESSING += c;
+      else if (s === "paid" || s === "processing" || s === "packing") statusCounts.PROCESSING += c;
       else if (s === "shipped") statusCounts.SHIPPED += c;
       else if (s === "completed" || s === "delivered") statusCounts.COMPLETED += c;
       else if (s === "cancel" || s === "cancelled") statusCounts.CANCELLED += c;
@@ -243,11 +295,15 @@ export class OrderModel {
       where: { id: Number(addressId) },
       select: {
         label: true,
+        recipient_name: true,
         phone: true,
         street_address: true,
+        district: true,
         city: true,
+        province: true,
         postal_code: true,
         country: true,
+        courier_notes: true,
       },
     });
   }
@@ -336,16 +392,24 @@ export class OrderModel {
         address_id: o.address_id,
         total_amount: o.total_amount,
         shipping_cost: o.shipping_cost,
+        voucher_code: o.voucher_code || null,
+        shipping_voucher_code: o.shipping_voucher_code || null,
+        discount_amount: Number(o.discount_amount || 0),
+        points_used: Number(o.points_used || 0),
+        points_discount: Number(o.points_discount || 0),
         status: o.status,
         created_at: o.created_at,
-        customer_name: user?.name || "Pelanggan",
+        customer_name: o.shipping_recipient_name || user?.name || "Pelanggan",
         customer_email: user?.email || "",
-        customer_phone: user?.phone || "",
-        address_label: o.addresses?.label,
-        street_address: o.addresses?.street_address,
-        city: o.addresses?.city,
-        postal_code: o.addresses?.postal_code,
-        country: o.addresses?.country,
+        customer_phone: o.shipping_phone || user?.phone || "",
+        address_label: o.shipping_label || o.addresses?.label,
+        street_address: o.shipping_street_address || o.addresses?.street_address,
+        district: o.shipping_district || o.addresses?.district,
+        city: o.shipping_city || o.addresses?.city,
+        province: o.shipping_province || o.addresses?.province,
+        postal_code: o.shipping_postal_code || o.addresses?.postal_code,
+        country: o.shipping_country || o.addresses?.country,
+        courier_notes: o.shipping_courier_notes || o.addresses?.courier_notes,
         courier_name: latestShipping?.courier_name || null,
         tracking_number: latestShipping?.tracking_number || null,
         shipping_status: latestShipping?.shipping_status || null,

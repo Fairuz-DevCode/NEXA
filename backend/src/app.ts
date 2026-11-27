@@ -5,6 +5,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import path from "path";
+import fs from "fs";
 import hpp from "hpp";
 
 import env from "./config/env.js";
@@ -35,6 +36,7 @@ import paymentRoutes from "./modules/payment/payment.routes.js";
 import shippingRoutes from "./modules/shipping/shipping.routes.js";
 import reviewRoutes from "./modules/review/review.routes.js";
 import wishlistRoutes from "./modules/wishlist/wishlist.routes.js";
+import adminRoutes from "./modules/admin/admin.routes.js";
 
 const app = express();
 
@@ -161,10 +163,20 @@ app.use(handleJsonSyntaxError);
 app.use("/api", healthRoutes);
 
 // Serve static images from public folder
-app.use("/public", express.static(path.join(process.cwd(), "public")));
-app.use("/uploads/products", express.static(path.join(process.cwd(), "public/img/products")));
-app.use("/uploads", express.static(path.join(process.cwd(), "public/img")));
-app.use("/img/products", express.static(path.join(process.cwd(), "public/img/products")));
+const getStaticDir = (sub: string) => {
+  const cwd = process.cwd();
+  if (fs.existsSync(path.join(cwd, "backend/public", sub))) {
+    return path.join(cwd, "backend/public", sub);
+  }
+  return path.join(cwd, "public", sub);
+};
+
+app.use("/public", express.static(getStaticDir("")));
+app.use("/uploads/products", express.static(getStaticDir("img/products")));
+app.use("/uploads/avatars", express.static(getStaticDir("img/avatars")));
+app.use("/uploads", express.static(getStaticDir("img")));
+app.use("/img/products", express.static(getStaticDir("img/products")));
+app.use("/img/avatars", express.static(getStaticDir("img/avatars")));
 
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/auth", authLimiter, advancedAuthRoutes);
@@ -178,6 +190,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/shippings", shippingRoutes);
 app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.use(errorHandler);
 

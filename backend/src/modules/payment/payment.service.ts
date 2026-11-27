@@ -3,10 +3,12 @@ import { PaymentModel } from "./payment.model.js";
 import { OrderModel } from "../order/order.model.js";
 import { snap, coreApi } from "../../config/midtrans.js";
 import { BiteshipService } from "../shipping/biteship.service.js";
+import { ShippingModel } from "../shipping/shipping.model.js";
 import prisma from "../../config/prisma.js";
 import env from "../../config/env.js";
 import { CreatePaymentDTO, PaymentResponse } from "./payment.types.js";
 import { AppError } from "../../utils/appError.js";
+import logger from "../../utils/logger.js";
 
 export class PaymentServices {
   static async createPayment(userId: number, { order_id, payment_type }: CreatePaymentDTO): Promise<PaymentResponse> {
@@ -38,7 +40,9 @@ export class PaymentServices {
       try {
         const user = await prisma.users.findUnique({ where: { id: userId } });
         const address = order.address_id ? await prisma.addresses.findUnique({ where: { id: order.address_id } }) : null;
-        const transactionOrderId = `${order.order_number}-${Date.now().toString().slice(-4)}`;
+        const transactionOrderId = existingPayment
+          ? `${order.order_number}-${Date.now().toString().slice(-4)}`
+          : order.order_number;
         const grossAmount = Math.round(Number(order.total_amount));
 
         // 1. DIRECT CORE API: Bank Transfer (BCA, BNI, BRI, Permata, CIMB, Manual)
@@ -171,7 +175,11 @@ export class PaymentServices {
 
     let paymentRecord: any;
     if (existingPayment) {
-      paymentRecord = await PaymentModel.updatePaymentStatus(null, order_id, "pending");
+      paymentRecord = await PaymentModel.updatePaymentDetails(null, order_id, {
+        payment_type,
+        transaction_status: "pending",
+        payment_url: paymentUrl,
+      });
     } else {
       paymentRecord = await PaymentModel.createPayment(null, {
         order_id,
@@ -203,19 +211,34 @@ export class PaymentServices {
     const { order_id, transaction_status, signature_key, gross_amount, status_code } = payload || {};
 
     if (!order_id || !transaction_status) {
-      throw new AppError("Invalid signature or payload", 400);
+      throw new AppError("Invalid signature or payload: order_id and transaction_status required", 400);
     }
 
     const serverKey = env.MIDTRANS_SERVER_KEY;
-    if (serverKey && serverKey !== "SB-Mid-server-placeholder" && signature_key && gross_amount && status_code) {
+    const hasConfiguredServerKey = Boolean(
+      serverKey &&
+      !serverKey.includes("xxxx") &&
+      serverKey !== "SB-Mid-server-placeholder"
+    );
+
+    if (hasConfiguredServerKey && signature_key) {
+      if (!gross_amount || !status_code) {
+        throw new AppError("Invalid payload: gross_amount and status_code required for signature check", 400);
+      }
+
       const hash = crypto
         .createHash("sha512")
         .update(`${order_id}${status_code}${gross_amount}${serverKey}`)
         .digest("hex");
 
       if (hash !== signature_key) {
-        throw new AppError("Invalid signature or payload", 400);
+        throw new AppError("Invalid Midtrans signature key", 400);
       }
+    }
+
+    // Midtrans Dashboard "Test notification URL" mengirim order_id diawali "payment_notif_test_"
+    if (String(order_id).startsWith("payment_notif_test_")) {
+      return;
     }
 
     const cleanOrderNumber = order_id.split("-").slice(0, 3).join("-");
@@ -228,13 +251,24 @@ export class PaymentServices {
     }
 
     if (!order) {
-      throw new AppError("Invalid signature or payload", 400);
+      // Coba cek dengan order_id utuh jika format custom
+      order = await OrderModel.getOrderByNumber(null, String(order_id));
+    }
+
+    if (!order) {
+      logger.warn("Midtrans webhook notification received for unknown order", { order_id, cleanOrderNumber });
+      // Berikan respons 200/sukses ke webhook agar Midtrans tidak retry terus-menerus jika dummy test order
+      return;
     }
 
     let mappedPaymentStatus = "pending";
     let targetOrderStatus = order.status;
+    const fraudStatus = payload?.fraud_status;
 
-    if (transaction_status === "settlement" || transaction_status === "capture") {
+    if (
+      transaction_status === "settlement" ||
+      (transaction_status === "capture" && (!fraudStatus || fraudStatus === "accept"))
+    ) {
       mappedPaymentStatus = "settlement";
       targetOrderStatus = "paid";
     } else if (transaction_status === "expire") {
@@ -245,45 +279,62 @@ export class PaymentServices {
       targetOrderStatus = "cancel";
     }
 
+    const shouldBookShipment = targetOrderStatus === "paid" && order.status !== "paid";
+
     await prisma.$transaction(async (tx) => {
       await PaymentModel.updatePaymentStatus(tx, order.id, mappedPaymentStatus);
 
-      if (targetOrderStatus === "paid" && order.status !== "paid") {
+      if (shouldBookShipment) {
         await OrderModel.updateOrderStatus(tx, order.id, "paid");
-        // Trigger auto booking Biteship shipment in background
-        try {
-          const fullOrder = await prisma.orders.findUnique({
-            where: { id: order.id },
-            include: { addresses: true, order_items: { include: { products: true } } },
-          });
-          const user = fullOrder ? await prisma.users.findUnique({ where: { id: fullOrder.user_id } }) : null;
-          if (fullOrder) {
-            await BiteshipService.createOrder({
-              order_id: fullOrder.id,
-              order_number: fullOrder.order_number,
-              recipient_name: user?.name || "Pelanggan",
-              recipient_phone: fullOrder.addresses?.phone || user?.phone || "08123456789",
-              destination_address: `${fullOrder.addresses?.street_address || ""}, ${fullOrder.addresses?.city || ""}`,
-              destination_postal_code: fullOrder.addresses?.postal_code || "61116",
-              destination_latitude: fullOrder.addresses?.latitude,
-              destination_longitude: fullOrder.addresses?.longitude,
-              courier_company: "jne",
-              courier_type: "reg",
-              items: fullOrder.order_items.map((it: any) => ({
-                name: it.product_name || it.products?.name || "Footwear",
-                quantity: it.quantity,
-                price: Number(it.price || 0),
-              })),
-            });
-          }
-        } catch {
-          // Keep transaction safe
-        }
       } else if (targetOrderStatus === "cancel" && order.status !== "cancel") {
         await OrderModel.restoreStockForOrder(tx, order.id);
         await OrderModel.updateOrderStatus(tx, order.id, "cancel");
       }
     });
+
+    // External API call runs after DB transaction commits to avoid holding DB locks or hitting Prisma's 5s timeout
+    if (shouldBookShipment) {
+      void PaymentServices.bookShipmentAfterPayment(order.id);
+    }
+  }
+
+  private static async bookShipmentAfterPayment(orderId: number): Promise<void> {
+    try {
+      const fullOrder = await prisma.orders.findUnique({
+        where: { id: orderId },
+        include: { addresses: true, order_items: { include: { products: true } } },
+      });
+      if (!fullOrder) return;
+
+      const user = await prisma.users.findUnique({ where: { id: fullOrder.user_id } });
+      const shipment = await BiteshipService.createOrder({
+        order_id: fullOrder.id,
+        order_number: fullOrder.order_number,
+        recipient_name: user?.name || "Pelanggan",
+        recipient_phone: fullOrder.addresses?.phone || user?.phone || "08123456789",
+        destination_address: `${fullOrder.addresses?.street_address || ""}, ${fullOrder.addresses?.city || ""}`,
+        destination_postal_code: fullOrder.addresses?.postal_code || "61116",
+        destination_latitude: fullOrder.addresses?.latitude,
+        destination_longitude: fullOrder.addresses?.longitude,
+        courier_company: "jne",
+        courier_type: "reg",
+        items: fullOrder.order_items.map((it: any) => ({
+          name: it.product_name || it.products?.name || "Footwear",
+          quantity: it.quantity,
+          price: Number(it.price || 0),
+        })),
+      });
+
+      if (shipment?.tracking_number) {
+        await ShippingModel.upsertShipping(null, fullOrder.id, {
+          courier: "JNE Reguler",
+          tracking_number: shipment.tracking_number,
+          shipping_status: "pending",
+        });
+      }
+    } catch (err) {
+      console.warn("Post-payment Biteship booking warning:", err);
+    }
   }
 
   static async getPaymentDetail(userId: number, orderId: number, userRole = "customer"): Promise<PaymentResponse> {
@@ -292,7 +343,7 @@ export class PaymentServices {
       throw new AppError("Payment details not found", 404);
     }
 
-    let payment = await PaymentModel.getPaymentByOrderId(null, orderId);
+    const payment = await PaymentModel.getPaymentByOrderId(null, orderId);
     if (!payment) {
       throw new AppError("Payment details not found", 404);
     }
@@ -302,37 +353,6 @@ export class PaymentServices {
       try {
         parsedExtra = JSON.parse(payment.payment_url);
       } catch {}
-    }
-
-    // Active sync with Midtrans if status is still pending (crucial for localhost sandbox testing!)
-    if (order.status === "pending" || payment.transaction_status === "pending") {
-      try {
-        const orderIdToCheck = parsedExtra.transaction_order_id || order.order_number;
-        let midtransRes: any = null;
-        try {
-          midtransRes = await coreApi.transaction.status(orderIdToCheck);
-        } catch {
-          if (orderIdToCheck !== order.order_number) {
-            try {
-              midtransRes = await coreApi.transaction.status(order.order_number);
-            } catch {}
-          }
-        }
-
-        if (midtransRes && midtransRes.transaction_status) {
-          await PaymentServices.processNotification(midtransRes);
-          const updatedPayment = await PaymentModel.getPaymentByOrderId(null, orderId);
-          if (updatedPayment) {
-            payment = updatedPayment;
-          }
-          const updatedOrder = await OrderModel.getOrderById(null, orderId);
-          if (updatedOrder) {
-            (order as any).status = updatedOrder.status;
-          }
-        }
-      } catch (err: any) {
-        // Continue gracefully if offline or transaction not yet on Midtrans
-      }
     }
 
     return {

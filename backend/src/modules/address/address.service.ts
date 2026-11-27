@@ -1,4 +1,3 @@
-import prisma from "../../config/prisma.js";
 import { AddressModel } from "./address.model.js";
 import { AddressDTO, AddressResponse, UpdateAddressDTO } from "./address.types.js";
 import { AppError } from "../../utils/appError.js";
@@ -13,7 +12,11 @@ export class AddressServices {
       );
     }
 
-    const newAddress = await AddressModel.createAddress(userId, payload);
+    const shouldBeDefault = payload.is_default || existingAddresses.length === 0;
+    const newAddress = await AddressModel.createAddress(userId, {
+      ...payload,
+      is_default: shouldBeDefault,
+    });
     return newAddress;
   }
 
@@ -35,14 +38,20 @@ export class AddressServices {
     return updatedAddress;
   }
 
+  static async setDefaultAddress(addressId: number | string, userId: number): Promise<AddressResponse> {
+    const updated = await AddressModel.setDefaultAddress(addressId, userId);
+    if (!updated) {
+      throw new AppError("Address not found", 404);
+    }
+    return updated;
+  }
+
   static async deleteAddress(addressId: number | string, userId: number): Promise<boolean> {
     const existingAddress = await AddressModel.getAddressByIdAndUserId(addressId, userId);
     if (!existingAddress) {
       throw new AppError("Address not found", 404);
     }
 
-    // Soft delete: tandai deleted_at sehingga langsung hilang dari buku alamat pembeli di frontend,
-    // sementara integritas transaksi belanja masa lalu di tabel orders tetap terlindungi secara aman.
     await AddressModel.deleteAddress(addressId, userId);
     return true;
   }

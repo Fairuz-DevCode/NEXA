@@ -7,6 +7,7 @@ import { ShippingModel } from "../shipping/shipping.model.js";
 import { CreateOrderDTO, OrderResponse } from "./order.types.js";
 import { AppError } from "../../utils/appError.js";
 import { executeWithRetry } from "../../utils/transactionRetry.js";
+import { PromoHelper } from "./promo.helper.js";
 
 const generateOrderNumber = (): string => {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
@@ -15,8 +16,14 @@ const generateOrderNumber = (): string => {
 };
 
 export class OrderServices {
-  static async createOrder(userId: number, { address_id, shipping_cost }: CreateOrderDTO): Promise<OrderResponse> {
-    const address = await OrderModel.getOrderAddress(null, address_id);
+  static async createOrder(
+    userId: number,
+    { address_id, shipping_cost, voucher_code, shipping_voucher_code, use_points }: CreateOrderDTO
+  ): Promise<OrderResponse> {
+    const [address, user] = await Promise.all([
+      OrderModel.getOrderAddress(null, address_id),
+      prisma.users.findUnique({ where: { id: userId }, select: { name: true, phone: true } }),
+    ]);
     if (!address) {
       throw new AppError("Address not found", 404);
     }
@@ -60,17 +67,96 @@ export class OrderServices {
         (sum, item) => sum + Number(item.price) * item.quantity,
         0
       );
-      const totalAmount = itemsTotal + Number(shipping_cost);
+
+      // Kalkulasi & Validasi Promo Stacking (Shopee-Style: Diskon Produk + Diskon Ongkir + Poin Member)
+      const promoBreakdown = await PromoHelper.calculatePromo({
+        userId,
+        subtotal: itemsTotal,
+        shippingCost: Number(shipping_cost),
+        productVoucherCode: voucher_code,
+        shippingVoucherCode: shipping_voucher_code,
+        usePoints: use_points,
+      });
+
       const orderNumber = generateOrderNumber();
 
       const newOrder = await OrderModel.createOrder(tx, {
         order_number: orderNumber,
         user_id: userId,
         address_id,
-        total_amount: totalAmount,
+        total_amount: promoBreakdown.finalTotalAmount,
         shipping_cost: Number(shipping_cost),
         status: "pending",
+        shipping_label: address.label,
+        shipping_recipient_name: address.recipient_name || user?.name || null,
+        shipping_phone: address.phone || user?.phone || null,
+        shipping_street_address: address.street_address,
+        shipping_district: address.district || null,
+        shipping_city: address.city,
+        shipping_province: address.province || null,
+        shipping_postal_code: address.postal_code,
+        shipping_country: address.country,
+        shipping_courier_notes: address.courier_notes || null,
+        voucher_code: promoBreakdown.productVoucher?.code || null,
+        shipping_voucher_code: promoBreakdown.shippingVoucher?.code || null,
+        discount_amount:
+          (promoBreakdown.productVoucher?.discountAmount || 0) +
+          (promoBreakdown.shippingVoucher?.discountAmount || 0),
+        points_used: promoBreakdown.pointsUsed,
+        points_discount: promoBreakdown.pointsDiscount,
       });
+
+      // Potong saldo loyalty points jika digunakan
+      if (promoBreakdown.pointsUsed > 0) {
+        const u = await tx.users.findUnique({
+          where: { id: userId },
+          select: { loyalty_points: true },
+        });
+        const currentBalance = u?.loyalty_points || 0;
+        await tx.users.update({
+          where: { id: userId },
+          data: {
+            loyalty_points: Math.max(0, currentBalance - promoBreakdown.pointsUsed),
+          },
+        });
+      }
+
+      // Catat pemakaian voucher 1x per user di tabel user_vouchers
+      if (promoBreakdown.productVoucher?.code) {
+        const pvRows = (await tx.$queryRawUnsafe(
+          `SELECT id FROM vouchers WHERE UPPER(code) = UPPER($1) LIMIT 1`,
+          promoBreakdown.productVoucher.code
+        )) as any[];
+        if (pvRows && pvRows[0]) {
+          await tx.$executeRawUnsafe(
+            `INSERT INTO user_vouchers (user_id, voucher_id, is_used, used_at, order_id)
+             VALUES ($1, $2, true, NOW(), $3)
+             ON CONFLICT (user_id, voucher_id)
+             DO UPDATE SET is_used = true, used_at = NOW(), order_id = $3`,
+            userId,
+            pvRows[0].id,
+            newOrder.id
+          );
+        }
+      }
+
+      if (promoBreakdown.shippingVoucher?.code) {
+        const svRows = (await tx.$queryRawUnsafe(
+          `SELECT id FROM vouchers WHERE UPPER(code) = UPPER($1) LIMIT 1`,
+          promoBreakdown.shippingVoucher.code
+        )) as any[];
+        if (svRows && svRows[0]) {
+          await tx.$executeRawUnsafe(
+            `INSERT INTO user_vouchers (user_id, voucher_id, is_used, used_at, order_id)
+             VALUES ($1, $2, true, NOW(), $3)
+             ON CONFLICT (user_id, voucher_id)
+             DO UPDATE SET is_used = true, used_at = NOW(), order_id = $3`,
+            userId,
+            svRows[0].id,
+            newOrder.id
+          );
+        }
+      }
 
       const orderItems: any[] = [];
       for (const item of cartItems) {
@@ -109,6 +195,11 @@ export class OrderServices {
         address_id: newOrder.address_id,
         total_amount: Number(newOrder.total_amount),
         shipping_cost: Number(newOrder.shipping_cost),
+        voucher_code: newOrder.voucher_code,
+        shipping_voucher_code: newOrder.shipping_voucher_code,
+        discount_amount: Number(newOrder.discount_amount || 0),
+        points_used: Number(newOrder.points_used || 0),
+        points_discount: Number(newOrder.points_discount || 0),
         status: newOrder.status,
         created_at: newOrder.created_at,
         items: orderItems,
@@ -122,6 +213,42 @@ export class OrderServices {
     deleteKeysByPattern("products:*");
 
     return result;
+  }
+
+  static async validatePromo(
+    userId: number,
+    params: {
+      product_voucher_code?: string | null;
+      shipping_voucher_code?: string | null;
+      shipping_cost?: number;
+      use_points?: boolean;
+    }
+  ): Promise<any> {
+    const cart = await CartModel.getCartByUserId(null, userId);
+    let subtotal = 0;
+    if (cart) {
+      const cartItems = await CartModel.getCartDetails(null, cart.id);
+      if (cartItems && cartItems.length > 0) {
+        subtotal = cartItems.reduce(
+          (sum, item) => sum + Number(item.price) * item.quantity,
+          0
+        );
+      }
+    }
+
+    const breakdown = await PromoHelper.calculatePromo({
+      userId,
+      subtotal,
+      shippingCost: Number(params.shipping_cost || 0),
+      productVoucherCode: params.product_voucher_code,
+      shippingVoucherCode: params.shipping_voucher_code,
+      usePoints: params.use_points,
+    });
+
+    return {
+      subtotal,
+      ...breakdown,
+    };
   }
 
   static async getUserOrders(
@@ -138,6 +265,11 @@ export class OrderServices {
       order_number: o.order_number,
       total_amount: Number(o.total_amount),
       shipping_cost: Number(o.shipping_cost || 0),
+      voucher_code: o.voucher_code,
+      shipping_voucher_code: o.shipping_voucher_code,
+      discount_amount: Number(o.discount_amount || 0),
+      points_used: Number(o.points_used || 0),
+      points_discount: Number(o.points_discount || 0),
       status: o.status,
       created_at: o.created_at,
       items: (o.order_items || []).map((it: any) => ({
@@ -165,7 +297,20 @@ export class OrderServices {
       throw new AppError("Order not found", 404);
     }
 
-    const address = await OrderModel.getOrderAddress(null, order.address_id);
+    const snapshotAddress = order.shipping_street_address
+      ? {
+          label: order.shipping_label,
+          recipient_name: order.shipping_recipient_name,
+          phone: order.shipping_phone,
+          street_address: order.shipping_street_address,
+          district: order.shipping_district,
+          city: order.shipping_city,
+          province: order.shipping_province,
+          postal_code: order.shipping_postal_code,
+          country: order.shipping_country,
+          courier_notes: order.shipping_courier_notes,
+        }
+      : await OrderModel.getOrderAddress(null, order.address_id);
     const items = await OrderModel.getOrderItems(null, order.id);
     const shipping = await prisma.shippings.findFirst({
       where: { order_id: Number(order.id) },
@@ -176,6 +321,11 @@ export class OrderServices {
       order_number: order.order_number,
       total_amount: Number(order.total_amount),
       shipping_cost: Number(order.shipping_cost),
+      voucher_code: order.voucher_code,
+      shipping_voucher_code: order.shipping_voucher_code,
+      discount_amount: Number(order.discount_amount || 0),
+      points_used: Number(order.points_used || 0),
+      points_discount: Number(order.points_discount || 0),
       status: order.status,
       created_at: order.created_at,
       shipping: shipping
@@ -186,14 +336,18 @@ export class OrderServices {
             shipped_at: shipping.shipped_at,
           }
         : null,
-      address: address
+      address: snapshotAddress
         ? {
-            label: address.label,
-            phone: address.phone,
-            street_address: address.street_address,
-            city: address.city,
-            postal_code: address.postal_code,
-            country: address.country,
+            label: snapshotAddress.label,
+            recipient_name: snapshotAddress.recipient_name,
+            phone: snapshotAddress.phone,
+            street_address: snapshotAddress.street_address,
+            district: snapshotAddress.district,
+            city: snapshotAddress.city,
+            province: snapshotAddress.province,
+            postal_code: snapshotAddress.postal_code,
+            country: snapshotAddress.country,
+            courier_notes: snapshotAddress.courier_notes,
           }
         : null,
       items: items.map((item) => ({
@@ -228,6 +382,27 @@ export class OrderServices {
 
     const updated = await prisma.$transaction(async (tx) => {
       await OrderModel.restoreStockForOrder(tx, order.id);
+
+      // Auto-refund loyalty points jika order menggunakan poin
+      if (order.points_used && order.points_used > 0) {
+        await tx.users.update({
+          where: { id: order.user_id },
+          data: {
+            loyalty_points: {
+              increment: order.points_used,
+            },
+          },
+        });
+      }
+
+      // Auto-restore voucher agar bisa dipakai lagi jika pesanan dibatalkan
+      await tx.$executeRawUnsafe(
+        `UPDATE user_vouchers
+         SET is_used = false, used_at = NULL, order_id = NULL
+         WHERE order_id = $1`,
+        order.id
+      ).catch(() => {});
+
       return await OrderModel.updateOrderStatus(tx, order.id, "cancel");
     });
 
@@ -258,7 +433,7 @@ export class OrderServices {
   }
 
   static async updateOrderStatusByAdmin(orderId: number, status: string): Promise<any> {
-    const validStatuses = ["pending", "paid", "shipped", "completed", "cancel"];
+    const validStatuses = ["pending", "paid", "packing", "shipped", "completed", "cancel"];
     if (!validStatuses.includes(status)) {
       throw new AppError(`Invalid status. Must be one of: ${validStatuses.join(", ")}`, 400);
     }
@@ -269,9 +444,40 @@ export class OrderServices {
     }
 
     const updated = await prisma.$transaction(async (tx) => {
-      // Jika dibatalkan dan status sebelumnya bukan cancel, kembalikan stok
+      // Jika dibatalkan dan status sebelumnya bukan cancel: kembalikan stok & refund loyalty points & restore voucher
       if (status === "cancel" && order.status !== "cancel") {
         await OrderModel.restoreStockForOrder(tx, orderId);
+        if (order.points_used && order.points_used > 0) {
+          await tx.users.update({
+            where: { id: order.user_id },
+            data: {
+              loyalty_points: {
+                increment: order.points_used,
+              },
+            },
+          });
+        }
+        await tx.$executeRawUnsafe(
+          `UPDATE user_vouchers
+           SET is_used = false, used_at = NULL, order_id = NULL
+           WHERE order_id = $1`,
+          orderId
+        ).catch(() => {});
+      }
+
+      // Jika diselesaikan dan status sebelumnya bukan completed: beri reward loyalty points (5% dari total belanja, 1 Pts = Rp 100)
+      if (status === "completed" && order.status !== "completed") {
+        const earnedPoints = Math.floor((Number(order.total_amount) * 0.05) / 100);
+        if (earnedPoints > 0) {
+          await tx.users.update({
+            where: { id: order.user_id },
+            data: {
+              loyalty_points: {
+                increment: earnedPoints,
+              },
+            },
+          });
+        }
       }
 
       return await OrderModel.updateOrderStatus(tx, orderId, status);

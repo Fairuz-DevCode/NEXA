@@ -31,6 +31,10 @@ const envSchema = z.object({
   REDIS_PORT: z.string().default("6379").transform((val) => parseInt(val, 10)),
   REDIS_PASSWORD: z.string().optional(),
 
+  // Elasticsearch Log Management configuration
+  ELASTICSEARCH_URL: z.string().default("http://127.0.0.1:9200"),
+  ELASTICSEARCH_INDEX_PATTERN: z.string().default("nexa-logs-*"),
+
   // JWT Secrets (Wajib minimal 32 karakter untuk memenuhi standar RFC 7518 HS256 & OWASP)
   JWT_ACCESS_SECRET: z
     .string()

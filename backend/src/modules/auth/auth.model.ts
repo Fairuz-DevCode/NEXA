@@ -6,8 +6,8 @@ const REFRESH_TOKEN_TTL = 7 * 24 * 60 * 60; // 7 hari dalam detik
 
 export class AuthModel {
   static async findByEmail(email: string): Promise<UserInDB | null> {
-    const user = await prisma.users.findUnique({
-      where: { email },
+    const user = await prisma.users.findFirst({
+      where: { email, deleted_at: null },
       select: {
         id: true,
         name: true,

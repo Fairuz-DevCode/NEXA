@@ -16,6 +16,20 @@ export class OrderController {
     }
   }
 
+  static async validatePromo(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.id;
+      const breakdown = await OrderServices.validatePromo(userId, req.body);
+      return res.status(200).json({
+        status: "success",
+        message: "Promo validated successfully",
+        data: breakdown,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getOrderHistory(req: Request, res: Response, next: NextFunction) {
     try {
       const userId = req.user!.id;

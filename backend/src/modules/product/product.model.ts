@@ -80,13 +80,16 @@ export class ProductModel {
     }
 
     // 2. Filter Kategori (slug atau ID)
-    if (category && category !== "All Product") {
+    if (category && category !== "All Product" && category !== "Semua") {
       if (/^\d+$/.test(category)) {
         whereClause.category_id = Number(category);
       } else {
         const catSlug = category.toLowerCase().trim();
         whereClause.categories = {
-          slug: { contains: catSlug, mode: "insensitive" },
+          OR: [
+            { slug: { contains: catSlug, mode: "insensitive" } },
+            { name: { contains: catSlug, mode: "insensitive" } },
+          ],
         };
       }
     }

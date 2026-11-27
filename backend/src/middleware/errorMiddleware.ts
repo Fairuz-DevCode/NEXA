@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import env from "../config/env.js";
+import { logger } from "../utils/logger.js";
 
 export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
   if (
@@ -22,7 +23,13 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
   const isInternalServerError = statusCode >= 500;
 
   if (isInternalServerError) {
-    console.error("❌ [UNHANDLED INTERNAL ERROR]:", err);
+    logger.error("Unhandled internal server error", {
+      method: req.method,
+      request_path: req.originalUrl || req.url,
+      status_code: statusCode,
+      error_message: err?.message || String(err),
+      error_stack: env.NODE_ENV !== "production" ? err?.stack : undefined,
+    });
   }
 
   const message =

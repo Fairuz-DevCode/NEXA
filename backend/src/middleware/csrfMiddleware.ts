@@ -33,13 +33,14 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction) 
 
   // 3. Endpoint otentikasi awal (login, register, google SSO, refresh token) dikecualikan
   // karena user belum memiliki sesi/auth state yang bisa dipalsukan (CSRF hanya menargetkan akun yang sedang login)
-  const isAuthRoute =
+  const isAuthOrWebhookRoute =
     req.path.includes("/auth/login") ||
     req.path.includes("/auth/register") ||
     req.path.includes("/auth/refresh") ||
-    req.path.includes("/auth/google");
+    req.path.includes("/auth/google") ||
+    req.path.includes("/payments/notification");
 
-  if (isAuthRoute) {
+  if (isAuthOrWebhookRoute) {
     return next();
   }
 

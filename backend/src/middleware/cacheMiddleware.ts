@@ -121,28 +121,36 @@ export const cacheUserResponse = (ttlSeconds: number = 600, prefix: string = "ca
  * Mencegah server Redis freeze akibat penggunaan perintah KEYS di database besar.
  */
 export const deleteKeysByPattern = async (pattern: string): Promise<void> => {
-  try {
-    const stream = redis.scanStream({
-      match: pattern,
-      count: 100,
-    });
+  return new Promise((resolve) => {
+    try {
+      const stream = redis.scanStream({
+        match: pattern,
+        count: 100,
+      });
 
-    stream.on("data", (keys: string[]) => {
-      if (keys.length > 0) {
-        const pipeline = redis.pipeline();
-        keys.forEach((key) => pipeline.del(key));
-        pipeline.exec().catch((err: any) => {
-          console.warn("Redis pipeline del error:", err);
-        });
-      }
-    });
+      stream.on("data", async (keys: string[]) => {
+        if (keys.length > 0) {
+          const pipeline = redis.pipeline();
+          keys.forEach((key) => pipeline.del(key));
+          await pipeline.exec().catch((err: any) => {
+            console.warn("Redis pipeline del error:", err);
+          });
+        }
+      });
 
-    stream.on("error", (err: any) => {
-      console.warn("Redis scanStream error:", err);
-    });
-  } catch (err) {
-    console.warn("Error invalidating keys by pattern:", err);
-  }
+      stream.on("end", () => {
+        resolve();
+      });
+
+      stream.on("error", (err: any) => {
+        console.warn("Redis scanStream error during cache invalidation:", err);
+        resolve();
+      });
+    } catch (err) {
+      console.warn("deleteKeysByPattern caught error:", err);
+      resolve();
+    }
+  });
 };
 
 /**

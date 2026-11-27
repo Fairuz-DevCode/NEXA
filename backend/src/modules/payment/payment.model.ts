@@ -46,4 +46,35 @@ export class PaymentModel {
       },
     });
   }
+
+  static async updatePaymentDetails(
+    tx: any,
+    orderId: number,
+    {
+      payment_type,
+      transaction_status,
+      payment_url,
+    }: {
+      payment_type: string;
+      transaction_status: string;
+      payment_url: string;
+    }
+  ): Promise<any> {
+    const db = tx || prisma;
+    const latest = await db.payments.findFirst({
+      where: { order_id: Number(orderId) },
+      orderBy: { created_at: "desc" },
+    });
+
+    if (!latest) return null;
+
+    return await db.payments.update({
+      where: { id: latest.id },
+      data: {
+        payment_type,
+        transaction_status: transaction_status as PrismaTxStatus,
+        payment_url,
+      },
+    });
+  }
 }

@@ -2,11 +2,12 @@ import app from "./app.js";
 import prisma from "./config/prisma.js";
 import redis from "./config/redis.js";
 import env from "./config/env.js";
+import { logger } from "./utils/logger.js";
 
 const PORT = env.PORT;
 
 const server = app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  logger.info(`Server is running on port ${PORT}`, { port: PORT });
 });
 
 // Anti-Slowloris & Connection Starvation Hardening (TCP/HTTP Socket Level)

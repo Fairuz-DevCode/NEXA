@@ -84,7 +84,13 @@ export class ProductController {
       return res.status(200).json({
         status: "success",
         message: "Success fetch product list",
-        payload: allProduct,
+        payload: {
+          products: allProduct.products,
+          total: allProduct.totalItems,
+          totalItems: allProduct.totalItems,
+          page,
+          totalPages: Math.ceil(allProduct.totalItems / limit) || 1,
+        },
       });
     } catch (error) {
       next(error);

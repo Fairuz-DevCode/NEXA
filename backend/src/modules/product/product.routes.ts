@@ -41,11 +41,14 @@ router.get(
       Boolean(
         req.query.search ||
         req.query.cursor ||
+        req.query.page ||
+        req.query.limit ||
         req.query.category ||
         req.query.gender ||
         req.query.minPrice ||
         req.query.maxPrice ||
-        req.query.sort
+        req.query.sort ||
+        req.headers.authorization
       ),
   }),
   ProductController.getProduct

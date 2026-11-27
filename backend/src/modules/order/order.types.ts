@@ -1,6 +1,9 @@
 export interface CreateOrderDTO {
   address_id: number;
   shipping_cost: number;
+  voucher_code?: string | null;
+  shipping_voucher_code?: string | null;
+  use_points?: boolean;
 }
 
 export interface OrderItemResponse {
@@ -19,6 +22,11 @@ export interface OrderResponse {
   address_id: number;
   total_amount: number;
   shipping_cost: number;
+  voucher_code?: string | null;
+  shipping_voucher_code?: string | null;
+  discount_amount?: number;
+  points_used?: number;
+  points_discount?: number;
   status: string;
   created_at: Date;
   items?: OrderItemResponse[];

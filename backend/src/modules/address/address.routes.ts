@@ -17,6 +17,7 @@ router.post(
   AddressController.createAddress,
 );
 router.get("/", AddressController.getAddresses);
+router.patch("/:id/default", AddressController.setDefaultAddress);
 router.patch(
   "/:id",
   validate(updateAddressSchema),

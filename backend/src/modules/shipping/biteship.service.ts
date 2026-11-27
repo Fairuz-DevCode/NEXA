@@ -20,6 +20,9 @@ export class BiteshipService {
    * Cek tarif ongkir multi-kurir secara live melalui Biteship Sandbox
    */
   static async calculateRates(params: {
+    origin_latitude?: number | null;
+    origin_longitude?: number | null;
+    origin_postal_code?: string | number | null;
     destination_latitude?: number | null;
     destination_longitude?: number | null;
     destination_postal_code?: string | number | null;
@@ -27,14 +30,12 @@ export class BiteshipService {
   }): Promise<BiteshipRateOption[]> {
     const apiKey = env.BITESHIP_API_KEY;
 
-    // Default origin koordinat gudang (Gresik / Jawa Timur)
-    const originLat = env.BITESHIP_ORIGIN_LAT || -7.1600;
-    const originLng = env.BITESHIP_ORIGIN_LNG || 112.6500;
-    const originPostal = env.BITESHIP_ORIGIN_POSTAL_CODE || "61116";
+    const originLat = params.origin_latitude ?? null;
+    const originLng = params.origin_longitude ?? null;
+    const originPostal = params.origin_postal_code || env.BITESHIP_ORIGIN_POSTAL_CODE || "61116";
 
-    // Destination fallback (jika belum ada koordinat GPS, gunakan default Gresik / Surabaya / Jakarta)
-    const destLat = params.destination_latitude || -6.2088;
-    const destLng = params.destination_longitude || 106.8456;
+    const destLat = params.destination_latitude ?? null;
+    const destLng = params.destination_longitude ?? null;
     const destPostal = params.destination_postal_code || "10110";
 
     const items = params.items && params.items.length > 0
@@ -57,18 +58,24 @@ export class BiteshipService {
 
     if (apiKey) {
       try {
+        const ratePayload: Record<string, any> = {
+          origin_postal_code: Number(originPostal) || 61116,
+          destination_postal_code: Number(destPostal) || 10110,
+          couriers: "jne,sicepat,jnt",
+          items,
+        };
+        if (originLat !== null && originLng !== null && Number.isFinite(Number(originLat)) && Number.isFinite(Number(originLng))) {
+          ratePayload.origin_latitude = Number(originLat);
+          ratePayload.origin_longitude = Number(originLng);
+        }
+        if (destLat !== null && destLng !== null && Number.isFinite(Number(destLat)) && Number.isFinite(Number(destLng))) {
+          ratePayload.destination_latitude = Number(destLat);
+          ratePayload.destination_longitude = Number(destLng);
+        }
+
         const response = await axios.post(
           `${this.baseUrl}/rates/couriers`,
-          {
-            origin_latitude: originLat,
-            origin_longitude: originLng,
-            origin_postal_code: Number(originPostal) || 61116,
-            destination_latitude: Number(destLat),
-            destination_longitude: Number(destLng),
-            destination_postal_code: Number(destPostal) || 10110,
-            couriers: "jne,sicepat,jnt",
-            items,
-          },
+          ratePayload,
           {
             headers: {
               Authorization: apiKey,
@@ -140,6 +147,10 @@ export class BiteshipService {
   static async createOrder(params: {
     order_id: number | string;
     order_number: string;
+    origin_contact_name?: string;
+    origin_contact_phone?: string;
+    origin_address?: string;
+    origin_postal_code?: string | number;
     recipient_name: string;
     recipient_phone: string;
     destination_address: string;
@@ -161,10 +172,10 @@ export class BiteshipService {
     if (apiKey) {
       try {
         const payload = {
-          origin_contact_name: env.BITESHIP_ORIGIN_CONTACT_NAME || "NEXA Warehouse",
-          origin_contact_phone: env.BITESHIP_ORIGIN_CONTACT_PHONE || "081234567890",
-          origin_address: env.BITESHIP_ORIGIN_ADDRESS || "Jl. Veteran No. 88, Gresik",
-          origin_postal_code: Number(env.BITESHIP_ORIGIN_POSTAL_CODE) || 61116,
+          origin_contact_name: params.origin_contact_name || env.BITESHIP_ORIGIN_CONTACT_NAME || "NEXA Warehouse",
+          origin_contact_phone: params.origin_contact_phone || env.BITESHIP_ORIGIN_CONTACT_PHONE || "081234567890",
+          origin_address: params.origin_address || env.BITESHIP_ORIGIN_ADDRESS || "Jl. Veteran No. 88, Gresik",
+          origin_postal_code: Number(params.origin_postal_code || env.BITESHIP_ORIGIN_POSTAL_CODE) || 61116,
           destination_contact_name: params.recipient_name,
           destination_contact_phone: params.recipient_phone,
           destination_address: params.destination_address,

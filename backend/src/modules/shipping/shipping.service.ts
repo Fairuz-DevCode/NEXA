@@ -3,6 +3,7 @@ import { ShippingModel } from "./shipping.model.js";
 import { OrderModel } from "../order/order.model.js";
 import { UpdateShippingDTO, CalculateShippingDTO, ShippingResponse } from "./shipping.types.js";
 import { BiteshipService } from "./biteship.service.js";
+import { AdminModel } from "../admin/admin.model.js";
 import env from "../../config/env.js";
 import { AppError } from "../../utils/appError.js";
 
@@ -74,6 +75,19 @@ export class ShippingServices {
       await ShippingModel.markAsDelivered(tx, orderId);
       await OrderModel.updateOrderStatus(tx, orderId, "completed");
 
+      // Beri reward loyalty points kepada user (5% dari total belanja, 1 Pts = Rp 100)
+      const earnedPoints = Math.floor((Number(order.total_amount) * 0.05) / 100);
+      if (earnedPoints > 0) {
+        await tx.users.update({
+          where: { id: order.user_id },
+          data: {
+            loyalty_points: {
+              increment: earnedPoints,
+            },
+          },
+        });
+      }
+
       const deliveredAt = new Date().toISOString();
       return {
         order_id: Number(orderId),
@@ -88,6 +102,8 @@ export class ShippingServices {
     let destLat = params.destination_latitude;
     let destLng = params.destination_longitude;
     let destPostal = params.destination_postal_code;
+    let destCity = params.destination_city || null;
+    let destProvince: string | null = null;
 
     if (params.address_id) {
       const address = await prisma.addresses.findUnique({
@@ -97,10 +113,38 @@ export class ShippingServices {
         destLat = address.latitude ?? destLat;
         destLng = address.longitude ?? destLng;
         destPostal = address.postal_code ?? destPostal;
+        destCity = address.city ?? destCity;
+        destProvince = address.province ?? null;
       }
     }
 
+    const nearest = await AdminModel.findNearestStoreAddress({
+      latitude: destLat,
+      longitude: destLng,
+      postal_code: destPostal,
+      city: destCity,
+      province: destProvince,
+    });
+
+    const storeAddress = nearest.branch;
+
+    if (!storeAddress) {
+      return {
+        store_configured: false,
+        origin: null,
+        courier: null,
+        service: null,
+        cost: 0,
+        estimated_days: null,
+        options: [],
+        message: "Alamat cabang toko belum diatur oleh admin. Silakan tambahkan minimal 1 cabang toko aktif di Pengaturan Akun Admin.",
+      };
+    }
+
     const rates = await BiteshipService.calculateRates({
+      origin_latitude: storeAddress.latitude,
+      origin_longitude: storeAddress.longitude,
+      origin_postal_code: storeAddress.postal_code,
       destination_latitude: destLat,
       destination_longitude: destLng,
       destination_postal_code: destPostal,
@@ -116,6 +160,16 @@ export class ShippingServices {
       ) || rates[0];
 
     return {
+      store_configured: true,
+      origin: {
+        id: storeAddress.id,
+        store_name: storeAddress.store_name,
+        city: storeAddress.city,
+        province: storeAddress.province,
+        postal_code: storeAddress.postal_code,
+        distance_km: nearest.distance_km,
+        selection_reason: nearest.selection_reason,
+      },
       courier: matched?.courier_name || params.courier || "JNE",
       service: matched?.service_name || "Reguler",
       cost: matched?.price || 20000,
@@ -142,9 +196,27 @@ export class ShippingServices {
       throw new AppError("Order tidak ditemukan", 404);
     }
 
-    const user = await prisma.users.findUnique({
-      where: { id: order.user_id },
-    });
+    const [user, nearestBranch] = await Promise.all([
+      prisma.users.findUnique({
+        where: { id: order.user_id },
+      }),
+      AdminModel.findNearestStoreAddress({
+        latitude: order.addresses?.latitude,
+        longitude: order.addresses?.longitude,
+        postal_code: order.shipping_postal_code || order.addresses?.postal_code,
+        city: order.shipping_city || order.addresses?.city,
+        province: order.shipping_province || order.addresses?.province,
+      }),
+    ]);
+
+    const storeAddress = nearestBranch.branch;
+
+    const originName = storeAddress?.contact_name || storeAddress?.store_name || env.BITESHIP_ORIGIN_CONTACT_NAME || "NEXA Streetwear Warehouse";
+    const originPhone = storeAddress?.contact_phone || env.BITESHIP_ORIGIN_CONTACT_PHONE || "081234567890";
+    const originFullAddress = storeAddress?.street_address
+      ? `${storeAddress.street_address}, ${storeAddress.city}${storeAddress.province ? `, ${storeAddress.province}` : ""}`
+      : env.BITESHIP_ORIGIN_ADDRESS || "Jl. Veteran No. 88, Gresik, Jawa Timur";
+    const originPostalCode = storeAddress?.postal_code || env.BITESHIP_ORIGIN_POSTAL_CODE || "61116";
 
     let shipping = order.shippings[0];
     let trackingNumber = shipping?.tracking_number;
@@ -153,6 +225,10 @@ export class ShippingServices {
       const booked = await BiteshipService.createOrder({
         order_id: order.id,
         order_number: order.order_number,
+        origin_contact_name: originName,
+        origin_contact_phone: originPhone,
+        origin_address: originFullAddress,
+        origin_postal_code: originPostalCode,
         recipient_name: user?.name || "Pelanggan",
         recipient_phone: order.addresses?.phone || user?.phone || "08123456789",
         destination_address: `${order.addresses?.street_address || ""}, ${order.addresses?.city || ""}`,
@@ -202,9 +278,9 @@ export class ShippingServices {
         month: "short",
         year: "numeric",
       }),
-      sender_name: env.BITESHIP_ORIGIN_CONTACT_NAME || "NEXA Streetwear Warehouse",
-      sender_phone: env.BITESHIP_ORIGIN_CONTACT_PHONE || "081234567890",
-      sender_address: env.BITESHIP_ORIGIN_ADDRESS || "Jl. Veteran No. 88, Gresik, Jawa Timur",
+      sender_name: originName,
+      sender_phone: originPhone,
+      sender_address: originFullAddress,
       recipient_name: user?.name || "Pelanggan",
       recipient_phone: order.addresses?.phone || user?.phone || "-",
       recipient_address: order.addresses?.street_address || "-",

@@ -49,6 +49,22 @@ export class AddressController {
     }
   }
 
+  static async setDefaultAddress(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.id;
+      const addressId = req.params.id as string;
+      const updatedAddress = await AddressServices.setDefaultAddress(addressId, userId);
+
+      return res.status(200).json({
+        status: "success",
+        message: "Alamat utama berhasil diperbarui",
+        payload: updatedAddress,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async deleteAddress(req: Request, res: Response, next: NextFunction) {
     try {
       const userId = req.user!.id;
