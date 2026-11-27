@@ -12,11 +12,16 @@ model addresses {
   id             Int       @id @default(autoincrement())
   user_id        Int
   label          String    @db.VarChar
+  recipient_name String?   @db.VarChar(100)
   phone          String    @db.VarChar
   street_address String
+  district       String?   @db.VarChar(100)
   city           String    @db.VarChar
+  province       String?   @db.VarChar(100)
   postal_code    String    @db.VarChar
   country        String    @db.VarChar(255)
+  courier_notes  String?   @db.VarChar(255)
+  is_default     Boolean   @default(false)
   latitude       Float?
   longitude      Float?
   deleted_at     DateTime? @db.Timestamp(6)
@@ -79,18 +84,33 @@ model order_items {
 }
 
 model orders {
-  id            Int           @id @default(autoincrement())
-  order_number  String        @unique @db.VarChar
-  user_id       Int
-  address_id    Int
-  total_amount  Int
-  shipping_cost Int
-  status        status?       @default(pending)
-  created_at    DateTime?     @default(now()) @db.Timestamp(6)
-  order_items   order_items[]
-  addresses     addresses     @relation(fields: [address_id], references: [id], onDelete: Restrict)
-  payments      payments[]
-  shippings     shippings[]
+  id                      Int           @id @default(autoincrement())
+  order_number            String        @unique @db.VarChar
+  user_id                 Int
+  address_id              Int
+  total_amount            Int
+  shipping_cost           Int
+  voucher_code            String?       @db.VarChar(50)
+  shipping_voucher_code   String?       @db.VarChar(50)
+  discount_amount         Int           @default(0)
+  points_used             Int           @default(0)
+  points_discount         Int           @default(0)
+  shipping_label          String?       @db.VarChar(50)
+  shipping_recipient_name String?       @db.VarChar(100)
+  shipping_phone          String?       @db.VarChar(30)
+  shipping_street_address String?
+  shipping_district       String?       @db.VarChar(100)
+  shipping_city           String?       @db.VarChar(100)
+  shipping_province       String?       @db.VarChar(100)
+  shipping_postal_code    String?       @db.VarChar(20)
+  shipping_country        String?       @db.VarChar(100)
+  shipping_courier_notes  String?       @db.VarChar(255)
+  status                  status?       @default(pending)
+  created_at              DateTime?     @default(now()) @db.Timestamp(6)
+  order_items             order_items[]
+  addresses               addresses     @relation(fields: [address_id], references: [id], onDelete: Restrict)
+  payments                payments[]
+  shippings               shippings[]
 
   @@index([user_id])
   @@index([order_number])
@@ -193,38 +213,32 @@ model shippings {
 }
 
 model users {
-  id                    Int               @id @default(autoincrement())
-  name                  String            @db.VarChar(100)
-  email                 String            @unique @db.VarChar(255)
-  password              String            @db.VarChar(255)
-  phone                 String?           @db.VarChar(20)
-  role                  user_role?        @default(user)
-  is_two_factor_enabled Boolean           @default(false)
-  two_factor_secret     String?           @db.VarChar(255)
-  google_id             String?           @unique @db.VarChar(255)
-  created_at            DateTime?         @default(now()) @db.Timestamp(6)
-  product_reviews       product_reviews[]
-  refresh_tokens        refresh_tokens[]
-  wishlists             wishlists[]
-  audit_logs            audit_logs[]
-}
+  id                      Int               @id @default(autoincrement())
+  name                    String            @db.VarChar(100)
+  email                   String            @unique @db.VarChar(255)
+  password                String            @db.VarChar(255)
+  phone                   String?           @db.VarChar(20)
+  avatar_url              String?           @db.VarChar(500)
+  gender                  String?           @db.VarChar(20)
+  birth_date              String?           @db.VarChar(20)
+  preferred_shoe_size     String?           @db.VarChar(20)
+  preferred_clothing_size String?           @db.VarChar(20)
+  preferred_style         String?           @db.VarChar(50)
+  notification_prefs      Json?
+  loyalty_points          Int               @default(0)
+  role                    user_role?        @default(user)
+  is_two_factor_enabled   Boolean           @default(false)
+  two_factor_secret       String?           @db.VarChar(255)
+  google_id               String?           @unique @db.VarChar(255)
+  created_at              DateTime?         @default(now()) @db.Timestamp(6)
+  deleted_at              DateTime?         @db.Timestamp(6)
+  product_reviews         product_reviews[]
+  refresh_tokens          refresh_tokens[]
+  wishlists               wishlists[]
+  feedbacks               feedbacks[]
+  user_vouchers           user_vouchers[]
 
-model audit_logs {
-  id          Int       @id @default(autoincrement())
-  user_id     Int?
-  action      String    @db.VarChar(100)
-  method      String    @db.VarChar(10)
-  path        String    @db.VarChar(255)
-  status_code Int
-  ip_address  String    @db.VarChar(50)
-  user_agent  String?   @db.Text
-  details     Json?
-  created_at  DateTime? @default(now()) @db.Timestamp(6)
-  users       users?    @relation(fields: [user_id], references: [id], onDelete: SetNull)
-
-  @@index([user_id])
-  @@index([action])
-  @@index([created_at])
+  @@index([deleted_at])
 }
 
 model wishlists {
@@ -258,6 +272,7 @@ enum shipping_status {
 enum status {
   pending
   paid
+  packing
   shipped
   completed
   cancel
@@ -273,4 +288,73 @@ enum transaction_status {
 enum user_role {
   user
   admin
+}
+
+model vouchers {
+  id                Int             @id @default(autoincrement())
+  code              String          @unique @db.VarChar(50)
+  description       String          @default("") @db.VarChar(255)
+  discount_type     String          @default("Persentase (%)") @db.VarChar(50)
+  discount_label    String          @default("15%") @db.VarChar(100)
+  discount_value    Int             @default(0)
+  max_discount      Int?
+  min_purchase      Int             @default(0)
+  quota             Int?
+  period_label      String          @default("Always On") @db.VarChar(100)
+  valid_until       DateTime?       @db.Timestamp(6)
+  is_active         Boolean         @default(true)
+  distribution_type String          @default("all_users") @db.VarChar(30)
+  target_user_id    Int?
+  created_at        DateTime        @default(now()) @db.Timestamp(6)
+  user_vouchers     user_vouchers[]
+
+  @@index([target_user_id])
+}
+
+model user_vouchers {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  voucher_id Int
+  is_used    Boolean   @default(false)
+  used_at    DateTime? @db.Timestamp(6)
+  order_id   Int?
+  created_at DateTime  @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  vouchers   vouchers  @relation(fields: [voucher_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, voucher_id])
+  @@index([user_id])
+  @@index([voucher_id])
+  @@index([order_id])
+}
+
+model feedbacks {
+  id         Int       @id @default(autoincrement())
+  user_id    Int?
+  rating     Int       @default(5)
+  category   String    @db.VarChar(100)
+  message    String    @db.Text
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users?    @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id])
+  @@index([created_at(sort: Desc)])
+}
+
+model store_settings {
+  id             Int      @id @default(autoincrement())
+  store_name     String   @default("NEXA Streetwear Store") @db.VarChar(120)
+  contact_name   String   @default("NEXA Streetwear Store") @db.VarChar(120)
+  contact_phone  String   @default("") @db.VarChar(30)
+  street_address String   @default("") @db.Text
+  district       String?  @db.VarChar(100)
+  city           String   @default("") @db.VarChar(100)
+  province       String   @default("") @db.VarChar(100)
+  postal_code    String   @default("") @db.VarChar(20)
+  country        String   @default("Indonesia") @db.VarChar(100)
+  latitude       Float?
+  longitude      Float?
+  is_primary     Boolean  @default(false)
+  is_active      Boolean  @default(true)
+  updated_at     DateTime @default(now()) @db.Timestamp(6)
 }
