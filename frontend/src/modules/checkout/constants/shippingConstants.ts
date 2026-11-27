@@ -1,7 +1,7 @@
 import { ShippingOption, ShippingCategory } from '../../../types';
 
-export const DEFAULT_SHIPPING_COST = 19000;
-export const DEFAULT_COURIER = 'JNE Reguler';
+export const DEFAULT_SHIPPING_COST = 0;
+export const DEFAULT_COURIER = '';
 
 export const getCourierBadge = (courierName: string) => {
   const c = courierName.toLowerCase();
@@ -172,28 +172,28 @@ export const categorizeShippingOptions = (options?: ShippingOption[]): ShippingC
       title: 'Layanan Reguler (Standar 2-4 Hari)',
       subtitle: 'SiCepat, JNE, J&T Express, Anteraja',
       badge: 'Paling Populer',
-      options: regList.length > 0 ? regList : DEFAULT_REGULAR_OPTIONS,
+      options: regList,
     },
     {
       id: 'next_day',
       title: 'Layanan Next Day & Kilat (1 Hari Sampai)',
       subtitle: 'JNE YES, SiCepat BEST, TIKI ONS',
       badge: 'Cepat & Prioritas',
-      options: nextList.length > 0 ? nextList : DEFAULT_NEXT_DAY_OPTIONS,
+      options: nextList,
     },
     {
       id: 'instant',
       title: 'Layanan Instant & Same Day (Tiba Hari Ini)',
       subtitle: 'GoSend Instant, GrabExpress Instant, Same Day',
       badge: 'Tiba Hari Ini',
-      options: instantList.length > 0 ? instantList : DEFAULT_INSTANT_OPTIONS,
+      options: instantList,
     },
     {
       id: 'cargo',
       title: 'Layanan Kargo & Hemat (Ekonomis)',
       subtitle: 'JNE Trucking, SiCepat GOKIL, SiCepat Halu',
       badge: 'Hemat Ongkir',
-      options: cargoList.length > 0 ? cargoList : DEFAULT_CARGO_OPTIONS,
+      options: cargoList,
     },
-  ];
+  ].filter((cat) => cat.options.length > 0);
 };

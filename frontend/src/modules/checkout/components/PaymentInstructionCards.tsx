@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Copy, Check, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Copy, Check, ShieldCheck } from 'lucide-react';
 import { useClipboard } from '../../../shared';
 
 const getBankLogo = (name: string) => {
@@ -14,9 +14,139 @@ const getBankLogo = (name: string) => {
 };
 
 // ── 1. Header Card (Status & Total Tagihan) ──
+export interface PaymentCountdownTimerProps {
+  expiryTime?: string | Date | null;
+  createdAt?: string | Date | null;
+}
+
+export const PaymentCountdownTimer: React.FC<PaymentCountdownTimerProps> = ({
+  expiryTime,
+  createdAt,
+}) => {
+  const calculateTarget = React.useCallback(() => {
+    if (expiryTime) {
+      if (expiryTime instanceof Date) return expiryTime.getTime();
+      const iso =
+        typeof expiryTime === 'string' && expiryTime.includes(' ') && !expiryTime.includes('T')
+          ? expiryTime.replace(' ', 'T')
+          : String(expiryTime);
+      const parsed = new Date(iso).getTime();
+      if (!isNaN(parsed) && parsed > Date.now()) return parsed;
+    }
+
+    if (createdAt) {
+      const created = new Date(createdAt).getTime();
+      if (!isNaN(created)) {
+        const exp = created + 24 * 60 * 60 * 1000;
+        if (exp > Date.now()) return exp;
+      }
+    }
+
+    // Default: 24 jam dari waktu sekarang
+    return Date.now() + 24 * 60 * 60 * 1000;
+  }, [expiryTime, createdAt]);
+
+  const [targetTime, setTargetTime] = React.useState<number>(calculateTarget);
+
+  React.useEffect(() => {
+    setTargetTime(calculateTarget());
+  }, [calculateTarget]);
+
+  const [timeLeft, setTimeLeft] = React.useState<number>(() =>
+    Math.max(0, targetTime - Date.now())
+  );
+
+  React.useEffect(() => {
+    const updateTime = () => {
+      const remaining = Math.max(0, targetTime - Date.now());
+      setTimeLeft(remaining);
+      return remaining;
+    };
+
+    updateTime();
+    const interval = setInterval(() => {
+      const remaining = updateTime();
+      if (remaining <= 0) {
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [targetTime]);
+
+  const totalSeconds = Math.floor(timeLeft / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const isExpired = timeLeft <= 0;
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  return (
+    <div className="flex flex-col items-center justify-center my-3">
+      {/* Angka Timer Jam Besar Tanpa Kotak Hitam */}
+      <div className="flex items-baseline justify-center gap-2 sm:gap-4 font-mono font-black select-none">
+        {/* Hours */}
+        <div className="flex flex-col items-center">
+          <span className="text-4xl sm:text-5xl md:text-6xl text-gray-900 tracking-tight leading-none">
+            {pad(hours)}
+          </span>
+          <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-gray-400 mt-2">
+            Jam
+          </span>
+        </div>
+
+        <span className="text-3xl sm:text-4xl md:text-5xl text-gray-300 font-mono font-bold leading-none select-none pb-5">
+          :
+        </span>
+
+        {/* Minutes */}
+        <div className="flex flex-col items-center">
+          <span className="text-4xl sm:text-5xl md:text-6xl text-gray-900 tracking-tight leading-none">
+            {pad(minutes)}
+          </span>
+          <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-gray-400 mt-2">
+            Menit
+          </span>
+        </div>
+
+        <span className="text-3xl sm:text-4xl md:text-5xl text-gray-300 font-mono font-bold leading-none select-none pb-5">
+          :
+        </span>
+
+        {/* Seconds */}
+        <div className="flex flex-col items-center">
+          <span
+            className={`text-4xl sm:text-5xl md:text-6xl tracking-tight leading-none ${
+              isExpired ? 'text-gray-400' : 'text-amber-600'
+            }`}
+          >
+            {pad(seconds)}
+          </span>
+          <span
+            className={`text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest ${
+              isExpired ? 'text-gray-400' : 'text-amber-600'
+            } mt-2`}
+          >
+            Detik
+          </span>
+        </div>
+      </div>
+
+      {isExpired && (
+        <span className="text-xs text-red-600 font-bold font-label mt-2.5">
+          Batas waktu pembayaran telah habis. Harap buat pesanan baru.
+        </span>
+      )}
+    </div>
+  );
+};
+
 interface PaymentHeaderCardProps {
   orderNumber: string;
   finalAmount: number;
+  expiryTime?: string | Date | null;
+  createdAt?: string | Date | null;
   onCheckStatus?: () => void;
   isCheckingStatus?: boolean;
 }
@@ -24,40 +154,27 @@ interface PaymentHeaderCardProps {
 export const PaymentHeaderCard: React.FC<PaymentHeaderCardProps> = ({
   orderNumber,
   finalAmount,
-  onCheckStatus,
-  isCheckingStatus = false,
+  expiryTime,
+  createdAt,
 }) => {
   const { copy, isCopied } = useClipboard();
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs text-center space-y-2">
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-label font-bold border border-amber-200">
-          <Clock className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-          <span>Selesaikan Pembayaran Dalam 23 Jam 59 Menit</span>
-        </div>
-        {onCheckStatus && (
-          <button
-            type="button"
-            onClick={onCheckStatus}
-            disabled={isCheckingStatus}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-label font-bold border border-blue-200 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 text-blue-600 ${isCheckingStatus ? 'animate-spin' : ''}`}
-            />
-            <span>{isCheckingStatus ? 'Mengecek...' : 'Cek Status Sekarang'}</span>
-          </button>
-        )}
+    <div className="bg-white p-6 sm:p-7 rounded-2xl border border-gray-200 shadow-xs text-center space-y-3">
+      {/* Judul & Nomor Pesanan */}
+      <div className="space-y-1">
+        <h2 className="text-2xl sm:text-3xl font-black font-headline text-gray-900 tracking-tight">
+          Menunggu Pembayaran
+        </h2>
+        <p className="text-xs text-gray-500 font-label">
+          Nomor Pesanan: <strong className="text-gray-900 font-mono font-bold">{orderNumber}</strong>
+        </p>
       </div>
 
-      <h2 className="text-xl font-black font-headline text-gray-900 pt-1">
-        Menunggu Pembayaran
-      </h2>
-      <p className="text-xs text-gray-500 font-label">
-        Nomor Pesanan: <strong className="text-gray-900">{orderNumber}</strong>
-      </p>
+      {/* Timer Jam Besar di bawah teks Menunggu Pembayaran */}
+      <PaymentCountdownTimer expiryTime={expiryTime} createdAt={createdAt} />
 
+      {/* Total Tagihan */}
       <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 mt-4 flex items-center justify-between">
         <div className="text-left">
           <span className="text-[11px] text-gray-500 font-label block uppercase">Total Tagihan</span>
@@ -100,17 +217,15 @@ export const PaymentVaCard: React.FC<PaymentVaCardProps> = ({ bankName, vaNumber
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           {bankLogo ? (
-            <div className="w-13 h-9 rounded-xl bg-white border border-gray-200 p-1 flex items-center justify-center shrink-0 shadow-2xs">
-              <img
-                src={bankLogo}
-                alt={bankName}
-                className="max-h-full max-w-full object-contain"
-              />
-            </div>
+            <img
+              src={bankLogo}
+              alt={bankName}
+              className="h-7.5 sm:h-8.5 w-auto max-w-[85px] object-contain shrink-0"
+            />
           ) : (
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-xs font-headline">
+            <div className="px-2.5 py-1 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs font-headline">
               {bankName}
             </div>
           )}
@@ -136,12 +251,12 @@ export const PaymentVaCard: React.FC<PaymentVaCardProps> = ({ bankName, vaNumber
             <button
               type="button"
               onClick={() => copy(vaNumber, 'va')}
-              className="px-3.5 py-1.5 rounded-lg bg-black text-white hover:bg-gray-800 text-xs font-label font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-xs font-label font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs"
             >
               {isCopied('va') ? (
                 <>
-                  <Check size={14} className="text-emerald-400" />
-                  <span className="text-emerald-400">Tersalin</span>
+                  <Check size={14} className="text-emerald-300" />
+                  <span className="text-emerald-300">Tersalin</span>
                 </>
               ) : (
                 <>
@@ -176,14 +291,12 @@ export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-        <div className="flex items-center gap-2.5">
-          <div className="w-13 h-9 rounded-xl bg-white border border-gray-200 p-1 flex items-center justify-center shrink-0 shadow-2xs">
-            <img
-              src="/img/payment/mandiri.svg"
-              alt="Mandiri"
-              className="max-h-full max-w-full object-contain"
-            />
-          </div>
+        <div className="flex items-center gap-3">
+          <img
+            src="/img/payment/mandiri.svg"
+            alt="Mandiri"
+            className="h-7.5 sm:h-8.5 w-auto max-w-[85px] object-contain shrink-0"
+          />
           <div>
             <h3 className="text-sm font-bold font-headline text-gray-900">
               Bank Mandiri (Bill Payment)

@@ -5,6 +5,7 @@ import AddressSelector from '../components/AddressSelector';
 import ShippingMethod from '../components/ShippingMethod';
 import PaymentMethod from '../components/PaymentMethod';
 import OrderSummary from '../components/OrderSummary';
+import VoucherPickerModal from '../components/VoucherPickerModal';
 import PaymentInstruction from './PaymentInstruction';
 
 export const Checkout: React.FC = () => {
@@ -20,6 +21,9 @@ export const Checkout: React.FC = () => {
     setCourier,
     shippingOptions,
     loadingShipping,
+    storeConfigured,
+    originInfo,
+    shippingNotice,
     handleSelectShippingOption,
     paymentType,
     setPaymentType,
@@ -30,6 +34,19 @@ export const Checkout: React.FC = () => {
     orderSuccessData,
     handlePlaceOrder,
     handlePayWithSnap,
+    // Promo Stacking props
+    availableVouchers,
+    loyaltyPoints,
+    productVoucherCode,
+    setProductVoucherCode,
+    shippingVoucherCode,
+    setShippingVoucherCode,
+    usePoints,
+    setUsePoints,
+    promoBreakdown,
+    isAutoApplied,
+    activeVoucherModal,
+    setActiveVoucherModal,
   } = useCheckout();
 
   if (cartLoading || loadingAddresses) {
@@ -43,10 +60,6 @@ export const Checkout: React.FC = () => {
 
   return (
     <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body">
-      <h1 className="text-2xl font-extrabold font-headline text-gray-900 mb-6">
-        Checkout & Pembayaran
-      </h1>
-
       {orderSuccessData ? (
         /* SHOPEE STYLE DIRECT PAYMENT INSTRUCTION SCREEN */
         <PaymentInstruction
@@ -69,6 +82,9 @@ export const Checkout: React.FC = () => {
               setCourier={setCourier}
               options={shippingOptions}
               loading={loadingShipping}
+              storeConfigured={storeConfigured}
+              originInfo={originInfo}
+              shippingNotice={shippingNotice}
               onSelectOption={handleSelectShippingOption}
             />
             <PaymentMethod paymentType={paymentType} setPaymentType={setPaymentType} />
@@ -81,8 +97,39 @@ export const Checkout: React.FC = () => {
             totalGrand={totalGrand}
             submittingOrder={submittingOrder}
             onPlaceOrder={handlePlaceOrder}
+            productVoucherCode={productVoucherCode}
+            shippingVoucherCode={shippingVoucherCode}
+            usePoints={usePoints}
+            loyaltyPoints={loyaltyPoints}
+            promoBreakdown={promoBreakdown}
+            isAutoApplied={isAutoApplied}
+            onOpenProductVoucherModal={() => setActiveVoucherModal('product')}
+            onOpenShippingVoucherModal={() => setActiveVoucherModal('shipping')}
+            onTogglePoints={(val) => setUsePoints(val)}
+            onRemoveProductVoucher={() => setProductVoucherCode(null)}
+            onRemoveShippingVoucher={() => setShippingVoucherCode(null)}
           />
         </div>
+      )}
+
+      {/* Shopee-style Voucher Picker Modal */}
+      {activeVoucherModal && (
+        <VoucherPickerModal
+          isOpen={Boolean(activeVoucherModal)}
+          onClose={() => setActiveVoucherModal(null)}
+          type={activeVoucherModal}
+          subtotal={totalHargaProduk}
+          shippingCost={shippingCost}
+          vouchers={availableVouchers}
+          selectedCode={activeVoucherModal === 'shipping' ? shippingVoucherCode : productVoucherCode}
+          onSelectVoucher={(code) => {
+            if (activeVoucherModal === 'shipping') {
+              setShippingVoucherCode(code);
+            } else {
+              setProductVoucherCode(code);
+            }
+          }}
+        />
       )}
     </div>
   );

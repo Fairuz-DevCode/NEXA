@@ -19,9 +19,6 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
 
   return (
     <div className="relative overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-xs hover:border-gray-300 transition-all">
-      {/* ── SHOPEE-STYLE TOP RIBBON (Decorative Postal Stripe) ── */}
-      <div className="h-1 w-full bg-[repeating-linear-gradient(45deg,#ef4444,#ef4444_20px,#3b82f6_20px,#3b82f6_40px,#ffffff_40px,#ffffff_48px)] opacity-85" />
-
       <div className="p-5 sm:p-6">
         {/* Header Alamat Pengiriman */}
         <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
@@ -85,8 +82,22 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
             </div>
 
             <p className="text-xs text-gray-600 leading-relaxed font-body">
-              {selectedAddress.street_address}, {selectedAddress.city}, {selectedAddress.postal_code} ({selectedAddress.country})
+              {[
+                selectedAddress.street_address,
+                selectedAddress.district,
+                selectedAddress.city,
+                selectedAddress.province,
+                selectedAddress.postal_code,
+              ]
+                .filter(Boolean)
+                .join(', ')}{' '}
+              ({selectedAddress.country})
             </p>
+            {selectedAddress.courier_notes && (
+              <p className="text-[11px] text-gray-500 mt-1 italic">
+                Catatan kurir: {selectedAddress.courier_notes}
+              </p>
+            )}
 
             <div className="mt-2.5 flex items-center justify-between">
               {selectedAddress.latitude && selectedAddress.longitude ? (

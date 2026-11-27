@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Plus, Settings, Check } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import Button from '../../../shared/components/Button';
-import AddAddressModal from '../../profile/components/AddAddressModal';
+import { AddAddressModal } from '../../profile/components';
 import { Address } from '../../../types';
 import { useCheckoutAddressSelect } from '../hooks/useCheckoutAddressSelect';
 import {
@@ -145,7 +145,7 @@ export const CheckoutAddressSelect: React.FC = () => {
   const recipientName = currentUser?.username || currentUser?.name || 'Penerima';
 
   return (
-    <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body max-w-4xl min-h-[calc(100vh-80px)] flex flex-col justify-between">
+    <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body min-h-[calc(100vh-80px)] flex flex-col justify-between">
       <div>
         <CheckoutAddressHeader
           onOpenAddModal={() => setIsAddModalOpen(true)}

@@ -46,7 +46,7 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <span className="text-sm font-extrabold text-gray-900 font-headline">
-              {recipientName}
+              {address.recipient_name || recipientName}
             </span>
             <span className="text-xs text-gray-600 font-medium">({address.phone})</span>
 
@@ -54,7 +54,7 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
               {address.label || 'Rumah'}
             </span>
 
-            {isDefaultProfile && (
+            {(address.is_default || isDefaultProfile) && (
               <span className="text-[10px] font-bold font-label uppercase px-2 py-0.5 border border-red-500 text-red-600 rounded-md bg-red-50/50">
                 Utama
               </span>
@@ -62,8 +62,22 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
           </div>
 
           <p className="text-xs text-gray-700 leading-relaxed font-body">
-            {address.street_address}, {address.city}, {address.postal_code} ({address.country})
+            {[
+              address.street_address,
+              address.district,
+              address.city,
+              address.province,
+              address.postal_code,
+            ]
+              .filter(Boolean)
+              .join(', ')}{' '}
+            ({address.country})
           </p>
+          {address.courier_notes && (
+            <p className="text-[11px] text-gray-500 mt-1 italic">
+              Catatan kurir: {address.courier_notes}
+            </p>
+          )}
 
           <div className="mt-2.5 flex items-center gap-3">
             {address.latitude && address.longitude ? (

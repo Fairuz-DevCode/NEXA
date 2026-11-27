@@ -1,5 +1,5 @@
-import React from 'react';
-import { ShoppingBag, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { ChevronDown, ChevronUp, XCircle } from 'lucide-react';
 import { PaymentInstructionProps } from '../../../types';
 import { usePaymentInstructions } from '../hooks/usePaymentInstructions';
 import {
@@ -95,12 +95,20 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
 }) => {
   const {
     isPaid,
+    isFailedOrExpired,
+    paymentStatus,
     isCheckingStatus,
     checkStatusNow,
   } = usePaymentInstructions({
     orderId: order?.id,
     initialStatus: (order as any)?.status || (payment as any)?.transaction_status,
   });
+
+  useEffect(() => {
+    if (isPaid) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [isPaid]);
 
   const finalAmount = Number(
     order?.total_amount ??
@@ -139,12 +147,52 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
     );
   }
 
+  // Jika pembayaran kedaluwarsa atau dibatalkan
+  if (isFailedOrExpired) {
+    return (
+      <div className="max-w-xl mx-auto py-8">
+        <div className="bg-white p-8 rounded-3xl border border-gray-200 shadow-sm text-center space-y-5">
+          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto">
+            <XCircle className="w-9 h-9" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-black font-headline text-gray-900">
+              {paymentStatus === 'expire' ? 'Waktu Pembayaran Berakhir' : 'Pembayaran Dibatalkan'}
+            </h2>
+            <p className="text-sm text-gray-500 font-body">
+              Transaksi untuk pesanan <strong className="text-gray-900">{orderNumber}</strong> tidak dapat diproses karena{' '}
+              {paymentStatus === 'expire' ? 'melewati batas waktu pembayaran' : 'dibatalkan'}.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate('/profile?tab=orders')}
+              className="flex-1 py-3 px-4 rounded-xl bg-black text-white font-label font-bold text-xs hover:bg-gray-800 transition cursor-pointer"
+            >
+              Lihat Pesanan Saya
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/product')}
+              className="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-800 font-label font-bold text-xs hover:bg-gray-50 transition cursor-pointer"
+            >
+              Belanja Lagi
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 font-body">
       {/* 1. Header & Total Tagihan */}
       <PaymentHeaderCard
         orderNumber={orderNumber}
         finalAmount={finalAmount}
+        expiryTime={payment?.expiry_time || order?.expiry_time}
+        createdAt={order?.created_at || payment?.created_at}
         onCheckStatus={checkStatusNow}
         isCheckingStatus={isCheckingStatus}
       />
@@ -174,17 +222,6 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
         finalAmount={finalAmount}
       />
 
-      {/* 5. Action Button */}
-      <div className="space-y-3">
-        <button
-          type="button"
-          onClick={() => navigate('/profile?tab=orders')}
-          className="w-full py-3 rounded-xl bg-black text-white font-label font-bold text-xs hover:bg-gray-800 transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-        >
-          <ShoppingBag size={15} />
-          <span>Lihat Pesanan Saya di Pengaturan Akun</span>
-        </button>
-      </div>
     </div>
   );
 };

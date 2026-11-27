@@ -16,9 +16,30 @@ export const calculateShippingCost = async (payload: { address_id: number | stri
   return res.data.data;
 };
 
-export const createOrder = async (payload: { address_id: number | string; shipping_cost: number }): Promise<Order> => {
+export const createOrder = async (payload: {
+  address_id: number | string;
+  shipping_cost: number;
+  voucher_code?: string | null;
+  shipping_voucher_code?: string | null;
+  use_points?: boolean;
+}): Promise<Order> => {
   const res = await API.post('/orders', payload);
   return res.data.data;
+};
+
+export const validatePromo = async (payload: {
+  product_voucher_code?: string | null;
+  shipping_voucher_code?: string | null;
+  shipping_cost?: number;
+  use_points?: boolean;
+}) => {
+  const res = await API.post('/orders/validate-promo', payload);
+  return res.data.data;
+};
+
+export const getUserVouchersAndPoints = async () => {
+  const res = await API.get('/users/me/vouchers');
+  return res.data.payload || res.data.data;
 };
 
 export const createPayment = async (payload: { order_id: number | string; payment_type: string }) => {

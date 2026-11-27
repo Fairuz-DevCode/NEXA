@@ -6,3 +6,4 @@ export * from './CheckoutAddressEmpty';
 export * from './CheckoutAddressCard';
 export * from './PaymentInstructionCards';
 export * from './PaymentSuccessCard';
+export * from './VoucherPickerModal';

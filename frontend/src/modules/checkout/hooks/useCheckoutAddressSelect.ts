@@ -16,20 +16,30 @@ export const useCheckoutAddressSelect = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newAddrForm, setNewAddrForm] = useState<{
     label: string;
+    recipient_name?: string;
     phone: string;
     street_address: string;
+    district?: string;
     city: string;
+    province?: string;
     country: string;
     postal_code: string;
+    courier_notes?: string;
+    is_default?: boolean;
     latitude?: number | null;
     longitude?: number | null;
   }>({
     label: 'Rumah',
+    recipient_name: currentUser?.name || '',
     phone: currentUser?.phone || '',
     street_address: '',
+    district: '',
     city: '',
+    province: '',
     country: 'Indonesia',
     postal_code: '',
+    courier_notes: '',
+    is_default: false,
     latitude: null,
     longitude: null,
   });
@@ -44,8 +54,11 @@ export const useCheckoutAddressSelect = () => {
 
       // Tentukan alamat yang terpilih saat ini
       const activeCheckoutId = localStorage.getItem('nexa_checkout_address_id');
+      const dbDefault = data?.find((a) => Boolean(a.is_default));
       if (activeCheckoutId && data?.some((a) => String(a.id) === String(activeCheckoutId))) {
         setSelectedId(activeCheckoutId);
+      } else if (dbDefault?.id) {
+        setSelectedId(dbDefault.id);
       } else if (
         defaultProfileAddressId &&
         data?.some((a) => String(a.id) === String(defaultProfileAddressId))
@@ -83,11 +96,16 @@ export const useCheckoutAddressSelect = () => {
       // Reset form
       setNewAddrForm({
         label: 'Rumah',
+        recipient_name: currentUser?.name || '',
         phone: currentUser?.phone || '',
         street_address: '',
+        district: '',
         city: '',
+        province: '',
         country: 'Indonesia',
         postal_code: '',
+        courier_notes: '',
+        is_default: false,
         latitude: null,
         longitude: null,
       });

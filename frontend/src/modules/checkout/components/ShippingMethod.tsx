@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, CheckCircle2, BadgeCheck } from 'lucide-react';
+import { ChevronDown, CheckCircle2, BadgeCheck, MapPin, AlertCircle } from 'lucide-react';
 import {
   ShippingOption,
   ShippingCategory,
@@ -146,6 +146,9 @@ export const ShippingMethod: React.FC<ShippingMethodProps> = ({
   options = [],
   onSelectOption,
   loading = false,
+  storeConfigured = true,
+  originInfo = null,
+  shippingNotice = null,
 }) => {
   const {
     categories,
@@ -163,19 +166,47 @@ export const ShippingMethod: React.FC<ShippingMethodProps> = ({
 
   return (
     <div className="bg-white p-6 rounded-3xl border border-gray-200/90 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-5">
-      <div className="flex flex-col items-start justify-start gap-2 border-b border-gray-100 pb-4">
-        <h2 className="text-base font-extrabold font-headline text-gray-900">
-          2. Opsi Pengiriman
-        </h2>
-        <p className="text-[11px] text-gray-400 font-body">
-          Pilih kurir dan estimasi kecepatan pengiriman pesanan Anda
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
+        <div className="flex flex-col items-start justify-start gap-1">
+          <h2 className="text-base font-extrabold font-headline text-gray-900">
+            2. Opsi Pengiriman
+          </h2>
+          <p className="text-[11px] text-gray-400 font-body">
+            Pilih kurir dan estimasi kecepatan pengiriman pesanan Anda
+          </p>
+        </div>
+
+        {storeConfigured && originInfo?.city && (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 text-[11px] font-bold">
+            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Dikirim dari {originInfo.store_name ? `${originInfo.store_name} (` : ''}
+              {originInfo.city}
+              {originInfo.postal_code ? ` ${originInfo.postal_code}` : ''}
+              {originInfo.store_name ? ')' : ''}
+              {originInfo.distance_km !== null && originInfo.distance_km !== undefined
+                ? ` • ~${originInfo.distance_km} km terdekat`
+                : ''}
+            </span>
+          </span>
+        )}
       </div>
 
       {loading ? (
         <div className="py-8 text-center text-xs text-gray-500 font-label flex items-center justify-center gap-2">
           <span className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
           <span>Menghitung tarif ongkos kirim resmi...</span>
+        </div>
+      ) : !storeConfigured || categories.length === 0 ? (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 text-xs">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Opsi pengiriman belum tersedia</p>
+            <p className="text-[11px] text-amber-800 mt-0.5">
+              {shippingNotice ||
+                'Alamat asal toko / gudang pengiriman belum diatur oleh admin. Silakan atur Store Address di Pengaturan Akun Admin.'}
+            </p>
+          </div>
         </div>
       ) : (
         <div className="divide-y divide-gray-150">

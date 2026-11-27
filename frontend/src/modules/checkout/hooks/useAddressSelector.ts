@@ -24,7 +24,7 @@ export const useAddressSelector = ({
   };
 
   const recipientName =
-    currentUser?.username || currentUser?.name || 'Penerima';
+    selectedAddress?.recipient_name || currentUser?.name || currentUser?.username || 'Penerima';
 
   return {
     selectedAddress,
