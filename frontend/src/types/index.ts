@@ -5,6 +5,13 @@ import type { UseFormRegister, FieldErrors } from 'react-hook-form';
 // 1. USER & ADDRESS TYPES
 // ==========================================
 
+export interface NotificationPreferences {
+  orderEmail: boolean;
+  orderWhatsapp: boolean;
+  promoEmail: boolean;
+  promoWhatsapp: boolean;
+}
+
 export interface User {
   id: number | string;
   name?: string;
@@ -12,7 +19,16 @@ export interface User {
   email: string;
   role: 'user' | 'admin' | string;
   avatar?: string;
-  phone?: string;
+  avatar_url?: string | null;
+  phone?: string | null;
+  gender?: 'male' | 'female' | string | null;
+  birth_date?: string | null;
+  preferred_shoe_size?: string | null;
+  preferred_clothing_size?: string | null;
+  preferred_style?: string | null;
+  notification_prefs?: NotificationPreferences | null;
+  loyalty_points?: number;
+  has_password?: boolean;
   is_two_factor_enabled?: boolean;
 }
 
@@ -31,17 +47,22 @@ export interface AuthContextType {
   registerUser: (name: string, email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (updatedData: Partial<User>) => Promise<User>;
+  syncUser: (user: User | null) => void;
 }
 
 export interface Address {
   id?: number | string;
   user_id?: number | string;
   label: string;
+  recipient_name?: string | null;
   phone: string;
   street_address: string;
+  district?: string | null;
   city: string;
+  province?: string | null;
   country: string;
   postal_code: string;
+  courier_notes?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   is_default?: boolean;
@@ -49,11 +70,16 @@ export interface Address {
 
 export interface AddressFormData {
   label: string;
+  recipient_name?: string;
   phone: string;
   street_address: string;
+  district?: string;
   city: string;
+  province?: string;
   country: string;
   postal_code: string;
+  courier_notes?: string;
+  is_default?: boolean;
   latitude?: number | null;
   longitude?: number | null;
 }
@@ -320,6 +346,17 @@ export interface ShippingMethodProps {
   options?: ShippingOption[];
   onSelectOption?: (option: ShippingOption) => void;
   loading?: boolean;
+  storeConfigured?: boolean;
+  originInfo?: {
+    id?: number;
+    store_name?: string;
+    city?: string;
+    province?: string;
+    postal_code?: string;
+    distance_km?: number | null;
+    selection_reason?: string | null;
+  } | null;
+  shippingNotice?: string | null;
 }
 
 export interface ShippingOptionCardProps {
@@ -362,6 +399,25 @@ export interface OrderSummaryProps {
   totalGrand: number;
   submittingOrder: boolean;
   onPlaceOrder: () => void;
+  productVoucherCode?: string | null;
+  shippingVoucherCode?: string | null;
+  usePoints?: boolean;
+  loyaltyPoints?: number;
+  promoBreakdown?: {
+    productVoucher?: { code: string; description: string; discountType: string; discountAmount: number } | null;
+    shippingVoucher?: { code: string; description: string; discountType: string; discountAmount: number } | null;
+    pointsUsed: number;
+    pointsDiscount: number;
+    totalDiscount: number;
+    finalShippingCost: number;
+    finalTotalAmount: number;
+  } | null;
+  onOpenProductVoucherModal?: () => void;
+  onOpenShippingVoucherModal?: () => void;
+  onTogglePoints?: (val: boolean) => void;
+  onRemoveProductVoucher?: () => void;
+  onRemoveShippingVoucher?: () => void;
+  isAutoApplied?: boolean;
 }
 
 export interface OrderSuccessState {
@@ -424,8 +480,13 @@ export interface RegisterFormViewProps {
 export interface ProfileSidebarNavProps {
   displayName: string;
   displayEmail: string;
+  avatarUrl?: string | null;
+  uploadingAvatar?: boolean;
   activeTab: string;
+  activeOrdersCount?: number;
+  wishlistCount?: number;
   onSelectTab: (tab: any) => void;
+  onUploadAvatar?: (file: File) => void;
   onOpenLogoutModal: () => void;
 }
 
@@ -434,8 +495,13 @@ export interface ProfilePersonalInfoTabProps {
   lastName: string;
   displayEmail: string;
   phone: string;
+  phoneError?: string;
   birthDate: string;
   gender: 'male' | 'female';
+  preferredShoeSize: string;
+  preferredClothingSize: string;
+  preferredStyle: string;
+  notificationPrefs: NotificationPreferences;
   profileSaving: boolean;
   profileSuccess: boolean;
   onFirstNameChange: (val: string) => void;
@@ -443,6 +509,10 @@ export interface ProfilePersonalInfoTabProps {
   onPhoneChange: (val: string) => void;
   onBirthDateChange: (val: string) => void;
   onGenderChange: (val: 'male' | 'female') => void;
+  onPreferredShoeSizeChange: (val: string) => void;
+  onPreferredClothingSizeChange: (val: string) => void;
+  onPreferredStyleChange: (val: string) => void;
+  onNotificationPrefChange: (key: keyof NotificationPreferences, val: boolean) => void;
   onSave: (e: React.FormEvent) => void;
   onCancel: () => void;
 }
@@ -452,6 +522,7 @@ export interface ProfileAddressesTabProps {
   loadingAddresses: boolean;
   defaultAddressId?: string | number;
   onOpenAddModal: () => void;
+  onEditAddress: (addr: Address) => void;
   onSetDefaultAddress: (id: string | number) => void;
   onDeleteAddress: (id: string | number) => void;
 }
@@ -462,10 +533,21 @@ export interface ProfileSecurityTabProps {
   passwordSuccess: boolean;
   twoFactorEnabled: boolean;
   loading2Fa: boolean;
+  hasPassword?: boolean;
+  sessionsInfo?: {
+    activeCount: number;
+    httpOnlyCookieActive: boolean;
+    sessions: Array<{ id: number; created_at: string; expires_at: string }>;
+  };
+  loggingOutAll?: boolean;
+  exportingData?: boolean;
   onPasswordFormChange: (field: 'oldPassword' | 'newPassword', val: string) => void;
   onChangePassword: (e: React.FormEvent) => void;
   onStart2FaSetup: () => void;
   onOpenDisable2Fa: () => void;
+  onLogoutAllSessions?: () => void;
+  onExportData?: () => void;
+  onOpenDeleteAccountModal?: () => void;
 }
 
 export interface ProfileFeedbackTabProps {
@@ -515,12 +597,14 @@ export interface OrderCardItemProps {
   onViewDetail: (orderId: string | number) => void;
   onCompleteOrder: (orderId: string | number) => void;
   onCancel: (orderId: string | number) => void;
+  onReviewOrder?: (order: any) => void;
 }
 
 export interface OrderDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   order: any;
+  onReviewOrder?: (order: any) => void;
 }
 
 // ==========================================
@@ -529,8 +613,11 @@ export interface OrderDetailModalProps {
 
 export interface AdminOrderTableRowProps {
   order: any;
-  onOpenShippingModal: (order: any) => void;
+  rowNumber?: number;
   onOpenStatusModal: (order: any) => void;
+  onOpenShippingModal?: (order: any) => void;
+  onOpenFinanceModal?: (order: any) => void;
+  onQuickStatusChange?: (orderId: number, status: string) => void;
 }
 
 export interface AdminOrderShippingModalProps {
@@ -573,7 +660,7 @@ export interface ProductVariantPickerProps {
 }
 
 export interface ProductActionButtonsProps {
-  addedSuccess: boolean;
+  addedSuccess?: boolean;
   onAddToCart: () => void;
   onBuyNow: () => void;
 }

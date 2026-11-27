@@ -1,11 +1,17 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { Send } from 'lucide-react';
+import { useAuth } from '../../modules/auth';
 
 const Footer: React.FC = () => {
   const location = useLocation();
+  const { currentUser } = useAuth();
 
-  if (location.pathname.startsWith('/admin') || ['/login', '/register'].includes(location.pathname)) {
+  if (
+    currentUser?.role === 'admin' ||
+    location.pathname.startsWith('/admin') ||
+    ['/login', '/register'].includes(location.pathname)
+  ) {
     return null;
   }
 

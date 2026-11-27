@@ -1,28 +1,32 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Navbar, Footer, ProtectedRoute, NexaChatBot } from './shared';
 import { ToastProvider } from './shared/components/Toast';
 import { ErrorBoundary } from './shared/components/ErrorBoundary';
 
-import { AuthProvider, Login, Register } from './modules/auth';
+import { AuthProvider, Login, Register, useAuth } from './modules/auth';
 import { LandingPage } from './modules/home';
 import { ProductCatalog } from './modules/catalog';
 import { ProductDetail } from './modules/product-detail';
 import { CartProvider, Cart } from './modules/cart';
 import { Checkout, CheckoutAddressSelect } from './modules/checkout';
-import { UserProfile, OrderHistory, WishlistPage } from './modules/profile';
-import { Dashboard, ManageOrders, ManageProduct, ManageDiscount } from './modules/admin';
+import { UserProfile, OrderHistory, WishlistProvider } from './modules/profile';
+import { Dashboard, ManageOrders, ManageProduct, ManageDiscount, ManageCustomers } from './modules/admin';
 
-export const App: React.FC = () => {
+const AppShell: React.FC = () => {
+  const location = useLocation();
+  const { currentUser } = useAuth();
+  const isAdmin = currentUser?.role === 'admin' || location.pathname.startsWith('/admin');
+
   return (
-    <ErrorBoundary>
-      <ToastProvider>
-        <AuthProvider>
-          <CartProvider>
-            <Router>
-              <Navbar />
-              <main className="pt-16 lg:pt-18 xl:pt-20 min-h-screen bg-white text-gray-900">
-                <Routes>
+    <>
+      {!isAdmin && <Navbar />}
+      <main
+        className={`${
+          isAdmin ? 'bg-[#f4f7f9]' : 'pt-16 lg:pt-18 xl:pt-20 bg-white'
+        } min-h-screen text-gray-900`}
+      >
+        <Routes>
               {/* RUTE PUBLIK (GUEST) */}
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<Login />} />
@@ -62,11 +66,7 @@ export const App: React.FC = () => {
               />
               <Route
                 path="/wishlist"
-                element={
-                  <ProtectedRoute allowedRoles={['user']}>
-                    <WishlistPage />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to="/profile?tab=wishlist" replace />}
               />
               <Route
                 path="/profile"
@@ -110,18 +110,40 @@ export const App: React.FC = () => {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/admin/customers"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <ManageCustomers />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
-          <NexaChatBot />
-          <Footer />
-        </Router>
-      </CartProvider>
-    </AuthProvider>
-  </ToastProvider>
-</ErrorBoundary>
+          {!isAdmin && <NexaChatBot />}
+          {!isAdmin && <Footer />}
+    </>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <ErrorBoundary>
+      <ToastProvider>
+        <AuthProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <Router>
+                <AppShell />
+              </Router>
+            </WishlistProvider>
+          </CartProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 };
 

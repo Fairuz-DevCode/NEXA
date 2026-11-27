@@ -1,16 +1,60 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Footprints, Menu, Search, ShoppingBag, X, User as UserIcon, Heart } from 'lucide-react';
 import { useCart } from '../../modules/cart';
 import { useAuth } from '../../modules/auth';
+import { useWishlist } from '../../modules/profile';
+
+const ADMIN_NAV_LINKS = [
+  { to: '/admin/dashboard', label: 'Dashboard' },
+  { to: '/admin/products', label: 'Manage Produk' },
+  { to: '/admin/orders', label: 'Manage Pesanan' },
+  { to: '/admin/discount', label: 'Manage Discount' },
+];
 
 const Navbar: React.FC = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [navSearchQuery, setNavSearchQuery] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const { getCartCount } = useCart();
-  const { currentUser, logout } = useAuth();
+  const { wishlistCount } = useWishlist();
+  const { currentUser } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Tampilkan tombol search di navbar hanya saat berada di halaman Home (/)
+  const isSearchHidden = location.pathname !== '/';
+
+  React.useEffect(() => {
+    if (isSearchHidden) {
+      setIsSearchOpen(false);
+      setNavSearchQuery('');
+    }
+  }, [isSearchHidden]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = navSearchQuery.trim();
+    if (!trimmed) {
+      searchInputRef.current?.focus();
+      return;
+    }
+    setIsSearchOpen(false);
+    setNavSearchQuery('');
+    navigate(`/product?search=${encodeURIComponent(trimmed)}`);
+  };
+
+  const handleToggleSearch = () => {
+    if (isSearchOpen) {
+      setIsSearchOpen(false);
+      setNavSearchQuery('');
+    } else {
+      setIsSearchOpen(true);
+      setTimeout(() => searchInputRef.current?.focus(), 50);
+    }
+  };
 
   // Listen to window scroll to add elevation
   React.useEffect(() => {
@@ -21,9 +65,20 @@ const Navbar: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // if (location.pathname.startsWith('/admin')) {
-  //   return null;
-  // }
+  const searchParams = new URLSearchParams(location.search);
+  const isNewArrivalsNav =
+    location.pathname === '/product' &&
+    (searchParams.get('filter') === 'new-arrivals' || searchParams.get('newArrivals') === 'true');
+  const isCollectionsNav =
+    location.pathname === '/product' &&
+    searchParams.get('category')?.toLowerCase() === 'brand';
+  const isShopNav =
+    location.pathname === '/product' && !isNewArrivalsNav && !isCollectionsNav;
+
+  // Navbar khusus untuk guest dan user, sembunyikan untuk role admin atau pada rute admin
+  if (currentUser?.role === 'admin' || location.pathname.startsWith('/admin')) {
+    return null;
+  }
 
   return (
     <nav
@@ -34,7 +89,10 @@ const Navbar: React.FC = () => {
       <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 h-full flex items-center justify-between">
         {/* Left-Navbar Logo */}
         <div className="flex items-center gap-2">
-        <Link to="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
+        <Link
+          to={currentUser?.role === 'admin' ? '/admin/dashboard' : '/'}
+          className="flex items-center gap-2.5 hover:opacity-90 transition-opacity"
+        >
           <div className="flex flex-col">
             <h1 className="font-black text-lg lg:text-xl xl:text-2xl text-gray-900 tracking-wider font-headline leading-none">
               NEXA<span className="text-blue-600">.</span>
@@ -50,30 +108,22 @@ const Navbar: React.FC = () => {
       <div className="hidden md:flex items-center gap-1 lg:gap-1.5 xl:gap-2 font-headline">
         {currentUser?.role === 'admin' ? (
           <>
-            <Link
-              to="/admin/dashboard"
-              className="px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm font-bold rounded-full text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              Dashboard
-            </Link>
-            <Link
-              to="/admin/products"
-              className="px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm font-bold rounded-full text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              Manage Produk
-            </Link>
-            <Link
-              to="/admin/orders"
-              className="px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm font-bold rounded-full text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              Manage Pesanan
-            </Link>
-            <Link
-              to="/admin/discount"
-              className="px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm font-bold rounded-full text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              Manage Discount
-            </Link>
+            {ADMIN_NAV_LINKS.map((item) => {
+              const isActive = location.pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm rounded-full transition-all ${
+                    isActive
+                      ? 'font-extrabold text-blue-600 bg-blue-50/90 shadow-2xs'
+                      : 'font-semibold text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </>
         ) : (
           <>
@@ -90,7 +140,7 @@ const Navbar: React.FC = () => {
             <Link
               to="/product"
               className={`px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm rounded-full transition-all ${
-                location.pathname === '/product' && !location.search.includes('new-arrivals') && !location.search.includes('category=Athletic')
+                isShopNav
                   ? 'font-extrabold text-blue-600 bg-blue-50/90 shadow-2xs'
                   : 'font-semibold text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
               }`}
@@ -100,7 +150,7 @@ const Navbar: React.FC = () => {
             <Link
               to="/product?filter=new-arrivals"
               className={`px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm rounded-full transition-all ${
-                location.pathname === '/product' && location.search.includes('new-arrivals')
+                isNewArrivalsNav
                   ? 'font-extrabold text-blue-600 bg-blue-50/90 shadow-2xs'
                   : 'font-semibold text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
               }`}
@@ -108,9 +158,9 @@ const Navbar: React.FC = () => {
               New Arrivals
             </Link>
             <Link
-              to="/product?category=Athletic"
+              to="/product?category=brand"
               className={`px-3.5 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm rounded-full transition-all ${
-                location.pathname === '/product' && location.search.includes('category=Athletic')
+                isCollectionsNav
                   ? 'font-extrabold text-blue-600 bg-blue-50/90 shadow-2xs'
                   : 'font-semibold text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
               }`}
@@ -123,38 +173,83 @@ const Navbar: React.FC = () => {
 
       {/* Right Navbar Icons & Action Buttons */}
       <div className="flex items-center gap-2.5 lg:gap-3.5 xl:gap-4">
-        {/* Search Bar Toggle */}
-        <div className="relative flex items-center">
-          <input
-            type="text"
-            placeholder="Cari produk..."
-            className={`text-xs lg:text-[13px] rounded-full outline-none transition-all duration-300 border bg-gray-50 text-gray-900 border-gray-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 ${
-              isSearchOpen
-                ? 'w-40 lg:w-48 xl:w-56 py-1.5 lg:py-2 px-3 lg:px-3.5 pr-8 lg:pr-9 opacity-100'
-                : 'w-0 opacity-0 pointer-events-none'
-            }`}
-          />
-          <button
-            onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 rounded-full transition-all text-gray-700 hover:text-blue-600 hover:bg-white/40 ${
-              isSearchOpen ? 'absolute right-1' : ''
-            }`}
-          >
-            {isSearchOpen ? (
-              <X className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5 text-gray-600" />
-            ) : (
-              <Search className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5 text-gray-600" />
-            )}
-          </button>
-        </div>
+        {/* Search Bar Toggle (Hanya ditampilkan di halaman Home) */}
+        {!isSearchHidden && (
+          <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder="Cari produk..."
+              value={navSearchQuery}
+              onChange={(e) => setNavSearchQuery(e.target.value)}
+              className={`text-xs lg:text-[13px] rounded-full outline-none transition-all duration-300 border bg-gray-50 text-gray-900 border-gray-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 ${
+                isSearchOpen
+                  ? 'w-40 lg:w-48 xl:w-56 py-1.5 lg:py-2 px-3 lg:px-3.5 pr-8 lg:pr-9 opacity-100'
+                  : 'w-0 opacity-0 pointer-events-none'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={handleToggleSearch}
+              aria-label={isSearchOpen ? 'Tutup pencarian' : 'Cari produk'}
+              className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 rounded-full transition-all text-gray-700 hover:text-blue-600 hover:bg-white/40 ${
+                isSearchOpen ? 'absolute right-1' : ''
+              }`}
+            >
+              {isSearchOpen ? (
+                <X className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5 text-gray-600" />
+              ) : (
+                <Search className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5 text-gray-600" />
+              )}
+            </button>
+          </form>
+        )}
 
-        {/* User Profile / Wishlist / Cart Icons */}
+        {/* Wishlist / Cart / User Profile Icons */}
         <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5">
+          {currentUser && currentUser.role !== 'admin' && (
+            <Link
+              to="/profile?tab=wishlist"
+              className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 relative rounded-full transition-colors ${
+                location.pathname === '/profile' && searchParams.get('tab') === 'wishlist'
+                  ? 'text-blue-600 bg-blue-50/90 shadow-2xs font-bold'
+                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
+              }`}
+              title="Wishlist Saya"
+            >
+              <Heart className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5" />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] lg:text-[10px] font-extrabold w-4 h-4 lg:w-4.5 lg:h-4.5 rounded-full flex items-center justify-center shadow-sm">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+          )}
+
+          {currentUser?.role !== 'admin' && (
+            <Link
+              to="/cart"
+              className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 relative rounded-full transition-colors ${
+                location.pathname === '/cart'
+                  ? 'text-blue-600 bg-blue-50/90 shadow-2xs font-bold'
+                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
+              }`}
+              title="Keranjang Belanja"
+            >
+              <ShoppingBag className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5" />
+              {getCartCount() > 0 && (
+                <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] lg:text-[10px] font-extrabold w-4 h-4 lg:w-4.5 lg:h-4.5 rounded-full flex items-center justify-center shadow-sm">
+                  {getCartCount()}
+                </span>
+              )}
+            </Link>
+          )}
+
           {currentUser && (
             <Link
               to="/profile"
               className={`flex items-center justify-center p-2 lg:p-2 xl:p-2.5 cursor-pointer rounded-full transition-colors ${
-                location.pathname === '/profile'
+                location.pathname === '/profile' && searchParams.get('tab') !== 'wishlist'
                   ? 'text-blue-600 bg-blue-50/90 shadow-2xs font-bold'
                   : 'text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
               }`}
@@ -164,48 +259,7 @@ const Navbar: React.FC = () => {
             </Link>
           )}
 
-          {currentUser && (
-            <Link
-              to="/wishlist"
-              className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 relative rounded-full transition-colors ${
-                location.pathname === '/wishlist'
-                  ? 'text-blue-600 bg-blue-50/90 shadow-2xs font-bold'
-                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
-              }`}
-              title="Wishlist Saya"
-            >
-              <Heart className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5" />
-            </Link>
-          )}
-
-          <Link
-            to="/cart"
-            className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 relative rounded-full transition-colors ${
-              location.pathname === '/cart'
-                ? 'text-blue-600 bg-blue-50/90 shadow-2xs font-bold'
-                : 'text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
-            }`}
-            title="Keranjang Belanja"
-          >
-            <ShoppingBag className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5" />
-            {getCartCount() > 0 && (
-              <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[9px] lg:text-[10px] font-extrabold w-4 h-4 lg:w-4.5 lg:h-4.5 rounded-full flex items-center justify-center shadow-sm">
-                {getCartCount()}
-              </span>
-            )}
-          </Link>
-
-          {currentUser ? (
-            <button
-              onClick={() => {
-                logout();
-                setIsMenuOpen(false);
-              }}
-              className="px-4 py-1.5 lg:px-4.5 lg:py-2 xl:px-5 xl:py-2 text-xs lg:text-[13px] xl:text-sm font-extrabold rounded-full cursor-pointer transition-colors bg-gray-100 hover:bg-gray-200 text-gray-800"
-            >
-              Logout
-            </button>
-          ) : (
+          {!currentUser && (
             <Link
               to="/login"
               onClick={() => setIsMenuOpen(false)}
@@ -216,7 +270,7 @@ const Navbar: React.FC = () => {
           )}
 
           {/* Mobile Menu Button */}
-          <div className="relative">
+          <div className="relative md:hidden">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="md:hidden flex items-center justify-center cursor-pointer p-2 rounded-full transition-colors text-gray-800 hover:bg-gray-100"
@@ -228,27 +282,23 @@ const Navbar: React.FC = () => {
               <div className="md:hidden absolute right-0 z-50 w-52 mt-2 p-2.5 rounded-2xl shadow-xl bg-white border border-gray-100 space-y-1 text-gray-900 font-headline">
                 {currentUser?.role === 'admin' ? (
                   <>
-                    <Link
-                      to="/admin/dashboard"
-                      onClick={() => setIsMenuOpen(false)}
-                      className="block w-full px-3 py-2 text-left text-xs font-bold rounded-xl hover:bg-blue-50 hover:text-blue-600"
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
-                      to="/admin/products"
-                      onClick={() => setIsMenuOpen(false)}
-                      className="block w-full px-3 py-2 text-left text-xs font-bold rounded-xl hover:bg-blue-50 hover:text-blue-600"
-                    >
-                      Manage Produk
-                    </Link>
-                    <Link
-                      to="/admin/orders"
-                      onClick={() => setIsMenuOpen(false)}
-                      className="block w-full px-3 py-2 text-left text-xs font-bold rounded-xl hover:bg-blue-50 hover:text-blue-600"
-                    >
-                      Manage Pesanan
-                    </Link>
+                    {ADMIN_NAV_LINKS.map((item) => {
+                      const isActive = location.pathname === item.to;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setIsMenuOpen(false)}
+                          className={`block w-full px-3 py-2 text-left text-xs rounded-xl transition-colors ${
+                            isActive
+                              ? 'font-extrabold bg-blue-50 text-blue-600'
+                              : 'font-bold hover:bg-blue-50 hover:text-blue-600'
+                          }`}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    })}
                   </>
                 ) : (
                   <>
@@ -265,6 +315,20 @@ const Navbar: React.FC = () => {
                       className="block w-full px-3 py-2 text-left text-xs font-bold rounded-xl hover:bg-blue-50 hover:text-blue-600"
                     >
                       Shop
+                    </Link>
+                    <Link
+                      to="/product?filter=new-arrivals"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block w-full px-3 py-2 text-left text-xs font-bold rounded-xl hover:bg-blue-50 hover:text-blue-600"
+                    >
+                      New Arrivals
+                    </Link>
+                    <Link
+                      to="/product?category=brand"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block w-full px-3 py-2 text-left text-xs font-bold rounded-xl hover:bg-blue-50 hover:text-blue-600"
+                    >
+                      Collections
                     </Link>
                   </>
                 )}

@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MessageSquare, X, Send, Bot, User, Sparkles, Truck, Ruler, PhoneCall, ExternalLink, RefreshCw } from 'lucide-react';
+import { useAuth } from '../../modules/auth';
 import { api } from '../services/api';
 
 interface ChatMessage {
@@ -11,6 +13,14 @@ interface ChatMessage {
 }
 
 export const NexaChatBot: React.FC = () => {
+  const location = useLocation();
+  const { currentUser } = useAuth();
+
+  // Chatbot asisten belanja hanya untuk customer / guest, sembunyikan untuk admin
+  if (currentUser?.role === 'admin' || location.pathname.startsWith('/admin')) {
+    return null;
+  }
+
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([

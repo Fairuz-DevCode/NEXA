@@ -96,6 +96,12 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
 
       // Hapus map lama jika ada
       if (mapInstanceRef.current) {
+        if ((mapInstanceRef.current as any)._syncTimers) {
+          ((mapInstanceRef.current as any)._syncTimers as ReturnType<typeof setTimeout>[]).forEach(clearTimeout);
+        }
+        if ((mapInstanceRef.current as any)._resizeObserver) {
+          (mapInstanceRef.current as any)._resizeObserver.disconnect();
+        }
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
@@ -104,10 +110,27 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
       mapInstanceRef.current = map;
 
       // Tile layer OpenStreetMap
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(map);
+
+      const syncSize = () => {
+        if (!mapInstanceRef.current) return;
+        mapInstanceRef.current.invalidateSize({ animate: false });
+      };
+
+      tileLayer.on('load', syncSize);
+      const t1 = setTimeout(syncSize, 80);
+      const t2 = setTimeout(syncSize, 250);
+
+      let resizeObserver: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+        resizeObserver = new ResizeObserver(syncSize);
+        resizeObserver.observe(mapContainerRef.current);
+      }
+      (map as any)._resizeObserver = resizeObserver;
+      (map as any)._syncTimers = [t1, t2];
 
       // Marker pin yang dapat digeser (draggable)
       const marker = L.marker([currentCoords.lat, currentCoords.lng], {
@@ -137,6 +160,12 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
     return () => {
       clearTimeout(timer);
       if (mapInstanceRef.current) {
+        if ((mapInstanceRef.current as any)._syncTimers) {
+          ((mapInstanceRef.current as any)._syncTimers as ReturnType<typeof setTimeout>[]).forEach(clearTimeout);
+        }
+        if ((mapInstanceRef.current as any)._resizeObserver) {
+          (mapInstanceRef.current as any)._resizeObserver.disconnect();
+        }
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
@@ -187,11 +216,11 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-2xl w-full max-w-4xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[92vh]">
         {/* Header Modal */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-black text-white rounded-xl">
+            <div className="p-2 bg-sky-500 text-white rounded-xl shadow-xs">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
@@ -212,8 +241,8 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
         </div>
 
         {/* Map Container & Action Overlay */}
-        <div className="relative flex-1 min-h-[350px]">
-          <div ref={mapContainerRef} className="w-full h-full min-h-[350px] z-0" />
+        <div className="relative flex-1 min-h-[450px] sm:min-h-[500px]">
+          <div ref={mapContainerRef} className="w-full h-full min-h-[450px] sm:min-h-[500px] z-0" />
 
           {/* Tombol GPS floating */}
           <button
@@ -223,9 +252,9 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
             className="absolute top-4 right-4 z-1000 flex items-center gap-2 px-3 py-2 bg-white text-gray-900 text-xs font-bold font-label rounded-xl shadow-md hover:bg-gray-50 transition-all border border-gray-200 cursor-pointer disabled:opacity-75"
           >
             {locatingUser ? (
-              <Loader2 className="w-4 h-4 animate-spin text-black" />
+              <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
             ) : (
-              <Navigation className="w-4 h-4 text-emerald-600" />
+              <Navigation className="w-4 h-4 text-sky-600" />
             )}
             <span>{locatingUser ? 'Mencari GPS...' : 'Lokasi Saya Saat Ini'}</span>
           </button>
@@ -262,7 +291,7 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
               type="button"
               onClick={handleConfirmLocation}
               disabled={loadingGeocode}
-              className="flex-1 py-2.5 bg-black text-white font-label font-bold rounded-xl text-xs hover:bg-gray-800 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+              className="flex-1 py-2.5 bg-sky-500 text-white font-label font-bold rounded-xl text-xs hover:bg-sky-600 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 shadow-xs"
             >
               <Check className="w-4 h-4" />
               <span>Gunakan Titik Pin Ini</span>
