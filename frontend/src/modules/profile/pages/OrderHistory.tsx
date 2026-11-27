@@ -1,18 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Package, Clock, CheckCircle2, XCircle, Truck, RefreshCw, Eye, Star } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import EmptyState from '../../../shared/components/EmptyState';
 import Modal from '../../../shared/components/Modal';
+import ConfirmModal from '../../../shared/components/ConfirmModal';
+import { OrderReviewModal } from '../components';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
 import { useOrderHistory } from '../hooks/useOrderHistory';
 
 export const OrderHistory: React.FC = () => {
+  const [reviewOrder, setReviewOrder] = useState<any | null>(null);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+
+  const handleReviewOrder = (order: any) => {
+    setReviewOrder(order);
+    setIsReviewOpen(true);
+  };
   const {
     orders,
     loading,
     selectedOrder,
     isDetailOpen,
     setIsDetailOpen,
+    confirmModal,
+    closeConfirmModal,
+    executeConfirmAction,
     handleCancel,
     handleCompleteOrder,
     handleViewDetail,
@@ -31,7 +43,7 @@ export const OrderHistory: React.FC = () => {
       case 'PROCESSING':
         return (
           <span className="inline-flex items-center gap-1 text-xs font-label font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Diproses
+            <RefreshCw className="w-3.5 h-3.5" /> Diproses
           </span>
         );
       case 'SHIPPED':
@@ -102,7 +114,11 @@ export const OrderHistory: React.FC = () => {
               className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs hover:shadow-md transition-all"
             >
               {/* Card Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 mb-4">
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 ${
+                  items.length > 0 ? 'mb-4' : ''
+                }`}
+              >
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-label font-bold text-gray-900 bg-gray-100 px-2.5 py-1 rounded-lg">
                     #{order.id}
@@ -113,35 +129,41 @@ export const OrderHistory: React.FC = () => {
               </div>
 
               {/* Items Preview */}
-              <div className="space-y-3 mb-4">
-                {items.slice(0, 2).map((item: any) => (
-                  <div key={item.id} className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-xl bg-gray-100 overflow-hidden shrink-0">
-                      <img
-                        src={getImageUrl(item.img_url || item.product_img_url || item.Product?.img_url || item)}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
+              {items.length > 0 && (
+                <div className="space-y-3 mb-4">
+                  {items.slice(0, 2).map((item: any) => (
+                    <div key={item.id} className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-xl bg-gray-50 border border-gray-100 overflow-hidden shrink-0 flex items-center justify-center p-1.5">
+                        <img
+                          src={getImageUrl(item.img_url || item.product_img_url || item.Product?.img_url || item)}
+                          alt={item.product_name || item.Product?.name || ''}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="text-sm font-bold text-gray-900 line-clamp-1">
+                          {item.product_name || item.Product?.name || 'Produk'}
+                        </h4>
+                        <p className="text-xs text-gray-500 font-label">
+                          {item.quantity} x Rp {Number(item.price_at_purchase || item.price || 0).toLocaleString('id-ID')}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <h4 className="text-sm font-bold text-gray-900 line-clamp-1">
-                        {item.product_name || item.Product?.name || 'Produk'}
-                      </h4>
-                      <p className="text-xs text-gray-500 font-label">
-                        {item.quantity} x Rp {Number(item.price_at_purchase || item.price || 0).toLocaleString('id-ID')}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                {items.length > 2 && (
-                  <p className="text-xs text-gray-500 font-label italic">
-                    +{items.length - 2} produk lainnya
-                  </p>
-                )}
-              </div>
+                  ))}
+                  {items.length > 2 && (
+                    <p className="text-xs text-gray-500 font-label italic">
+                      +{items.length - 2} produk lainnya
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Card Footer */}
-              <div className="flex flex-wrap items-center justify-between border-t border-gray-100 pt-3 gap-3">
+              <div
+                className={`flex flex-wrap items-center justify-between pt-3 gap-3 ${
+                  items.length > 0 ? 'border-t border-gray-100' : ''
+                }`}
+              >
                 <div>
                   <span className="text-xs text-gray-500 block">Total Pesanan</span>
                   <span className="text-base font-black font-headline text-emerald-600">
@@ -166,13 +188,14 @@ export const OrderHistory: React.FC = () => {
                     </button>
                   )}
 
-                  {((order.status as string)?.toUpperCase() === 'COMPLETED' || (order.status as string)?.toUpperCase() === 'DELIVERED') && items[0] && (
-                    <a
-                      href={`/product/${items[0].Product?.slug || items[0].product_id || items[0].id}`}
-                      className="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-label font-bold flex items-center gap-1.5 transition-colors"
+                  {((order.status as string)?.toUpperCase() === 'COMPLETED' || (order.status as string)?.toUpperCase() === 'DELIVERED') && (
+                    <button
+                      type="button"
+                      onClick={() => handleReviewOrder(order)}
+                      className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-label font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                     >
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> Beri Ulasan
-                    </a>
+                      <Star className="w-3.5 h-3.5 fill-white text-white" /> Beri Ulasan
+                    </button>
                   )}
 
                   {((order.status as string)?.toUpperCase() === 'PENDING') && (
@@ -243,6 +266,52 @@ export const OrderHistory: React.FC = () => {
           </div>
         )}
       </Modal>
+
+      {/* Modal Konfirmasi Pesanan */}
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        onClose={closeConfirmModal}
+        onConfirm={executeConfirmAction}
+        loading={confirmModal.loading}
+        variant={confirmModal.type === 'complete' ? 'success' : 'danger'}
+        title={
+          confirmModal.type === 'complete'
+            ? 'Konfirmasi Pesanan Diterima'
+            : 'Batalkan Pesanan Ini?'
+        }
+        message={
+          confirmModal.type === 'complete' ? (
+            <p>
+              Pastikan Anda telah menerima paket streetwear dalam kondisi baik dan lengkap.
+            </p>
+          ) : (
+            <p>
+              Apakah Anda yakin ingin membatalkan transaksi pesanan ini?
+            </p>
+          )
+        }
+        subMessage={
+          confirmModal.type === 'complete'
+            ? 'Setelah Anda mengonfirmasi penerimaan, transaksi akan ditandai Selesai dan Anda dapat memberikan ulasan produk.'
+            : 'Stok barang yang dipesan akan otomatis dikembalikan ke inventaris.'
+        }
+        confirmText={
+          confirmModal.type === 'complete'
+            ? 'Ya, Pesanan Diterima'
+            : 'Ya, Batalkan Pesanan'
+        }
+        cancelText="Batal"
+      />
+
+      {/* Modal Ulasan Produk Pesanan Selesai */}
+      <OrderReviewModal
+        isOpen={isReviewOpen}
+        onClose={() => {
+          setIsReviewOpen(false);
+          setReviewOrder(null);
+        }}
+        order={reviewOrder}
+      />
     </div>
   );
 };

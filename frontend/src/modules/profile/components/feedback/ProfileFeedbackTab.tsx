@@ -1,6 +1,6 @@
 import React from 'react';
 import { MessageSquare, Star, Send, Loader2 } from 'lucide-react';
-import { ProfileFeedbackTabProps } from '../../../types';
+import { ProfileFeedbackTabProps } from '../../../../types';
 
 export const ProfileFeedbackTab: React.FC<ProfileFeedbackTabProps> = ({
   feedbackCategory,
@@ -39,9 +39,10 @@ export const ProfileFeedbackTab: React.FC<ProfileFeedbackTabProps> = ({
             className="w-full px-4 py-3 border border-gray-200 rounded-xl text-xs sm:text-sm focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none transition bg-white"
           >
             <option value="Produk & Kualitas">Produk & Kualitas Sepatu</option>
-            <option value="Pengiriman & Kurir">Pengiriman & Kurir (Biteship)</option>
-            <option value="Pembayaran">Pembayaran (Midtrans Gateway)</option>
-            <option value="Tampilan & UI">Tampilan & Pengalaman Website</option>
+            <option value="Pengiriman & Kurir">Pengiriman & Logistik Kurir</option>
+            <option value="Pembayaran & Transaksi">Pembayaran & Transaksi</option>
+            <option value="Tampilan & Pengalaman Website">Tampilan & Pengalaman Website</option>
+            <option value="Layanan Pelanggan">Layanan Pelanggan</option>
             <option value="Lainnya">Lainnya</option>
           </select>
         </div>

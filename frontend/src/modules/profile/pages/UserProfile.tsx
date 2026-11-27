@@ -1,26 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, ArrowLeft } from 'lucide-react';
-import AddAddressModal from '../components/AddAddressModal';
-import { UserOrdersTab } from '../components/UserOrdersTab';
-import { ProfileSidebarNav } from '../components/ProfileSidebarNav';
-import { ProfilePersonalInfoTab } from '../components/ProfilePersonalInfoTab';
-import { ProfileAddressesTab } from '../components/ProfileAddressesTab';
-import { ProfileSecurityTab } from '../components/ProfileSecurityTab';
-import { ProfileFeedbackTab } from '../components/ProfileFeedbackTab';
 import {
+  AddAddressModal,
+  UserOrdersTab,
+  ProfileWishlistTab,
+  ProfileSidebarNav,
+  ProfilePersonalInfoTab,
+  ProfileAddressesTab,
+  ProfileVouchersTab,
+  ProfileSecurityTab,
+  ProfileFeedbackTab,
   Setup2FaModal,
   Disable2FaModal,
   LogoutConfirmModal,
-} from '../components/ProfileModals';
+  DeleteAccountModal,
+} from '../components';
+import ConfirmModal from '../../../shared/components/ConfirmModal';
 import { useUserProfile } from '../hooks/useUserProfile';
+import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../../auth';
 import { useToast } from '../../../shared/components/Toast';
 import { Button } from '../../../shared';
-import { api } from '../../../shared/services/api';
+import API, { api } from '../../../shared/services/api';
+import { submitFeedback } from '../services/profileApi';
 import { ProfileTabType } from '../constants';
+import { AdminProfile } from '../../admin';
 
-export const UserProfile: React.FC = () => {
+export const CustomerProfileView: React.FC = () => {
   const { logout } = useAuth();
+  const { wishlistCount } = useWishlist();
   const toast = useToast();
 
   const {
@@ -28,22 +36,56 @@ export const UserProfile: React.FC = () => {
     activeTab: initialHookTab,
     profileForm,
     setProfileForm,
+    phoneError,
+    setPhoneError,
+    gender,
+    setGender,
+    birthDate,
+    setBirthDate,
+    preferredShoeSize,
+    setPreferredShoeSize,
+    preferredClothingSize,
+    setPreferredClothingSize,
+    preferredStyle,
+    setPreferredStyle,
+    notificationPrefs,
+    setNotificationPrefs,
     profileSaving,
     profileSuccess,
+    uploadingAvatar,
+    handleAvatarUpload,
     handleSaveProfile,
     passwordForm,
     setPasswordForm,
     passwordSaving,
     passwordSuccess,
     handleChangePassword,
+    sessionsInfo,
+    loggingOutAll,
+    handleLogoutAllSessions,
+    exportingData,
+    handleExportData,
+    handleDeleteAccount,
+    activeOrdersCount,
+    vouchersData,
+    loadingVouchers,
+    loadVouchers,
+    setActiveTab: setHookActiveTab,
     addresses,
     loadingAddresses,
     isAddModalOpen,
     setIsAddModalOpen,
+    editingAddressId,
     newAddr,
     setNewAddr,
+    handleOpenAddAddress,
+    handleOpenEditAddress,
     handleAddAddress,
     handleDeleteAddress,
+    deletingAddressId,
+    isDeletingAddress,
+    closeDeleteAddressModal,
+    executeDeleteAddress,
     defaultAddressId,
     handleSetDefaultAddress,
     fromCheckout,
@@ -53,7 +95,10 @@ export const UserProfile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ProfileTabType>(() => {
     if (fromCheckout || initialHookTab === 'address') return 'address';
     if (initialHookTab === 'orders') return 'orders';
+    if (initialHookTab === 'wishlist') return 'wishlist';
     if (initialHookTab === 'security') return 'security';
+    if (initialHookTab === 'vouchers') return 'vouchers';
+    if (initialHookTab === 'feedback') return 'feedback';
     return 'profile';
   });
 
@@ -62,18 +107,29 @@ export const UserProfile: React.FC = () => {
       setActiveTab('address');
     } else if (initialHookTab === 'orders') {
       setActiveTab('orders');
+    } else if (initialHookTab === 'wishlist') {
+      setActiveTab('wishlist');
     } else if (initialHookTab === 'security') {
       setActiveTab('security');
+    } else if (initialHookTab === 'vouchers') {
+      setActiveTab('vouchers');
+    } else if (initialHookTab === 'feedback') {
+      setActiveTab('feedback');
     }
   }, [fromCheckout, initialHookTab]);
+
+  useEffect(() => {
+    setHookActiveTab(activeTab);
+    if (activeTab === 'vouchers') {
+      loadVouchers();
+    }
+  }, [activeTab, setHookActiveTab, loadVouchers]);
 
   // Split name for First Name & Last Name
   const fullName = profileForm.name || currentUser?.name || (currentUser as any)?.username || '';
   const nameParts = fullName.trim().split(' ');
   const [firstName, setFirstName] = useState(nameParts[0] || '');
   const [lastName, setLastName] = useState(nameParts.slice(1).join(' ') || '');
-  const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [birthDate, setBirthDate] = useState('1998-05-14');
 
   useEffect(() => {
     if (fullName) {
@@ -97,6 +153,10 @@ export const UserProfile: React.FC = () => {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(
     Boolean(currentUser?.is_two_factor_enabled)
   );
+  useEffect(() => {
+    setTwoFactorEnabled(Boolean(currentUser?.is_two_factor_enabled));
+  }, [currentUser?.is_two_factor_enabled]);
+
   const [is2FaModalOpen, setIs2FaModalOpen] = useState(false);
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
   const [qrData, setQrData] = useState<{ qrCode: string; manualKey: string } | null>(null);
@@ -106,9 +166,12 @@ export const UserProfile: React.FC = () => {
   const [error2Fa, setError2Fa] = useState('');
   const [copiedKey, setCopiedKey] = useState(false);
 
-  // Logout Confirmation Modal
+  // Logout & Delete Account Modals
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState('');
 
   // Feedback State
   const [feedbackRating, setFeedbackRating] = useState<number>(5);
@@ -127,6 +190,22 @@ export const UserProfile: React.FC = () => {
     } finally {
       setLoggingOut(false);
       setIsLogoutConfirmOpen(false);
+    }
+  };
+
+  const handleConfirmDeleteAccount = async (payload: {
+    currentPassword?: string;
+    confirmText?: string;
+  }) => {
+    try {
+      setDeletingAccount(true);
+      setDeleteAccountError('');
+      await handleDeleteAccount(payload);
+      setIsDeleteAccountOpen(false);
+    } catch (err: any) {
+      setDeleteAccountError(err.response?.data?.message || 'Gagal menghapus akun');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -188,19 +267,30 @@ export const UserProfile: React.FC = () => {
     }
   };
 
-  const handleSubmitFeedback = (e: React.FormEvent) => {
+  const handleSubmitFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedbackMessage.trim()) return;
     setFeedbackSending(true);
-    setTimeout(() => {
-      setFeedbackSending(false);
+    try {
+      await submitFeedback({
+        category: feedbackCategory,
+        rating: feedbackRating,
+        message: feedbackMessage.trim(),
+      });
       toast.success('Terima kasih atas ulasan dan masukan Anda!');
       setFeedbackMessage('');
-    }, 600);
+    } catch (err: any) {
+      console.error('Feedback error:', err);
+      toast.error(
+        err.response?.data?.message || 'Gagal mengirim feedback. Silakan coba lagi.'
+      );
+    } finally {
+      setFeedbackSending(false);
+    }
   };
 
-  const displayName = fullName || 'Fairuz Irhab';
-  const displayEmail = currentUser?.email || 'fairuzefendi11@gmail.com';
+  const displayName = fullName || 'Pelanggan NEXA';
+  const displayEmail = currentUser?.email || '';
 
   return (
     <div className="min-h-screen bg-[#f8f9fa] py-8 lg:py-10 font-body">
@@ -232,8 +322,13 @@ export const UserProfile: React.FC = () => {
           <ProfileSidebarNav
             displayName={displayName}
             displayEmail={displayEmail}
+            avatarUrl={currentUser?.avatar_url}
+            uploadingAvatar={uploadingAvatar}
             activeTab={activeTab}
+            activeOrdersCount={activeOrdersCount}
+            wishlistCount={wishlistCount}
             onSelectTab={setActiveTab}
+            onUploadAvatar={handleAvatarUpload}
             onOpenLogoutModal={() => setIsLogoutConfirmOpen(true)}
           />
 
@@ -246,17 +341,32 @@ export const UserProfile: React.FC = () => {
                   lastName={lastName}
                   displayEmail={displayEmail}
                   phone={profileForm.phone || ''}
+                  phoneError={phoneError}
                   birthDate={birthDate}
                   gender={gender}
+                  preferredShoeSize={preferredShoeSize}
+                  preferredClothingSize={preferredClothingSize}
+                  preferredStyle={preferredStyle}
+                  notificationPrefs={notificationPrefs}
                   profileSaving={profileSaving}
                   profileSuccess={profileSuccess}
                   onFirstNameChange={handleFirstNameChange}
                   onLastNameChange={handleLastNameChange}
-                  onPhoneChange={(phone) => setProfileForm({ ...profileForm, phone })}
+                  onPhoneChange={(phone) => {
+                    setPhoneError('');
+                    setProfileForm({ ...profileForm, phone });
+                  }}
                   onBirthDateChange={setBirthDate}
                   onGenderChange={setGender}
+                  onPreferredShoeSizeChange={setPreferredShoeSize}
+                  onPreferredClothingSizeChange={setPreferredClothingSize}
+                  onPreferredStyleChange={setPreferredStyle}
+                  onNotificationPrefChange={(key, val) =>
+                    setNotificationPrefs((prev) => ({ ...prev, [key]: val }))
+                  }
                   onSave={handleSaveProfile}
                   onCancel={() => {
+                    setPhoneError('');
                     setFirstName(nameParts[0] || '');
                     setLastName(nameParts.slice(1).join(' ') || '');
                   }}
@@ -265,15 +375,22 @@ export const UserProfile: React.FC = () => {
 
               {activeTab === 'orders' && <UserOrdersTab />}
 
+              {activeTab === 'wishlist' && <ProfileWishlistTab />}
+
               {activeTab === 'address' && (
                 <ProfileAddressesTab
                   addresses={addresses}
                   loadingAddresses={loadingAddresses}
-                  defaultAddressId={defaultAddressId}
-                  onOpenAddModal={() => setIsAddModalOpen(true)}
+                  defaultAddressId={defaultAddressId ?? undefined}
+                  onOpenAddModal={handleOpenAddAddress}
+                  onEditAddress={handleOpenEditAddress}
                   onSetDefaultAddress={handleSetDefaultAddress}
                   onDeleteAddress={handleDeleteAddress}
                 />
+              )}
+
+              {activeTab === 'vouchers' && (
+                <ProfileVouchersTab data={vouchersData} loading={loadingVouchers} />
               )}
 
               {activeTab === 'security' && (
@@ -283,12 +400,22 @@ export const UserProfile: React.FC = () => {
                   passwordSuccess={passwordSuccess}
                   twoFactorEnabled={twoFactorEnabled}
                   loading2Fa={loading2Fa}
+                  hasPassword={currentUser?.has_password ?? true}
+                  sessionsInfo={sessionsInfo}
+                  loggingOutAll={loggingOutAll}
+                  exportingData={exportingData}
                   onPasswordFormChange={(field, val) =>
                     setPasswordForm({ ...passwordForm, [field]: val })
                   }
                   onChangePassword={handleChangePassword}
                   onStart2FaSetup={handleStart2FaSetup}
                   onOpenDisable2Fa={() => setIsDisableModalOpen(true)}
+                  onLogoutAllSessions={handleLogoutAllSessions}
+                  onExportData={handleExportData}
+                  onOpenDeleteAccountModal={() => {
+                    setDeleteAccountError('');
+                    setIsDeleteAccountOpen(true);
+                  }}
                 />
               )}
 
@@ -315,6 +442,7 @@ export const UserProfile: React.FC = () => {
         form={newAddr}
         setForm={setNewAddr}
         onSubmit={handleAddAddress}
+        isEditing={Boolean(editingAddressId)}
       />
 
       <Setup2FaModal
@@ -347,8 +475,39 @@ export const UserProfile: React.FC = () => {
         loggingOut={loggingOut}
         onConfirm={handleConfirmLogout}
       />
+
+      <DeleteAccountModal
+        isOpen={isDeleteAccountOpen}
+        onClose={() => setIsDeleteAccountOpen(false)}
+        hasPassword={currentUser?.has_password ?? true}
+        loading={deletingAccount}
+        error={deleteAccountError}
+        onConfirm={handleConfirmDeleteAccount}
+      />
+
+      {/* Modal Konfirmasi Hapus Alamat */}
+      <ConfirmModal
+        isOpen={!!deletingAddressId}
+        onClose={closeDeleteAddressModal}
+        onConfirm={executeDeleteAddress}
+        loading={isDeletingAddress}
+        variant="danger"
+        title="Hapus Alamat Ini?"
+        message={<p>Apakah Anda yakin ingin menghapus alamat pengiriman ini dari daftar Anda?</p>}
+        subMessage="Tindakan ini tidak dapat dibatalkan."
+        confirmText="Ya, Hapus Alamat"
+        cancelText="Batal"
+      />
     </div>
   );
+};
+
+export const UserProfile: React.FC = () => {
+  const { currentUser } = useAuth();
+  if (currentUser?.role === 'admin') {
+    return <AdminProfile />;
+  }
+  return <CustomerProfileView />;
 };
 
 export default UserProfile;

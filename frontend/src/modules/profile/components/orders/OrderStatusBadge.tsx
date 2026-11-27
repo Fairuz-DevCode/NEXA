@@ -1,6 +1,6 @@
 import React from 'react';
-import { Clock, RefreshCw, Truck, CheckCircle2, XCircle } from 'lucide-react';
-import { Badge } from '../../../shared';
+import { Clock, RefreshCw, Truck, CheckCircle2, XCircle, Package } from 'lucide-react';
+import { Badge } from '../../../../shared';
 
 export const OrderStatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const s = (status || '').toUpperCase();
@@ -15,7 +15,13 @@ export const OrderStatusBadge: React.FC<{ status: string }> = ({ status }) => {
     case 'PROCESSING':
       return (
         <Badge variant="blue" size="md" className="rounded-full">
-          <RefreshCw className="w-3.5 h-3.5 text-blue-600 animate-spin" /> Sedang Diproses
+          <RefreshCw className="w-3.5 h-3.5 text-blue-600" /> Sedang Diproses
+        </Badge>
+      );
+    case 'PACKING':
+      return (
+        <Badge variant="blue" size="md" className="rounded-full bg-amber-50 text-amber-700 border-amber-200">
+          <Package className="w-3.5 h-3.5 text-amber-600" /> Sedang Dikemas
         </Badge>
       );
     case 'SHIPPED':

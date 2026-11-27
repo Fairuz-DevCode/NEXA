@@ -2,8 +2,17 @@ import { useState, useEffect, useCallback } from 'react';
 import { Order } from '../../../types';
 import { getOrderHistory, cancelOrder, getOrderDetail, OrderPagination, OrderStatusCounts } from '../services/profileApi';
 import { api } from '../../../shared/services/api';
+import { useToast } from '../../../shared/components/Toast';
+
+export interface OrderConfirmState {
+  isOpen: boolean;
+  type: 'complete' | 'cancel' | null;
+  orderId: number | string | null;
+  loading: boolean;
+}
 
 export const useOrderHistory = () => {
+  const toast = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState<number>(1);
@@ -28,6 +37,14 @@ export const useOrderHistory = () => {
   // Detail Modal State
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+
+  // Modern Confirmation Modal State
+  const [confirmModal, setConfirmModal] = useState<OrderConfirmState>({
+    isOpen: false,
+    type: null,
+    orderId: null,
+    loading: false,
+  });
 
   const fetchOrders = useCallback((targetPage = page, targetStatus = filterStatus, targetLimit = limit) => {
     setLoading(true);
@@ -57,26 +74,57 @@ export const useOrderHistory = () => {
     setPage(1); // Reset to page 1 on filter change
   };
 
-  const handleCancel = async (orderId: number | string) => {
-    if (!window.confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')) return;
-    try {
-      await cancelOrder(orderId);
-      fetchOrders(page, filterStatus, limit);
-      if (isDetailOpen) setIsDetailOpen(false);
-    } catch (err: any) {
-      alert('Gagal membatalkan pesanan: ' + (err.response?.data?.message || err.message));
-    }
+  const handleCancel = (orderId: number | string) => {
+    setConfirmModal({
+      isOpen: true,
+      type: 'cancel',
+      orderId,
+      loading: false,
+    });
   };
 
-  const handleCompleteOrder = async (orderId: number | string) => {
-    if (!window.confirm('Konfirmasi bahwa barang pesanan telah Anda terima dengan baik?')) return;
+  const handleCompleteOrder = (orderId: number | string) => {
+    setConfirmModal({
+      isOpen: true,
+      type: 'complete',
+      orderId,
+      loading: false,
+    });
+  };
+
+  const closeConfirmModal = () => {
+    if (confirmModal.loading) return;
+    setConfirmModal({
+      isOpen: false,
+      type: null,
+      orderId: null,
+      loading: false,
+    });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmModal.orderId || !confirmModal.type) return;
+
+    const actionType = confirmModal.type;
+    const orderId = confirmModal.orderId;
+
     try {
-      await api.patch(`/shippings/order/${orderId}/complete`);
-      fetchOrders(page, filterStatus, limit);
+      setConfirmModal((prev) => ({ ...prev, loading: true }));
+      if (actionType === 'complete') {
+        await api.patch(`/shippings/order/${orderId}/complete`);
+        toast.success('Pesanan selesai! Anda sekarang dapat memberikan ulasan pada produk.');
+      } else if (actionType === 'cancel') {
+        await cancelOrder(orderId);
+        toast.success('Pesanan berhasil dibatalkan.');
+      }
+
+      setConfirmModal({ isOpen: false, type: null, orderId: null, loading: false });
       if (isDetailOpen) setIsDetailOpen(false);
-      alert('✅ Pesanan selesai! Anda sekarang dapat memberikan ulasan pada produk.');
+      fetchOrders(page, filterStatus, limit);
     } catch (err: any) {
-      alert('Gagal menyelesaikan pesanan: ' + (err.response?.data?.message || err.message));
+      const errorMsg = err?.response?.data?.message || err?.message || 'Gagal memproses aksi pesanan';
+      toast.error(errorMsg);
+      setConfirmModal({ isOpen: false, type: null, orderId: null, loading: false });
     }
   };
 
@@ -86,7 +134,7 @@ export const useOrderHistory = () => {
       setSelectedOrder(detail);
       setIsDetailOpen(true);
     } catch (err: any) {
-      alert('Gagal memuat detail pesanan: ' + (err.response?.data?.message || err.message));
+      toast.error('Gagal memuat detail pesanan: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -104,6 +152,9 @@ export const useOrderHistory = () => {
     selectedOrder,
     isDetailOpen,
     setIsDetailOpen,
+    confirmModal,
+    closeConfirmModal,
+    executeConfirmAction,
     handleCancel,
     handleCompleteOrder,
     handleViewDetail,

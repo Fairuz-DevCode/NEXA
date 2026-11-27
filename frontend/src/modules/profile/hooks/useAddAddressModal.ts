@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SelectedLocationData } from '../../../shared/components/MapPinPicker';
+import { isValidIndonesianPhone, isValidPostalCode } from '../utils/profileValidation';
 
 export const useAddAddressModal = (
   form: any,
@@ -8,6 +9,7 @@ export const useAddAddressModal = (
 ) => {
   const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
 
   const handleLocationSelected = (data: SelectedLocationData) => {
     setMapError(null);
@@ -33,7 +35,19 @@ export const useAddAddressModal = (
       setIsMapPickerOpen(true);
       return;
     }
+
+    if (!isValidIndonesianPhone(form.phone)) {
+      setFieldError('Nomor HP penerima harus berupa nomor Indonesia valid (contoh: 081234567890).');
+      return;
+    }
+
+    if (!isValidPostalCode(form.postal_code)) {
+      setFieldError('Kode pos wajib terdiri dari 5 digit angka.');
+      return;
+    }
+
     setMapError(null);
+    setFieldError(null);
     onSubmit(e);
   };
 
@@ -41,6 +55,8 @@ export const useAddAddressModal = (
     isMapPickerOpen,
     setIsMapPickerOpen,
     mapError,
+    fieldError,
+    setFieldError,
     handleLocationSelected,
     handleFormSubmit,
   };
