@@ -49,8 +49,8 @@ export const ProductDetail: React.FC = () => {
   const variants = product.variants || product.Variants || DEFAULT_PRODUCT_VARIANTS;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] text-gray-800 font-body py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-[#F6F7F9] text-gray-800 font-body pt-8 pb-12">
+      <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs font-label text-gray-500 mb-6">
           <Link to="/" className="hover:text-blue-600">Home</Link>
@@ -74,11 +74,7 @@ export const ProductDetail: React.FC = () => {
           {/* Right: Info & Buy Section */}
           <div className="flex flex-col justify-between">
             <div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold font-label bg-blue-50 text-blue-600 border border-blue-100">
-                {product.brand || 'Streetwear Series'}
-              </span>
-
-              <h1 className="text-2xl sm:text-3xl font-black font-headline text-gray-900 mt-3 mb-2">
+              <h1 className="text-2xl sm:text-3xl font-black font-headline text-gray-900 mb-2">
                 {product.name}
               </h1>
 
@@ -110,7 +106,6 @@ export const ProductDetail: React.FC = () => {
 
             {/* Actions */}
             <ProductActionButtons
-              addedSuccess={addedSuccess}
               onAddToCart={handleAddToCart}
               onBuyNow={handleBuyNow}
             />

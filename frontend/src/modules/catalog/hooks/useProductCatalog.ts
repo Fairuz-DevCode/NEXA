@@ -12,8 +12,21 @@ import {
 } from '../constants/catalogOptions';
 import { Product } from '../../../types';
 
+const getInitialGenders = (categoryParam: string | null): string[] => {
+  const cat = categoryParam?.toLowerCase();
+  if (cat === 'man') return ['Man'];
+  if (cat === 'girl') return ['Woman'];
+  if (cat === 'kids') return ['Children'];
+  return [];
+};
+
+const getInitialBrands = (categoryParam: string | null): string[] => {
+  return categoryParam?.toLowerCase() === 'brand' ? [...brandsList] : [];
+};
+
 export const useProductCatalog = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const searchParamsKey = searchParams.toString();
   const categoryParam = searchParams.get('category');
   const filterParam = searchParams.get('filter');
   const collectionParam = searchParams.get('collection');
@@ -29,17 +42,32 @@ export const useProductCatalog = () => {
 
   // Filter States
   const [selectedTopCategory, setSelectedTopCategory] = useState('All Product');
-  const [selectedGenders, setSelectedGenders] = useState<string[]>(
-    categoryParam === 'man' ? ['Man'] : categoryParam === 'girl' ? ['Woman'] : categoryParam === 'kids' ? ['Children'] : []
+  const [selectedGenders, setSelectedGenders] = useState<string[]>(() =>
+    getInitialGenders(categoryParam)
   );
-  const [selectedBrands, setSelectedBrands] = useState<string[]>(
-    categoryParam === 'brand' ? ['Nike'] : []
+  const [selectedBrands, setSelectedBrands] = useState<string[]>(() =>
+    getInitialBrands(categoryParam)
   );
   const [selectedPriceRange, setSelectedPriceRange] = useState('');
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
   const [selectedSoles, setSelectedSoles] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
+
+  // Sinkronkan filter ketika user berpindah tab Shop / New Arrivals / Collections atau search dari Home di Navbar
+  useEffect(() => {
+    const params = new URLSearchParams(searchParamsKey);
+    const nextCategory = params.get('category');
+
+    setSelectedTopCategory('All Product');
+    setSelectedGenders(getInitialGenders(nextCategory));
+    setSelectedBrands(getInitialBrands(nextCategory));
+    setSelectedPriceRange('');
+    setSelectedColors([]);
+    setSelectedMaterials([]);
+    setSelectedSoles([]);
+    setSearchQuery(params.get('search') || '');
+  }, [searchParamsKey]);
 
   // Hitung rentang harga aktif
   const activePriceRange = priceRanges.find((r) => r.label === selectedPriceRange);

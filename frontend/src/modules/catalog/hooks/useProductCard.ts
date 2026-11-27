@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useCart } from '../../cart';
 import { useAuth } from '../../auth';
+import { useWishlist } from '../../profile';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
 import { getProductById } from '../services/catalogApi';
-import { toggleWishlistApi } from '../../product-detail';
 import { Product } from '../../../types';
 
 export const useProductCard = (product: Product) => {
   const { addToCart } = useCart();
   const { user } = useAuth();
+  const { toggleWishlist, isInWishlist } = useWishlist();
   const toast = useToast();
-  const [isFavorite, setIsFavorite] = useState(false);
   const [isAddingCart, setIsAddingCart] = useState(false);
+  const isFavorite = isInWishlist(product.id);
 
   const price = product.price ? Number(product.price) : 0;
   const displayPrice = price.toLocaleString('id-ID');
@@ -76,7 +77,7 @@ export const useProductCard = (product: Product) => {
         price: price,
         size: variantSize || 'Standard',
       });
-      toast.success(`${product.name} berhasil ditambahkan ke keranjang!`);
+      toast.success('Produk berhasil ditambahkan ke keranjang!');
     } catch (err: any) {
       toast.error(err.response?.data?.message || err.message || 'Gagal menambah ke keranjang');
     } finally {
@@ -94,8 +95,7 @@ export const useProductCard = (product: Product) => {
     }
 
     try {
-      const res = await toggleWishlistApi(product.id);
-      setIsFavorite(res.inWishlist);
+      const res = await toggleWishlist(product.id);
       toast.success(res.message);
     } catch {
       toast.error('Gagal memperbarui Wishlist');

@@ -3,15 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getProductById, getBySlugPath } from '../../catalog';
 import { useCart } from '../../cart';
 import { useAuth } from '../../auth';
+import { useWishlist } from '../../profile';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
-import { toggleWishlistApi } from '../services/productDetailApi';
 
 export const useProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { user } = useAuth();
+  const { toggleWishlist: toggleWishlistCtx, isInWishlist } = useWishlist();
   const toast = useToast();
 
   const [product, setProduct] = useState<any>(null);
@@ -40,13 +41,18 @@ export const useProductDetail = () => {
           const primaryImg = getImageUrl(data.img_url || data.image_url || data);
           setSelectedImage(primaryImg);
 
-          const fallbackGallery = [
-            primaryImg,
-            'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&auto=format&fit=crop&q=80',
-            'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=80',
-            'https://images.unsplash.com/photo-1552346154-21d32810aba3?w=600&auto=format&fit=crop&q=80',
-          ];
-          setGalleryImages(fallbackGallery);
+          const apiGallery = Array.isArray(data.images)
+            ? data.images.map((img: any) => getImageUrl(typeof img === 'string' ? img : img?.url || img?.img_url))
+            : Array.isArray(data.gallery)
+            ? data.gallery.map((img: any) => getImageUrl(typeof img === 'string' ? img : img?.url || img?.img_url))
+            : [];
+
+          const baseGallery = apiGallery.length > 0 ? apiGallery : [primaryImg];
+          const paddedGallery = [...baseGallery];
+          while (paddedGallery.length < 4) {
+            paddedGallery.push(primaryImg);
+          }
+          setGalleryImages(paddedGallery.slice(0, 4));
 
           const variants = data.variants || data.Variants || [];
           if (variants.length > 0) {
@@ -64,13 +70,19 @@ export const useProductDetail = () => {
     return () => { isMounted = false; };
   }, [id]);
 
+  useEffect(() => {
+    if (product?.id) {
+      setIsFavorite(isInWishlist(product.id));
+    }
+  }, [product?.id, isInWishlist]);
+
   const toggleWishlist = async () => {
     if (!user) {
       toast.error('Silakan login terlebih dahulu untuk menyimpan ke Wishlist');
       return;
     }
     try {
-      const res = await toggleWishlistApi(product.id);
+      const res = await toggleWishlistCtx(product.id);
       setIsFavorite(res.inWishlist);
       toast.success(res.message);
     } catch {
@@ -89,7 +101,7 @@ export const useProductDetail = () => {
       });
       setAddedSuccess(true);
       setTimeout(() => setAddedSuccess(false), 3000);
-      toast.success('Berhasil ditambahkan ke keranjang!');
+      toast.success('Produk berhasil ditambahkan ke keranjang!');
     } catch (err: any) {
       toast.error(err.response?.data?.message || err.message || 'Gagal menambah ke keranjang');
     }

@@ -22,7 +22,7 @@ export const ProductCatalog: React.FC = () => {
   } = useProductCatalog();
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] text-gray-900 font-body py-20 pt-4">
+    <div className="min-h-screen bg-[#F6F7F9] text-gray-900 font-body pt-10 pb-20">
       {/* Top Banner Header & Search Bar */}
       <CatalogHeader
         isNewArrivals={isNewArrivals}

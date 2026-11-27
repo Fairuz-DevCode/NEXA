@@ -15,7 +15,7 @@ export const topCategories = [
 
 export const genders = ['Man', 'Woman', 'Children'];
 
-export const brandsList = ['Nike', 'Adidas', 'Reebook', 'Hoka', 'Converse', 'Nineten'];
+export const brandsList = ['Nike', 'Adidas', 'Reebok', 'Hoka', 'Converse', 'Nineten'];
 
 export const priceRanges = [
   { label: 'Under Rp 500rb', max: 500000 },

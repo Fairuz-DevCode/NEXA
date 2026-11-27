@@ -1,22 +1,15 @@
 import React from 'react';
-import { ShoppingBag, CheckCircle2 } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { PRODUCT_GUARANTEES } from '../constants';
 import { Button } from '../../../shared';
 import { ProductActionButtonsProps } from '../../../types';
 
 export const ProductActionButtons: React.FC<ProductActionButtonsProps> = ({
-  addedSuccess,
   onAddToCart,
   onBuyNow,
 }) => {
   return (
     <div className="space-y-4 pt-4 border-t border-gray-100">
-      {addedSuccess && (
-        <div className="flex items-center gap-2 text-xs font-bold text-blue-700 bg-blue-50 p-3 rounded-xl border border-blue-200">
-          <CheckCircle2 className="w-4 h-4" /> Berhasil ditambahkan ke keranjang!
-        </div>
-      )}
-
       <div className="flex gap-4">
         <Button
           type="button"

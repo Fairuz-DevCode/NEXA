@@ -214,6 +214,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         registerUser,
         logout,
         updateProfile,
+        syncUser: saveUser,
       }}
     >
       {children}

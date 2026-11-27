@@ -62,21 +62,21 @@ export const CatalogHeader: React.FC<CatalogHeaderProps> = ({
 
         {/* Search bar & Filter Trigger for Mobile */}
         <div className="flex items-center gap-3">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <div className="relative flex-1 sm:w-64 lg:w-80 xl:w-96">
+            <Search className="w-4 h-4 lg:w-4.5 lg:h-4.5 absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               placeholder="Cari sepatu, brand..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white rounded-full border border-gray-200 text-xs focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 shadow-2xs transition-all"
+              className="w-full pl-9 lg:pl-11 pr-9 lg:pr-10 py-2 lg:py-2.5 bg-white rounded-full border border-gray-200 text-xs lg:text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 shadow-2xs transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => onSearchChange('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 lg:right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
               </button>
             )}
           </div>

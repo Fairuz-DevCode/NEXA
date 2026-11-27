@@ -25,10 +25,17 @@ export const LandingPage: React.FC = () => {
       .then((data: any) => {
         if (isMounted) {
           const list = data?.products || (Array.isArray(data) ? data : []);
-          const withRatings = list.map((item: any, idx: number) => ({
-            ...item,
-            rating: item.rating ?? (4.8 + (idx % 2 === 0 ? 0.1 : 0)).toFixed(1),
-          }));
+          const withRatings = list.map((item: any, idx: number) => {
+            const currentPrice = Number(item.price || 0);
+            // Anchor Pricing: harga coret naik 10% (dibulatkan ke kelipatan Rp 1.000 terdekat)
+            const anchorPrice = Math.round((currentPrice * 1.1) / 1000) * 1000;
+            return {
+              ...item,
+              original_price: anchorPrice,
+              discount: 10,
+              rating: item.rating ?? (4.8 + (idx % 2 === 0 ? 0.1 : 0)).toFixed(1),
+            };
+          });
           setTopProducts(withRatings);
         }
       })
