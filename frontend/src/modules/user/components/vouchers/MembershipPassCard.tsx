@@ -58,7 +58,7 @@ export const MembershipPassCard: React.FC<MembershipPassCardProps> = ({ loyaltyP
 
   return (
     <div
-      className={`w-full max-w-lg p-4 sm:p-5 rounded-2xl sm:rounded-3xl border ${theme.cardBg} ${theme.cardBorder} ${theme.cardShadow} text-white relative overflow-hidden transition-all duration-300`}
+      className={`w-full p-4 sm:p-6 rounded-2xl sm:rounded-3xl border ${theme.cardBg} ${theme.cardBorder} ${theme.cardShadow} text-white relative overflow-hidden transition-all duration-300`}
     >
       <div className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/10 pointer-events-none blur-xs" />
       <div className="absolute -bottom-16 -left-12 w-48 h-48 rounded-full bg-black/15 pointer-events-none blur-xs" />
