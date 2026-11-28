@@ -1,6 +1,13 @@
 import React from 'react';
 import { Copy, Check, ShieldCheck } from 'lucide-react';
-import { useClipboard } from '../../../shared';
+import { useClipboard } from '../../../../shared';
+import {
+  PaymentCountdownTimerProps,
+  PaymentHeaderCardProps,
+  PaymentVaCardProps,
+  PaymentMandiriCardProps,
+  PaymentQrisCardProps,
+} from '../../../../types';
 
 const getBankLogo = (name: string) => {
   const n = name.toLowerCase();
@@ -13,155 +20,73 @@ const getBankLogo = (name: string) => {
   return null;
 };
 
-// ── 1. Header Card (Status & Total Tagihan) ──
-export interface PaymentCountdownTimerProps {
-  expiryTime?: string | Date | null;
-  createdAt?: string | Date | null;
-}
-
 export const PaymentCountdownTimer: React.FC<PaymentCountdownTimerProps> = ({
-  expiryTime,
-  createdAt,
-}) => {
-  const calculateTarget = React.useCallback(() => {
-    if (expiryTime) {
-      if (expiryTime instanceof Date) return expiryTime.getTime();
-      const iso =
-        typeof expiryTime === 'string' && expiryTime.includes(' ') && !expiryTime.includes('T')
-          ? expiryTime.replace(' ', 'T')
-          : String(expiryTime);
-      const parsed = new Date(iso).getTime();
-      if (!isNaN(parsed) && parsed > Date.now()) return parsed;
-    }
-
-    if (createdAt) {
-      const created = new Date(createdAt).getTime();
-      if (!isNaN(created)) {
-        const exp = created + 24 * 60 * 60 * 1000;
-        if (exp > Date.now()) return exp;
-      }
-    }
-
-    // Default: 24 jam dari waktu sekarang
-    return Date.now() + 24 * 60 * 60 * 1000;
-  }, [expiryTime, createdAt]);
-
-  const [targetTime, setTargetTime] = React.useState<number>(calculateTarget);
-
-  React.useEffect(() => {
-    setTargetTime(calculateTarget());
-  }, [calculateTarget]);
-
-  const [timeLeft, setTimeLeft] = React.useState<number>(() =>
-    Math.max(0, targetTime - Date.now())
-  );
-
-  React.useEffect(() => {
-    const updateTime = () => {
-      const remaining = Math.max(0, targetTime - Date.now());
-      setTimeLeft(remaining);
-      return remaining;
-    };
-
-    updateTime();
-    const interval = setInterval(() => {
-      const remaining = updateTime();
-      if (remaining <= 0) {
-        clearInterval(interval);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [targetTime]);
-
-  const totalSeconds = Math.floor(timeLeft / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const isExpired = timeLeft <= 0;
-
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  return (
-    <div className="flex flex-col items-center justify-center my-3">
-      {/* Angka Timer Jam Besar Tanpa Kotak Hitam */}
-      <div className="flex items-baseline justify-center gap-2 sm:gap-4 font-mono font-black select-none">
-        {/* Hours */}
-        <div className="flex flex-col items-center">
-          <span className="text-4xl sm:text-5xl md:text-6xl text-gray-900 tracking-tight leading-none">
-            {pad(hours)}
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-gray-400 mt-2">
-            Jam
-          </span>
-        </div>
-
-        <span className="text-3xl sm:text-4xl md:text-5xl text-gray-300 font-mono font-bold leading-none select-none pb-5">
-          :
+  hours,
+  minutes,
+  seconds,
+  isExpired,
+}) => (
+  <div className="flex flex-col items-center justify-center my-3">
+    <div className="flex items-baseline justify-center gap-2 sm:gap-4 font-mono font-black select-none">
+      <div className="flex flex-col items-center">
+        <span className="text-4xl sm:text-5xl md:text-6xl text-gray-900 tracking-tight leading-none">
+          {hours}
         </span>
-
-        {/* Minutes */}
-        <div className="flex flex-col items-center">
-          <span className="text-4xl sm:text-5xl md:text-6xl text-gray-900 tracking-tight leading-none">
-            {pad(minutes)}
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-gray-400 mt-2">
-            Menit
-          </span>
-        </div>
-
-        <span className="text-3xl sm:text-4xl md:text-5xl text-gray-300 font-mono font-bold leading-none select-none pb-5">
-          :
+        <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-gray-400 mt-2">
+          Jam
         </span>
-
-        {/* Seconds */}
-        <div className="flex flex-col items-center">
-          <span
-            className={`text-4xl sm:text-5xl md:text-6xl tracking-tight leading-none ${
-              isExpired ? 'text-gray-400' : 'text-amber-600'
-            }`}
-          >
-            {pad(seconds)}
-          </span>
-          <span
-            className={`text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest ${
-              isExpired ? 'text-gray-400' : 'text-amber-600'
-            } mt-2`}
-          >
-            Detik
-          </span>
-        </div>
       </div>
 
-      {isExpired && (
-        <span className="text-xs text-red-600 font-bold font-label mt-2.5">
-          Batas waktu pembayaran telah habis. Harap buat pesanan baru.
-        </span>
-      )}
-    </div>
-  );
-};
+      <span className="text-3xl sm:text-4xl md:text-5xl text-gray-300 font-mono font-bold leading-none select-none pb-5">
+        :
+      </span>
 
-interface PaymentHeaderCardProps {
-  orderNumber: string;
-  finalAmount: number;
-  expiryTime?: string | Date | null;
-  createdAt?: string | Date | null;
-  onCheckStatus?: () => void;
-  isCheckingStatus?: boolean;
-}
+      <div className="flex flex-col items-center">
+        <span className="text-4xl sm:text-5xl md:text-6xl text-gray-900 tracking-tight leading-none">
+          {minutes}
+        </span>
+        <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-gray-400 mt-2">
+          Menit
+        </span>
+      </div>
+
+      <span className="text-3xl sm:text-4xl md:text-5xl text-gray-300 font-mono font-bold leading-none select-none pb-5">
+        :
+      </span>
+
+      <div className="flex flex-col items-center">
+        <span className="text-4xl sm:text-5xl md:text-6xl text-rose-600 tracking-tight leading-none animate-pulse">
+          {seconds}
+        </span>
+        <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-rose-500 mt-2">
+          Detik
+        </span>
+      </div>
+    </div>
+
+    <p className="text-[11px] sm:text-xs text-gray-500 font-body text-center mt-3">
+      Selesaikan pembayaran Anda sebelum waktu habis agar pesanan tidak dibatalkan otomatis.
+    </p>
+
+    {isExpired && (
+      <span className="mt-2 text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
+        Waktu pembayaran telah kedaluwarsa
+      </span>
+    )}
+  </div>
+);
 
 export const PaymentHeaderCard: React.FC<PaymentHeaderCardProps> = ({
   orderNumber,
   finalAmount,
-  expiryTime,
-  createdAt,
+  countdown,
+  onCheckStatus,
+  isCheckingStatus,
 }) => {
   const { copy, isCopied } = useClipboard();
 
   return (
     <div className="bg-white p-6 sm:p-7 rounded-2xl border border-gray-200 shadow-xs text-center space-y-3">
-      {/* Judul & Nomor Pesanan */}
       <div className="space-y-1">
         <h2 className="text-2xl sm:text-3xl font-black font-headline text-gray-900 tracking-tight">
           Menunggu Pembayaran
@@ -171,10 +96,8 @@ export const PaymentHeaderCard: React.FC<PaymentHeaderCardProps> = ({
         </p>
       </div>
 
-      {/* Timer Jam Besar di bawah teks Menunggu Pembayaran */}
-      <PaymentCountdownTimer expiryTime={expiryTime} createdAt={createdAt} />
+      <PaymentCountdownTimer {...countdown} />
 
-      {/* Total Tagihan */}
       <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 mt-4 flex items-center justify-between">
         <div className="text-left">
           <span className="text-[11px] text-gray-500 font-label block uppercase">Total Tagihan</span>
@@ -182,33 +105,39 @@ export const PaymentHeaderCard: React.FC<PaymentHeaderCardProps> = ({
             Rp {finalAmount.toLocaleString('id-ID')}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => copy(String(finalAmount), 'amount')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-xs font-label font-bold text-gray-700 transition cursor-pointer"
-        >
-          {isCopied('amount') ? (
-            <>
-              <Check size={14} className="text-emerald-600" />
-              <span className="text-emerald-600">Disalin</span>
-            </>
-          ) : (
-            <>
-              <Copy size={14} />
-              <span>Salin Jumlah</span>
-            </>
+        <div className="flex items-center gap-2">
+          {onCheckStatus && (
+            <button
+              type="button"
+              onClick={onCheckStatus}
+              disabled={isCheckingStatus}
+              className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-xs font-label font-bold text-gray-700 transition cursor-pointer disabled:opacity-50"
+            >
+              {isCheckingStatus ? 'Memeriksa...' : 'Cek Status'}
+            </button>
           )}
-        </button>
+          <button
+            type="button"
+            onClick={() => copy(String(finalAmount), 'amount')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-xs font-label font-bold text-gray-700 transition cursor-pointer"
+          >
+            {isCopied('amount') ? (
+              <>
+                <Check size={14} className="text-emerald-600" />
+                <span className="text-emerald-600">Disalin</span>
+              </>
+            ) : (
+              <>
+                <Copy size={14} />
+                <span>Salin Jumlah</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );
 };
-
-// ── 2. Virtual Account Card ──
-interface PaymentVaCardProps {
-  bankName: string;
-  vaNumber: string;
-}
 
 export const PaymentVaCard: React.FC<PaymentVaCardProps> = ({ bankName, vaNumber }) => {
   const { copy, isCopied } = useClipboard();
@@ -276,12 +205,6 @@ export const PaymentVaCard: React.FC<PaymentVaCardProps> = ({ bankName, vaNumber
   );
 };
 
-// ── 3. Mandiri Bill Payment Card ──
-interface PaymentMandiriCardProps {
-  billerCode: string;
-  billKey: string;
-}
-
 export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
   billerCode,
   billKey,
@@ -348,11 +271,6 @@ export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
   );
 };
 
-// ── 4. QRIS Card ──
-interface PaymentQrisCardProps {
-  qrUrl: string;
-}
-
 export const PaymentQrisCard: React.FC<PaymentQrisCardProps> = ({ qrUrl }) => (
   <div className="flex flex-col items-center justify-center p-6 bg-gray-50/60 rounded-xl border border-gray-150 text-center">
     <div className="mb-3">
@@ -374,7 +292,6 @@ export const PaymentQrisCard: React.FC<PaymentQrisCardProps> = ({ qrUrl }) => (
   </div>
 );
 
-// ── 5. Simulator Sandbox Banner ──
 export const PaymentSimulatorBanner: React.FC = () => (
   <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-150 text-xs text-emerald-800 flex items-center justify-between">
     <span>Gunakan simulator resmi Midtrans untuk simulasi pelunasan transfer di mode demo.</span>

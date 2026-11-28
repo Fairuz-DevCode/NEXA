@@ -1,15 +1,12 @@
 import React from 'react';
 import { ChevronDown, CheckCircle2, BadgeCheck, MapPin, AlertCircle } from 'lucide-react';
 import {
-  ShippingOption,
-  ShippingCategory,
   ShippingMethodProps,
   ShippingOptionCardProps,
-} from '../../../types';
-import { getCourierBadge } from '../constants';
-import { useShippingMethod } from '../hooks/useShippingMethod';
+  ShippingCategorySectionProps,
+} from '../../../../types';
+import { getCourierBadge } from '../../constants';
 
-// ── 1. Sub-Komponen: Kartu Opsi Kurir ──
 const ShippingOptionCard: React.FC<
   ShippingOptionCardProps & { badgeText: string; badgeColor: string }
 > = ({ option, isSelected, onSelect, badgeText, badgeColor }) => (
@@ -58,17 +55,7 @@ const ShippingOptionCard: React.FC<
   </button>
 );
 
-// ── 2. Sub-Komponen: Accordion Kategori Kurir ──
-interface CategorySectionProps {
-  category: ShippingCategory;
-  isOpen: boolean;
-  onToggle: (id: string) => void;
-  selectedOption: ShippingOption | null;
-  isOptionSelected: (opt: ShippingOption) => boolean;
-  onSelectOption: (opt: ShippingOption) => void;
-}
-
-const ShippingCategorySection: React.FC<CategorySectionProps> = ({
+const ShippingCategorySection: React.FC<ShippingCategorySectionProps> = ({
   category,
   isOpen,
   onToggle,
@@ -139,31 +126,18 @@ const ShippingCategorySection: React.FC<CategorySectionProps> = ({
   </div>
 );
 
-// ── 3. Komponen Utama: ShippingMethod (Dumb Presentational) ──
 export const ShippingMethod: React.FC<ShippingMethodProps> = ({
-  courier,
-  setCourier,
-  options = [],
+  categories,
+  openCategories,
+  onToggleCategory,
+  isOptionSelected,
   onSelectOption,
+  getSelectedOptionForCategory,
   loading = false,
   storeConfigured = true,
   originInfo = null,
   shippingNotice = null,
 }) => {
-  const {
-    categories,
-    openCategories,
-    toggleCategory,
-    isOptionSelected,
-    handleSelectOption,
-    getSelectedOptionForCategory,
-  } = useShippingMethod({
-    courier,
-    setCourier,
-    options,
-    onSelectOption,
-  });
-
   return (
     <div className="bg-white p-6 rounded-3xl border border-gray-200/90 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
@@ -215,10 +189,10 @@ export const ShippingMethod: React.FC<ShippingMethodProps> = ({
               key={cat.id}
               category={cat}
               isOpen={openCategories.includes(cat.id)}
-              onToggle={toggleCategory}
+              onToggle={onToggleCategory}
               selectedOption={getSelectedOptionForCategory(cat)}
               isOptionSelected={isOptionSelected}
-              onSelectOption={handleSelectOption}
+              onSelectOption={onSelectOption}
             />
           ))}
         </div>

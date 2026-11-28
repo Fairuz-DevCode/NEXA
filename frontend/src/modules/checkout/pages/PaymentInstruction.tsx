@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ChevronDown, ChevronUp, XCircle } from 'lucide-react';
-import { PaymentInstructionProps } from '../../../types';
+import { PaymentInstructionProps, PaymentInstructionsAccordionProps } from '../../../types';
 import { usePaymentInstructions } from '../hooks/usePaymentInstructions';
 import {
   PaymentHeaderCard,
@@ -8,22 +8,16 @@ import {
   PaymentMandiriCard,
   PaymentQrisCard,
   PaymentSimulatorBanner,
-} from '../components/PaymentInstructionCards';
-import { PaymentSuccessCard } from '../components/PaymentSuccessCard';
-
-// ── Sub-Komponen: Accordion Petunjuk Pembayaran ──
-interface PaymentInstructionsAccordionProps {
-  bankName: string;
-  vaNumber: string;
-  finalAmount: number;
-}
+} from '../components/payment/PaymentInstructionCards';
+import { PaymentSuccessCard } from '../components/payment/PaymentSuccessCard';
 
 const PaymentInstructionsAccordion: React.FC<PaymentInstructionsAccordionProps> = ({
   bankName,
   vaNumber,
   finalAmount,
+  activeAccordion,
+  onToggleAccordion,
 }) => {
-  const { activeAccordion, toggleAccordion } = usePaymentInstructions({ initialTab: 'mbanking' });
   const formattedAmount = `Rp ${finalAmount.toLocaleString('id-ID')}`;
 
   return (
@@ -32,11 +26,10 @@ const PaymentInstructionsAccordion: React.FC<PaymentInstructionsAccordionProps> 
         Petunjuk Pembayaran
       </h3>
 
-      {/* Tab 1: Mobile Banking */}
       <div className="border border-gray-200 rounded-xl overflow-hidden">
         <button
           type="button"
-          onClick={() => toggleAccordion('mbanking')}
+          onClick={() => onToggleAccordion('mbanking')}
           className="w-full p-3.5 flex items-center justify-between bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-800 text-left transition cursor-pointer"
         >
           <span>1. Pembayaran via Mobile Banking (m-BCA / Livin / BRImo / BNI Mobile)</span>
@@ -59,11 +52,10 @@ const PaymentInstructionsAccordion: React.FC<PaymentInstructionsAccordionProps> 
         )}
       </div>
 
-      {/* Tab 2: ATM */}
       <div className="border border-gray-200 rounded-xl overflow-hidden">
         <button
           type="button"
-          onClick={() => toggleAccordion('atm')}
+          onClick={() => onToggleAccordion('atm')}
           className="w-full p-3.5 flex items-center justify-between bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-800 text-left transition cursor-pointer"
         >
           <span>2. Pembayaran via Mesin ATM</span>
@@ -86,7 +78,6 @@ const PaymentInstructionsAccordion: React.FC<PaymentInstructionsAccordionProps> 
   );
 };
 
-// ── Komponen Utama: Halaman Instruksi Pembayaran ──
 export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
   order,
   payment,
@@ -99,9 +90,23 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
     paymentStatus,
     isCheckingStatus,
     checkStatusNow,
+    activeAccordion,
+    toggleAccordion,
+    countdown,
+    finalAmount,
+    isMandiri,
+    isQris,
+    isVa,
+    bankName,
+    vaNumber,
+    billKey,
+    billerCode,
+    qrUrl,
+    orderNumber,
   } = usePaymentInstructions({
-    orderId: order?.id,
-    initialStatus: (order as any)?.status || (payment as any)?.transaction_status,
+    order,
+    payment,
+    totalGrand,
   });
 
   useEffect(() => {
@@ -110,29 +115,6 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
     }
   }, [isPaid]);
 
-  const finalAmount = Number(
-    order?.total_amount ??
-    payment?.gross_amount ??
-    payment?.amount ??
-    order?.total_price ??
-    totalGrand ??
-    0
-  );
-
-  const isMandiri = payment?.bank === 'MANDIRI' || payment?.payment_type === 'mandiri_bill';
-  const isQris = payment?.payment_type === 'qris' || Boolean(payment?.qr_code_url);
-  const isVa = Boolean(payment?.va_number) || (!isMandiri && !isQris);
-  const bankName = payment?.bank || 'BCA';
-  const vaNumber = payment?.va_number || '';
-  const billKey = payment?.bill_key || '';
-  const billerCode = payment?.biller_code || '';
-  const qrUrl =
-    payment?.qr_code_url ||
-    `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=MIDTRANS_QRIS_${order?.order_number || 'ORDER'}`;
-
-  const orderNumber = order?.order_number || `#${order?.id}`;
-
-  // Jika pembayaran telah berhasil terkonfirmasi
   if (isPaid) {
     return (
       <div className="py-4">
@@ -147,7 +129,6 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
     );
   }
 
-  // Jika pembayaran kedaluwarsa atau dibatalkan
   if (isFailedOrExpired) {
     return (
       <div className="max-w-xl mx-auto py-8">
@@ -187,17 +168,14 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 font-body">
-      {/* 1. Header & Total Tagihan */}
       <PaymentHeaderCard
         orderNumber={orderNumber}
         finalAmount={finalAmount}
-        expiryTime={payment?.expiry_time || order?.expiry_time}
-        createdAt={order?.created_at || payment?.created_at}
+        countdown={countdown}
         onCheckStatus={checkStatusNow}
         isCheckingStatus={isCheckingStatus}
       />
 
-      {/* 2. Rekening Virtual Account / QRIS Box */}
       <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
         {isVa && !isMandiri && !isQris && (
           <PaymentVaCard bankName={bankName} vaNumber={vaNumber} />
@@ -211,17 +189,16 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
           <PaymentQrisCard qrUrl={qrUrl} />
         )}
 
-        {/* 3. Simulator Sandbox Callout */}
         <PaymentSimulatorBanner />
       </div>
 
-      {/* 4. Petunjuk Pembayaran Accordion */}
       <PaymentInstructionsAccordion
         bankName={bankName}
         vaNumber={vaNumber}
         finalAmount={finalAmount}
+        activeAccordion={activeAccordion}
+        onToggleAccordion={toggleAccordion}
       />
-
     </div>
   );
 };

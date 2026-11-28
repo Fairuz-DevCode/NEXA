@@ -1,11 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { getPaymentStatusByOrder } from '../services/checkoutApi';
 import { useToast } from '../../../shared/components/Toast';
+import { usePaymentCountdown } from './usePaymentCountdown';
 
 export interface UsePaymentInstructionsOptions {
+  order?: any;
+  payment?: any;
+  totalGrand?: number;
   initialTab?: string;
-  orderId?: number | string;
-  initialStatus?: string;
   onPaymentSuccess?: () => void;
 }
 
@@ -13,12 +15,15 @@ const PAID_STATUSES = new Set(['paid', 'settlement', 'capture']);
 const TERMINAL_FAILED_STATUSES = new Set(['expire', 'cancel', 'deny']);
 
 export const usePaymentInstructions = ({
+  order,
+  payment,
+  totalGrand,
   initialTab = 'mbanking',
-  orderId,
-  initialStatus = 'pending',
   onPaymentSuccess,
 }: UsePaymentInstructionsOptions = {}) => {
   const toast = useToast();
+  const orderId = order?.id;
+  const initialStatus = payment?.transaction_status || (order as any)?.status || (order as any)?.payment_status;
   const normalizedInitial = (initialStatus || 'pending').toLowerCase();
 
   const [activeAccordion, setActiveAccordion] = useState<string>(initialTab);
@@ -31,6 +36,11 @@ export const usePaymentInstructions = ({
 
   const isFailedOrExpired =
     Boolean(orderId) && TERMINAL_FAILED_STATUSES.has(paymentStatus);
+
+  const expiryTime = payment?.expiry_time || order?.expiry_time;
+  const createdAt = order?.created_at || payment?.created_at;
+
+  const countdown = usePaymentCountdown(expiryTime, createdAt);
 
   const toggleAccordion = useCallback((tabName: string) => {
     setActiveAccordion((prev) => (prev === tabName ? '' : tabName));
@@ -95,7 +105,6 @@ export const usePaymentInstructions = ({
     await syncStatus(true);
   }, [syncStatus]);
 
-  // Auto-polling setiap 3.5 detik + cek langsung saat tab kembali aktif setelah bayar di Simulator
   useEffect(() => {
     if (!orderId || isPaid || isFailedOrExpired) return;
 
@@ -127,6 +136,27 @@ export const usePaymentInstructions = ({
     };
   }, [orderId, isPaid, isFailedOrExpired, syncStatus]);
 
+  const finalAmount = Number(
+    order?.total_amount ??
+    payment?.gross_amount ??
+    payment?.amount ??
+    order?.total_price ??
+    totalGrand ??
+    0
+  );
+
+  const isMandiri = payment?.bank === 'MANDIRI' || payment?.payment_type === 'mandiri_bill';
+  const isQris = payment?.payment_type === 'qris' || Boolean(payment?.qr_code_url);
+  const isVa = Boolean(payment?.va_number) || (!isMandiri && !isQris);
+  const bankName = payment?.bank || 'BCA';
+  const vaNumber = payment?.va_number || '';
+  const billKey = payment?.bill_key || '';
+  const billerCode = payment?.biller_code || '';
+  const qrUrl =
+    payment?.qr_code_url ||
+    `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=MIDTRANS_QRIS_${order?.order_number || 'ORDER'}`;
+  const orderNumber = order?.order_number || `#${order?.id}`;
+
   return {
     activeAccordion,
     toggleAccordion,
@@ -135,6 +165,17 @@ export const usePaymentInstructions = ({
     isPaid,
     isFailedOrExpired,
     checkStatusNow,
+    countdown,
+    finalAmount,
+    isMandiri,
+    isQris,
+    isVa,
+    bankName,
+    vaNumber,
+    billKey,
+    billerCode,
+    qrUrl,
+    orderNumber,
   };
 };
 

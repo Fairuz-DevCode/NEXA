@@ -1,15 +1,5 @@
 import React from 'react';
-import { CheckCircle2 } from 'lucide-react';
-import { Address } from '../../../types';
-
-interface CheckoutAddressCardProps {
-  address: Address;
-  isSelected: boolean;
-  isDefaultProfile: boolean;
-  recipientName: string;
-  onSelect: (id: string | number) => void;
-  onConfirm: (id: string | number) => void;
-}
+import { CheckoutAddressCardProps } from '../../../../types';
 
 export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
   address,
@@ -19,6 +9,16 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
   onSelect,
   onConfirm,
 }) => {
+  const formattedAddress = [
+    address.street_address,
+    address.district,
+    address.city,
+    address.province,
+    address.postal_code,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
     <div
       onClick={() => onSelect(address.id!)}
@@ -29,7 +29,6 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
       }`}
     >
       <div className="flex items-start gap-3.5">
-        {/* Radio Button Circle Indicator */}
         <div className="pt-0.5 shrink-0">
           <div
             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
@@ -42,7 +41,6 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
           </div>
         </div>
 
-        {/* Address Content */}
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <span className="text-sm font-extrabold text-gray-900 font-headline">
@@ -62,36 +60,15 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
           </div>
 
           <p className="text-xs text-gray-700 leading-relaxed font-body">
-            {[
-              address.street_address,
-              address.district,
-              address.city,
-              address.province,
-              address.postal_code,
-            ]
-              .filter(Boolean)
-              .join(', ')}{' '}
-            ({address.country})
+            {formattedAddress} ({address.country})
           </p>
           {address.courier_notes && (
             <p className="text-[11px] text-gray-500 mt-1 italic">
               Catatan kurir: {address.courier_notes}
             </p>
           )}
-
-          <div className="mt-2.5 flex items-center gap-3">
-            {address.latitude && address.longitude ? (
-              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 font-medium">
-                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                <span>Titik Peta Tersimpan</span>
-              </span>
-            ) : (
-              <span className="text-[10px] text-gray-400">Belum ada titik pin peta</span>
-            )}
-          </div>
         </div>
 
-        {/* Quick Select Button on Right */}
         <div className="hidden sm:flex shrink-0 items-center">
           <button
             type="button"
@@ -112,3 +89,5 @@ export const CheckoutAddressCard: React.FC<CheckoutAddressCardProps> = ({
     </div>
   );
 };
+
+export default CheckoutAddressCard;

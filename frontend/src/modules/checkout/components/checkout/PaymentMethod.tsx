@@ -1,14 +1,11 @@
 import React from 'react';
 import { ChevronDown, CheckCircle2, BadgeCheck } from 'lucide-react';
 import {
-  PaymentOption,
-  PaymentCategory,
   PaymentMethodProps,
   PaymentOptionCardProps,
-} from '../../../types';
-import { usePaymentMethod } from '../hooks/usePaymentMethod';
+  PaymentCategorySectionProps,
+} from '../../../../types';
 
-// ── 1. Sub-Komponen: Kartu Opsi Pembayaran ──
 const PaymentOptionCard: React.FC<PaymentOptionCardProps> = ({
   option,
   isSelected,
@@ -71,17 +68,7 @@ const PaymentOptionCard: React.FC<PaymentOptionCardProps> = ({
   </button>
 );
 
-// ── 2. Sub-Komponen: Accordion Kategori Pembayaran ──
-interface CategorySectionProps {
-  category: PaymentCategory;
-  isOpen: boolean;
-  onToggle: (id: string) => void;
-  selectedOption: PaymentOption | null;
-  currentPaymentType: string;
-  onSelectPayment: (id: string) => void;
-}
-
-const PaymentCategorySection: React.FC<CategorySectionProps> = ({
+const PaymentCategorySection: React.FC<PaymentCategorySectionProps> = ({
   category,
   isOpen,
   onToggle,
@@ -155,22 +142,14 @@ const PaymentCategorySection: React.FC<CategorySectionProps> = ({
   </div>
 );
 
-// ── 3. Komponen Utama: PaymentMethod (Dumb Presentational) ──
 export const PaymentMethod: React.FC<PaymentMethodProps> = ({
-  paymentType,
-  setPaymentType,
+  categories,
+  openCategories,
+  onToggleCategory,
+  selectedPaymentType,
+  onSelectPayment,
+  getSelectedOptionForCategory,
 }) => {
-  const {
-    categories,
-    openCategories,
-    toggleCategory,
-    handleSelectPayment,
-    getSelectedOptionForCategory,
-  } = usePaymentMethod({
-    paymentType,
-    setPaymentType,
-  });
-
   return (
     <div className="bg-white p-6 rounded-3xl border border-gray-200/90 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
@@ -190,10 +169,10 @@ export const PaymentMethod: React.FC<PaymentMethodProps> = ({
             key={cat.id}
             category={cat}
             isOpen={openCategories.includes(cat.id)}
-            onToggle={toggleCategory}
+            onToggle={onToggleCategory}
             selectedOption={getSelectedOptionForCategory(cat)}
-            currentPaymentType={paymentType}
-            onSelectPayment={handleSelectPayment}
+            currentPaymentType={selectedPaymentType}
+            onSelectPayment={onSelectPayment}
           />
         ))}
       </div>

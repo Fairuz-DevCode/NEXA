@@ -1,11 +1,11 @@
 import React from 'react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import { useCheckout } from '../hooks/useCheckout';
-import AddressSelector from '../components/AddressSelector';
-import ShippingMethod from '../components/ShippingMethod';
-import PaymentMethod from '../components/PaymentMethod';
-import OrderSummary from '../components/OrderSummary';
-import VoucherPickerModal from '../components/VoucherPickerModal';
+import AddressSelector from '../components/checkout/AddressSelector';
+import ShippingMethod from '../components/checkout/ShippingMethod';
+import PaymentMethod from '../components/checkout/PaymentMethod';
+import OrderSummary from '../components/checkout/OrderSummary';
+import VoucherPickerModal from '../components/checkout/VoucherPickerModal';
 import PaymentInstruction from './PaymentInstruction';
 
 export const Checkout: React.FC = () => {
@@ -14,28 +14,31 @@ export const Checkout: React.FC = () => {
     cartLoading,
     loadingAddresses,
     items,
-    addresses,
-    selectedAddressId,
-    setSelectedAddressId,
-    courier,
-    setCourier,
-    shippingOptions,
+    selectedAddress,
+    recipientName,
+    handleGoToAddressSelection,
+    shippingCategories,
+    openShippingCategories,
+    toggleShippingCategory,
+    isShippingOptionSelected,
+    handleSelectShippingOption,
+    getSelectedShippingOptionForCategory,
     loadingShipping,
     storeConfigured,
     originInfo,
     shippingNotice,
-    handleSelectShippingOption,
+    paymentCategories,
+    openPaymentCategories,
+    togglePaymentCategory,
     paymentType,
-    setPaymentType,
+    handleSelectPayment,
+    getSelectedPaymentOptionForCategory,
     shippingCost,
     submittingOrder,
     totalHargaProduk,
     totalGrand,
     orderSuccessData,
     handlePlaceOrder,
-    handlePayWithSnap,
-    // Promo Stacking props
-    availableVouchers,
     loyaltyPoints,
     productVoucherCode,
     setProductVoucherCode,
@@ -44,9 +47,19 @@ export const Checkout: React.FC = () => {
     usePoints,
     setUsePoints,
     promoBreakdown,
-    isAutoApplied,
     activeVoucherModal,
     setActiveVoucherModal,
+    voucherModalActiveTab,
+    setVoucherModalActiveTab,
+    voucherManualCode,
+    setVoucherManualCode,
+    voucherManualError,
+    setVoucherManualError,
+    eligibleVouchers,
+    ineligibleVouchers,
+    handleApplyManualVoucher,
+    handleSelectVoucher,
+    now,
   } = useCheckout();
 
   if (cartLoading || loadingAddresses) {
@@ -61,7 +74,6 @@ export const Checkout: React.FC = () => {
   return (
     <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body">
       {orderSuccessData ? (
-        /* SHOPEE STYLE DIRECT PAYMENT INSTRUCTION SCREEN */
         <PaymentInstruction
           order={orderSuccessData.order}
           payment={orderSuccessData.payment}
@@ -69,25 +81,33 @@ export const Checkout: React.FC = () => {
           navigate={navigate}
         />
       ) : (
-        /* CHECKOUT FORM */
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <AddressSelector
-              addresses={addresses}
-              selectedAddressId={selectedAddressId}
-              onSelectAddress={setSelectedAddressId}
+              selectedAddress={selectedAddress}
+              recipientName={recipientName}
+              onGoToAddressSelection={handleGoToAddressSelection}
             />
             <ShippingMethod
-              courier={courier}
-              setCourier={setCourier}
-              options={shippingOptions}
+              categories={shippingCategories}
+              openCategories={openShippingCategories}
+              onToggleCategory={toggleShippingCategory}
+              isOptionSelected={isShippingOptionSelected}
+              onSelectOption={handleSelectShippingOption}
+              getSelectedOptionForCategory={getSelectedShippingOptionForCategory}
               loading={loadingShipping}
               storeConfigured={storeConfigured}
               originInfo={originInfo}
               shippingNotice={shippingNotice}
-              onSelectOption={handleSelectShippingOption}
             />
-            <PaymentMethod paymentType={paymentType} setPaymentType={setPaymentType} />
+            <PaymentMethod
+              categories={paymentCategories}
+              openCategories={openPaymentCategories}
+              onToggleCategory={togglePaymentCategory}
+              selectedPaymentType={paymentType}
+              onSelectPayment={handleSelectPayment}
+              getSelectedOptionForCategory={getSelectedPaymentOptionForCategory}
+            />
           </div>
 
           <OrderSummary
@@ -102,32 +122,54 @@ export const Checkout: React.FC = () => {
             usePoints={usePoints}
             loyaltyPoints={loyaltyPoints}
             promoBreakdown={promoBreakdown}
-            isAutoApplied={isAutoApplied}
-            onOpenProductVoucherModal={() => setActiveVoucherModal('product')}
-            onOpenShippingVoucherModal={() => setActiveVoucherModal('shipping')}
-            onTogglePoints={(val) => setUsePoints(val)}
+            onOpenProductVoucherModal={() => {
+              setVoucherManualCode('');
+              setVoucherManualError(null);
+              setActiveVoucherModal('product');
+            }}
+            onOpenShippingVoucherModal={() => {
+              setVoucherManualCode('');
+              setVoucherManualError(null);
+              setActiveVoucherModal('shipping');
+            }}
+            onTogglePoints={setUsePoints}
             onRemoveProductVoucher={() => setProductVoucherCode(null)}
             onRemoveShippingVoucher={() => setShippingVoucherCode(null)}
           />
         </div>
       )}
 
-      {/* Shopee-style Voucher Picker Modal */}
       {activeVoucherModal && (
         <VoucherPickerModal
           isOpen={Boolean(activeVoucherModal)}
-          onClose={() => setActiveVoucherModal(null)}
+          onClose={() => {
+            setActiveVoucherModal(null);
+            setVoucherManualError(null);
+          }}
+          title={
+            activeVoucherModal === 'product'
+              ? 'Pilih Voucher Diskon Belanja'
+              : 'Pilih Voucher Gratis / Subsidi Ongkir'
+          }
           type={activeVoucherModal}
           subtotal={totalHargaProduk}
-          shippingCost={shippingCost}
-          vouchers={availableVouchers}
-          selectedCode={activeVoucherModal === 'shipping' ? shippingVoucherCode : productVoucherCode}
-          onSelectVoucher={(code) => {
-            if (activeVoucherModal === 'shipping') {
-              setShippingVoucherCode(code);
-            } else {
-              setProductVoucherCode(code);
-            }
+          now={now}
+          activeTab={voucherModalActiveTab}
+          onTabChange={setVoucherModalActiveTab}
+          manualCode={voucherManualCode}
+          manualError={voucherManualError}
+          onManualCodeChange={(val) => {
+            setVoucherManualCode(val);
+            setVoucherManualError(null);
+          }}
+          onApplyManual={handleApplyManualVoucher}
+          eligibleVouchers={eligibleVouchers}
+          ineligibleVouchers={ineligibleVouchers}
+          selectedCode={activeVoucherModal === 'product' ? productVoucherCode : shippingVoucherCode}
+          onSelectVoucher={handleSelectVoucher}
+          onAddMoreItems={() => {
+            setActiveVoucherModal(null);
+            navigate('/catalog');
           }}
         />
       )}

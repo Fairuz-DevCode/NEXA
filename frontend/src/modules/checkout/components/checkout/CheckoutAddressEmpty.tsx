@@ -1,10 +1,7 @@
 import React from 'react';
 import { AlertCircle, Plus } from 'lucide-react';
-import { Button } from '../../../shared';
-
-interface CheckoutAddressEmptyProps {
-  onOpenAddModal: () => void;
-}
+import { Button } from '../../../../shared';
+import { CheckoutAddressEmptyProps } from '../../../../types';
 
 export const CheckoutAddressEmpty: React.FC<CheckoutAddressEmptyProps> = ({ onOpenAddModal }) => {
   return (

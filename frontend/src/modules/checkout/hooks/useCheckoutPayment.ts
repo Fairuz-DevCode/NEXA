@@ -1,26 +1,22 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PAYMENT_CATEGORIES } from '../constants';
-import { PaymentCategory, PaymentOption } from '../../../types';
+import { PaymentOption, PaymentCategory } from '../../../types';
+import { DEFAULT_PAYMENT_TYPE, PAYMENT_CATEGORIES } from '../constants';
 
-interface UsePaymentMethodParams {
-  paymentType: string;
-  setPaymentType: (type: string) => void;
-}
-
-export const usePaymentMethod = ({
-  paymentType,
-  setPaymentType,
-}: UsePaymentMethodParams) => {
+export const useCheckoutPayment = () => {
+  const [paymentType, setPaymentType] = useState(DEFAULT_PAYMENT_TYPE);
   const categories = PAYMENT_CATEGORIES;
 
-  const findCategoryByPayment = useCallback((type: string) => {
-    for (const cat of categories) {
-      if (cat.options.some((opt) => opt.id === type)) {
-        return cat.id;
+  const findCategoryByPayment = useCallback(
+    (type: string) => {
+      for (const cat of categories) {
+        if (cat.options.some((opt) => opt.id === type)) {
+          return cat.id;
+        }
       }
-    }
-    return 'virtual_account';
-  }, [categories]);
+      return 'virtual_account';
+    },
+    [categories]
+  );
 
   const [openCategories, setOpenCategories] = useState<string[]>([
     findCategoryByPayment(paymentType),
@@ -28,7 +24,9 @@ export const usePaymentMethod = ({
 
   useEffect(() => {
     const parentCat = findCategoryByPayment(paymentType);
-    setOpenCategories((prev) => (prev.includes(parentCat) ? prev : [...prev, parentCat]));
+    setOpenCategories((prev) =>
+      prev.includes(parentCat) ? prev : [...prev, parentCat]
+    );
   }, [paymentType, findCategoryByPayment]);
 
   const toggleCategory = useCallback((catId: string) => {
@@ -37,12 +35,9 @@ export const usePaymentMethod = ({
     );
   }, []);
 
-  const handleSelectPayment = useCallback(
-    (id: string) => {
-      setPaymentType(id);
-    },
-    [setPaymentType]
-  );
+  const handleSelectPayment = useCallback((id: string) => {
+    setPaymentType(id);
+  }, []);
 
   const getSelectedOptionForCategory = useCallback(
     (category: PaymentCategory): PaymentOption | null => {
@@ -52,13 +47,14 @@ export const usePaymentMethod = ({
   );
 
   return {
+    paymentType,
+    setPaymentType,
     categories,
     openCategories,
     toggleCategory,
     handleSelectPayment,
     getSelectedOptionForCategory,
-    paymentType,
   };
 };
 
-export default usePaymentMethod;
+export default useCheckoutPayment;
