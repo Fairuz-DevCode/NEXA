@@ -1,16 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getProducts } from '../services/catalogApi';
+import { getProducts } from '../services/productApi';
+import { topCategories } from '../constants/catalogHeaderConstants';
 import {
-  topCategories,
   genders,
   brandsList,
   priceRanges,
-  colorsList,
-  materialsList,
-  solesList,
-} from '../constants/catalogOptions';
+} from '../constants/filterSidebarConstants';
 import { Product } from '../../../types';
+
+// ============================================================================
+// 1. HELPER FUNCTIONS
+// ============================================================================
 
 const getInitialGenders = (categoryParam: string | null): string[] => {
   const cat = categoryParam?.toLowerCase();
@@ -23,6 +24,10 @@ const getInitialGenders = (categoryParam: string | null): string[] => {
 const getInitialBrands = (categoryParam: string | null): string[] => {
   return categoryParam?.toLowerCase() === 'brand' ? [...brandsList] : [];
 };
+
+// ============================================================================
+// 2. MAIN CATALOG PAGE HOOK: useProductCatalog
+// ============================================================================
 
 export const useProductCatalog = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -246,9 +251,6 @@ export const useProductCatalog = () => {
       genders,
       brandsList,
       priceRanges,
-      colorsList,
-      materialsList,
-      solesList,
     },
     handlers: {
       setSelectedTopCategory,

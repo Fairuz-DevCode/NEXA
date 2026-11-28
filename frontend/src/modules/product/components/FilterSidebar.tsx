@@ -1,19 +1,6 @@
 import React from 'react';
 import { RotateCcw, Check } from 'lucide-react';
-
-interface FilterSidebarProps {
-  activeFilterCount: number;
-  onResetFilters: () => void;
-  genders: string[];
-  selectedGenders: string[];
-  onToggleGender: (gender: string) => void;
-  brands: string[];
-  selectedBrands: string[];
-  onToggleBrand: (brand: string) => void;
-  priceRanges: { label: string; min?: number; max?: number }[];
-  selectedPriceRange: string;
-  onSelectPriceRange: (rangeLabel: string) => void;
-}
+import { FilterSidebarProps } from '../../../types';
 
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   activeFilterCount,

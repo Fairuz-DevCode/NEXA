@@ -7,8 +7,6 @@ import { useProductCard } from '../hooks/useProductCard';
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6F7F9' }) => {
   const {
-    displayPrice,
-    originalPrice,
     discountPct,
     primaryImage,
     rating,

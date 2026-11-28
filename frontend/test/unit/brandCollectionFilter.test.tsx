@@ -2,11 +2,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { useProductCatalog } from '../../src/modules/catalog/hooks/useProductCatalog';
-import { brandsList } from '../../src/modules/catalog/constants/catalogOptions';
-import * as catalogApi from '../../src/modules/catalog/services/catalogApi';
+import { useProductCatalog } from '../../src/modules/product/hooks/useProductCatalog';
+import { brandsList } from '../../src/modules/product/constants/filterSidebarConstants';
+import * as productApi from '../../src/modules/product/services/productApi';
 
-vi.mock('../../src/modules/catalog/services/catalogApi', () => ({
+vi.mock('../../src/modules/product/services/productApi', () => ({
   getProducts: vi.fn(),
 }));
 
@@ -23,7 +23,7 @@ const sampleProducts = [
 
 describe('Collections Brand Filter (/product?category=brand)', () => {
   beforeEach(() => {
-    vi.mocked(catalogApi.getProducts).mockResolvedValue({
+    vi.mocked(productApi.getProducts).mockResolvedValue({
       products: sampleProducts,
     });
   });
@@ -77,7 +77,7 @@ describe('Collections Brand Filter (/product?category=brand)', () => {
     });
 
     expect(result.current.filters.searchQuery).toBe('boot');
-    expect(catalogApi.getProducts).toHaveBeenCalledWith(
+    expect(productApi.getProducts).toHaveBeenCalledWith(
       expect.objectContaining({
         search: 'boot',
       })

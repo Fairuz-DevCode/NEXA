@@ -1,13 +1,15 @@
 import React from 'react';
 import { useProductCatalog } from '../hooks/useProductCatalog';
+import { CatalogSkeleton } from '../../../shared/components/SkeletonLoader';
 import {
   CatalogHeader,
   FilterSidebar,
-  ProductGrid,
+  ProductCard,
+  CatalogEmptyState,
   MobileFilterDrawer,
 } from '../components';
 
-export const ProductCatalog: React.FC = () => {
+export const ProductPage: React.FC = () => {
   const {
     products,
     loading,
@@ -60,11 +62,19 @@ export const ProductCatalog: React.FC = () => {
           />
 
           {/* Product Grid Area */}
-          <ProductGrid
-            products={products}
-            loading={loading}
-            onResetFilters={handlers.resetFilters}
-          />
+          <main className="flex-1">
+            {loading ? (
+              <CatalogSkeleton count={6} />
+            ) : products.length === 0 ? (
+              <CatalogEmptyState onResetFilters={handlers.resetFilters} />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {products.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            )}
+          </main>
         </div>
       </div>
 
@@ -92,4 +102,4 @@ export const ProductCatalog: React.FC = () => {
   );
 };
 
-export default ProductCatalog;
+export default ProductPage;

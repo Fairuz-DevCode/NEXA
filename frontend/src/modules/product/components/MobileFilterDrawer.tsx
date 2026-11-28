@@ -1,22 +1,7 @@
 import React from 'react';
 import { X, RotateCcw, Check } from 'lucide-react';
 import { Button } from '../../../shared';
-
-interface MobileFilterDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
-  activeFilterCount: number;
-  onResetFilters: () => void;
-  genders: string[];
-  selectedGenders: string[];
-  onToggleGender: (gender: string) => void;
-  brands: string[];
-  selectedBrands: string[];
-  onToggleBrand: (brand: string) => void;
-  priceRanges: { label: string; min?: number; max?: number }[];
-  selectedPriceRange: string;
-  onSelectPriceRange: (rangeLabel: string) => void;
-}
+import { MobileFilterDrawerProps } from '../../../types';
 
 export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
   isOpen,

@@ -4,7 +4,7 @@ import { useAuth } from '../../auth';
 import { useWishlist } from '../../user';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
-import { getProductById } from '../services/catalogApi';
+import { getProductById } from '../services/productApi';
 import { Product } from '../../../types';
 
 export const useProductCard = (product: Product) => {
@@ -16,10 +16,7 @@ export const useProductCard = (product: Product) => {
   const isFavorite = isInWishlist(product.id);
 
   const price = product.price ? Number(product.price) : 0;
-  const displayPrice = price.toLocaleString('id-ID');
-
   const rawOriginalPrice = (product as any).original_price ?? price * 2;
-  const originalPrice = rawOriginalPrice.toLocaleString('id-ID');
 
   const discountPct =
     (product as any).discount ??
@@ -104,8 +101,6 @@ export const useProductCard = (product: Product) => {
 
   return {
     price,
-    displayPrice,
-    originalPrice,
     discountPct,
     primaryImage,
     rating,

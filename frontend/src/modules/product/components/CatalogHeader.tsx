@@ -1,19 +1,7 @@
 import React from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../../../shared';
-
-interface CatalogHeaderProps {
-  isNewArrivals: boolean;
-  activeCollection: string | null;
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  activeFilterCount: number;
-  onOpenMobileFilter: () => void;
-  topCategories: string[];
-  selectedTopCategory: string;
-  onSelectTopCategory: (cat: string) => void;
-  onResetCollection: () => void;
-}
+import { CatalogHeaderProps } from '../../../types';
 
 export const CatalogHeader: React.FC<CatalogHeaderProps> = ({
   isNewArrivals,
@@ -40,11 +28,6 @@ export const CatalogHeader: React.FC<CatalogHeaderProps> = ({
                 ? `Koleksi ${activeCollection}`
                 : 'Streetwear Catalog'}
             </h1>
-            {isNewArrivals && (
-              <span className="px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-blue-600 text-white shadow-sm shadow-blue-600/30">
-                7 Hari Terakhir
-              </span>
-            )}
             {activeCollection && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-blue-600 text-white shadow-sm shadow-blue-600/30">
                 <span>{activeCollection}</span>
