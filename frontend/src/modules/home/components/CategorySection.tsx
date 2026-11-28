@@ -48,7 +48,7 @@ export const CategorySection: React.FC = () => {
                 }`}
               >
                 {/* Image Container with Rounded Corners & Hover Glow */}
-                <div className="relative w-full aspect-[4/5] rounded-[28px] overflow-hidden bg-white border border-gray-150/80 shadow-sm group-hover:shadow-xl group-hover:border-blue-400/50 transition-all duration-500">
+                <div className="relative w-full aspect-4/5 rounded-[28px] overflow-hidden bg-white border border-gray-150/80 shadow-sm group-hover:shadow-xl group-hover:border-blue-400/50 transition-all duration-500">
                   <img
                     src={cat.image}
                     alt={cat.name}
@@ -56,7 +56,7 @@ export const CategorySection: React.FC = () => {
                   />
 
                   {/* Subtle hover gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                   {/* Top Badge (Item Count) */}
                   <div className="absolute top-3.5 left-3.5 z-10">

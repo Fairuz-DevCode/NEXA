@@ -1,55 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Truck, RotateCcw, Headset, LockKeyhole, ArrowRight } from 'lucide-react';
 import { Button } from '../../../shared';
 
 import CategorySection from '../components/CategorySection';
 import FeatureGrid from '../components/FeatureGrid';
-import ProductCard from '../../catalog/components/ProductCard';
-import { getProducts } from '../../catalog/services/catalogApi';
+import TopProductsSection from '../components/TopProductsSection';
 
-import heroShoeImg from '../../../assets/img/hero-image.webp';
-import heroBlueWave from '../../../assets/img/hero-blue-wave.webp';
 import heroBootsSky from '../../../assets/img/hero-boots-sky.webp';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const [topProducts, setTopProducts] = useState<any[]>([]);
-  const [loadingTop, setLoadingTop] = useState(true);
-
-  // Ambil top products langsung dari database via API (5 produk)
-  useEffect(() => {
-    let isMounted = true;
-    setLoadingTop(true);
-    getProducts(1, 5)
-      .then((data: any) => {
-        if (isMounted) {
-          const list = data?.products || (Array.isArray(data) ? data : []);
-          const withRatings = list.map((item: any, idx: number) => {
-            const currentPrice = Number(item.price || 0);
-            // Anchor Pricing: harga coret naik 10% (dibulatkan ke kelipatan Rp 1.000 terdekat)
-            const anchorPrice = Math.round((currentPrice * 1.1) / 1000) * 1000;
-            return {
-              ...item,
-              original_price: anchorPrice,
-              discount: 10,
-              rating: item.rating ?? (4.8 + (idx % 2 === 0 ? 0.1 : 0)).toFixed(1),
-            };
-          });
-          setTopProducts(withRatings);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load top products from DB:', err);
-      })
-      .finally(() => {
-        if (isMounted) setLoadingTop(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   return (
     <div className="min-h-screen bg-white text-gray-900 font-body">
@@ -64,10 +25,10 @@ export const LandingPage: React.FC = () => {
             alt="NEXA Streetwear - Kick in the Sky"
             className="w-full h-full object-cover object-[25%_center] md:object-center filter brightness-[1.02]"
           />
-          {/* Balanced soft white overlay: smooth bottom dissolve + gentle light on the right text area */}
+          {/* Balanced soft overlay: smooth bottom dissolve to #F6F7F9 + gentle light on the right text area */}
           <div className="absolute inset-0 bg-white/10" />
-          <div className="absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-white via-white/50 to-transparent" />
-          <div className="absolute inset-y-0 right-0 w-full sm:w-1/2 lg:w-5/12 bg-gradient-to-l from-white/35 via-white/15 to-transparent" />
+          <div className="absolute bottom-0 inset-x-0 h-44 bg-linear-to-t from-[#F6F7F9] via-[#F6F7F9]/50 to-transparent" />
+          <div className="absolute inset-y-0 right-0 w-full sm:w-1/2 lg:w-5/12 bg-linear-to-l from-white/35 via-white/15 to-transparent" />
         </div>
 
         {/* ── MAIN CONTENT CONTAINER (Left: Open Boots View, Right: Giant Stacked Title & CTA) ── */}
@@ -76,7 +37,7 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center w-full my-auto">
             
             {/* ── LEFT COLUMN: Open Area showcasing the boots in the sky (Unobstructed) ── */}
-            <div className="lg:col-span-6 xl:col-span-6 min-h-[220px] sm:min-h-[300px] lg:min-h-[440px] relative order-2 lg:order-1" />
+            <div className="lg:col-span-6 xl:col-span-6 min-h-55 sm:min-h-75 lg:min-h-110 relative order-2 lg:order-1" />
 
             {/* ── RIGHT COLUMN: Giant Stacked Title & CTA Buttons ── */}
             <div className="lg:col-span-6 xl:col-span-6 space-y-6 sm:space-y-8 text-left lg:pl-6 z-10 order-1 lg:order-2 py-6 lg:py-0">
@@ -131,7 +92,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* MAIN SECTIONS CONTAINER (Matches Catalog background #F6F7F9) */}
-      <div className="w-full bg-[#F6F7F9] border-t border-gray-100/80 pt-10 sm:pt-14 pb-20">
+      <div className="w-full bg-[#F6F7F9] pt-6 sm:pt-10 pb-20">
         <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 space-y-12 md:space-y-16">
           
           {/* 1. KATEGORI PILIHAN (STAGGERED CAROUSEL) */}
@@ -141,38 +102,7 @@ export const LandingPage: React.FC = () => {
 
           {/* 2. TOP PRODUCTS / PRODUK TERLARIS */}
           <section>
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black font-headline tracking-tight text-gray-900">
-                  Top Products
-                </h2>
-                <p className="text-xs text-gray-400 font-label mt-0.5">
-                  Produk paling laris dengan ulasan terbaik minggu ini
-                </p>
-              </div>
-              <button
-                onClick={() => navigate('/product')}
-                className="text-xs font-extrabold text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>Lihat Semua Produk</span>
-                <span>→</span>
-              </button>
-            </div>
-
-            {/* 1 Baris Grid 5 Kartu */}
-            {loadingTop ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-5">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-72 bg-gray-200/80 rounded-3xl animate-pulse" />
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-5">
-                {topProducts.map((p: any) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
-            )}
+            <TopProductsSection />
           </section>
 
           {/* 3. FEATURED COLLECTIONS (FEATURE GRID) */}
