@@ -21,7 +21,7 @@ import {
 import { useAuth } from '../../auth';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
-import { StoreBranchesTab } from '../components/StoreBranchesTab';
+import { StoreBranchesTab } from '../components/dashboard';
 import {
   useUserPage,
   useProfilePage,

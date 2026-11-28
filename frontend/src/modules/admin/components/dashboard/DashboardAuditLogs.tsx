@@ -1,51 +1,74 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, Layers, Download } from 'lucide-react';
-import { AuditLogEntry, SecuritySummaryData } from '../types';
-import { adminExportAuditLogsCsv, adminGetAuditLogs } from '../services/adminApi';
-import { getImageUrl } from '../../../shared/utils/imageUrl';
-import { AdminPagination } from './AdminPagination';
+import { AuditLogEntry, SecuritySummaryData } from '../../../../types';
+import { adminExportAuditLogsCsv, adminGetAuditLogs } from '../../services/adminApi';
+import { getImageUrl } from '../../../../shared/utils/imageUrl';
+import { AdminPagination } from '../AdminPagination';
+import { DASHBOARD_AUDIT_LOG_COLUMNS } from '../../constants';
+
+const formatLogTimestamp = (dateStr: string) => {
+  if (!dateStr) return '-';
+  try {
+    const d = new Date(dateStr);
+    return `${d.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+    })} • ${d.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })}`;
+  } catch {
+    return dateStr;
+  }
+};
+
+const getStatusBadge = (statusCode?: number) => {
+  if (!statusCode) return { label: 'SUCCESS', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
+  if (statusCode >= 200 && statusCode < 300) {
+    return { label: `${statusCode} OK`, color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
+  }
+  if (statusCode >= 400 && statusCode < 500) {
+    return { label: `${statusCode} DENIED`, color: 'text-rose-700 bg-rose-50 border-rose-200' };
+  }
+  return { label: `${statusCode} ERR`, color: 'text-rose-700 bg-rose-50 border-rose-200' };
+};
+
+const AuditLogRow: React.FC<{ log: AuditLogEntry }> = ({ log }) => {
+  const badge = getStatusBadge(log.status_code);
+
+  return (
+    <tr className="hover:bg-gray-50/60 transition-colors">
+      <td className="py-2.5 px-3 text-gray-400 whitespace-nowrap">
+        {formatLogTimestamp(log.created_at)}
+      </td>
+      <td className="py-2.5 px-3 font-bold text-gray-900">{log.actor}</td>
+      <td className="py-2.5 px-3 text-gray-700">{log.action}</td>
+      <td className="py-2.5 px-3 text-gray-500 max-w-[200px] truncate">{log.target}</td>
+      <td className="py-2.5 px-3 text-center whitespace-nowrap">
+        <span className="font-bold text-[10px] text-gray-900 font-mono">
+          {badge.label}
+        </span>
+      </td>
+    </tr>
+  );
+};
 
 interface DashboardAuditLogsProps {
+  initialLogs: AuditLogEntry[];
   securitySummary: SecuritySummaryData;
-  auditLogs: AuditLogEntry[];
 }
 
-const formatLogTimestamp = (iso: string) => {
-  if (!iso) return '-';
-  try {
-    const d = new Date(iso);
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const time = d.toTimeString().slice(0, 8);
-    return `${day}/${month} ${time}`;
-  } catch {
-    return iso;
-  }
-};
-
-const getStatusBadge = (statusCode: number) => {
-  if (statusCode >= 200 && statusCode < 300) {
-    return { label: `SUCCESS (${statusCode})` };
-  }
-  if (statusCode === 401 || statusCode === 403) {
-    return { label: `BLOCKED (${statusCode})` };
-  }
-  if (statusCode >= 400) {
-    return { label: `ERROR (${statusCode})` };
-  }
-  return { label: `INFO (${statusCode})` };
-};
-
 export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
+  initialLogs,
   securitySummary,
-  auditLogs: initialLogs,
 }) => {
-  const [downloading, setDownloading] = useState(false);
   const [logs, setLogs] = useState<AuditLogEntry[]>(initialLogs);
   const [page, setPage] = useState(1);
-  const [limit] = useState(10);
+  const [limit] = useState(5);
   const [totalLogs, setTotalLogs] = useState(initialLogs.length);
-  const [totalPages, setTotalPages] = useState(Math.max(1, Math.ceil(initialLogs.length / limit)));
+  const [totalPages, setTotalPages] = useState(Math.max(1, Math.ceil(initialLogs.length / 5)));
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (page === 1 && initialLogs.length > 0) {
@@ -88,7 +111,6 @@ export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-6">
-      {/* LEFT CARD: Admin Accounts from DB */}
       <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-4">
@@ -98,32 +120,32 @@ export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
                 Kredensial Admin Aktif
               </h3>
             </div>
-            <span className="text-[10px] font-extrabold uppercase font-label text-gray-900">
-              {securitySummary.admins.length} ADMIN
+            <span className="text-[10px] font-bold text-gray-400 font-mono">
+              ROLE: SUPERADMIN
             </span>
           </div>
 
-          <div className="space-y-3">
-            {securitySummary.admins.length === 0 ? (
-              <div className="p-4 text-center text-xs text-gray-400 bg-gray-50 rounded-2xl">
-                Tidak ada data admin.
+          <div className="space-y-2.5">
+            {securitySummary.adminAccounts.length === 0 ? (
+              <div className="p-4 text-center text-xs text-gray-400 font-label">
+                Tidak ada data akun admin.
               </div>
             ) : (
-              securitySummary.admins.map((admin) => (
+              securitySummary.adminAccounts.map((admin) => (
                 <div
                   key={admin.id}
-                  className="p-3 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between gap-2"
+                  className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     {admin.avatar_url ? (
                       <img
                         src={getImageUrl(admin.avatar_url)}
                         alt={admin.name}
-                        className="w-8 h-8 rounded-xl object-cover shrink-0 border border-gray-200"
+                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200"
                       />
                     ) : (
-                      <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                        {(admin.name || 'AD').slice(0, 2).toUpperCase()}
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-black text-xs flex items-center justify-center shrink-0">
+                        {admin.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
@@ -154,7 +176,6 @@ export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
         </div>
       </div>
 
-      {/* RIGHT CARD: Live Audit Logs from PostgreSQL */}
       <div className="lg:col-span-8 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -178,45 +199,34 @@ export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
           <table className="w-full text-left text-xs font-body border-collapse">
             <thead>
               <tr className="bg-gray-50/80 text-gray-400 font-label font-bold text-[10px] border-b border-gray-100">
-                <th className="py-2.5 px-3">TIMESTAMP</th>
-                <th className="py-2.5 px-3">AKTOR</th>
-                <th className="py-2.5 px-3">AKSI OPERASI</th>
-                <th className="py-2.5 px-3">TARGET</th>
-                <th className="py-2.5 px-3 text-center">STATUS</th>
+                {DASHBOARD_AUDIT_LOG_COLUMNS.map((col, idx) => (
+                  <th
+                    key={idx}
+                    className={`${col.className || 'py-2.5 px-3'} ${
+                      col.align === 'center' ? 'text-center' : 'text-left'
+                    }`}
+                  >
+                    {col.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white font-mono text-[10px]">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-gray-400 font-label text-xs">
+                  <td colSpan={DASHBOARD_AUDIT_LOG_COLUMNS.length} className="py-6 text-center text-gray-400 font-label text-xs">
                     Belum ada aktivitas tercatat di audit_logs.
                   </td>
                 </tr>
               ) : (
-                logs.map((log) => {
-                  const badge = getStatusBadge(log.status_code);
-                  return (
-                    <tr key={log.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="py-2.5 px-3 text-gray-400 whitespace-nowrap">
-                        {formatLogTimestamp(log.created_at)}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-gray-900">{log.actor}</td>
-                      <td className="py-2.5 px-3 text-gray-700">{log.action}</td>
-                      <td className="py-2.5 px-3 text-gray-500 max-w-[200px] truncate">{log.target}</td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span className="font-bold text-[10px] text-gray-900 font-mono">
-                          {badge.label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
+                logs.map((log) => (
+                  <AuditLogRow key={log.id} log={log} />
+                ))
               )}
             </tbody>
           </table>
         </div>
 
-        {/* Pagination Terindeks Audit Logs */}
         <div className="mt-4">
           <AdminPagination
             currentPage={page}

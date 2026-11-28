@@ -11,13 +11,13 @@ import {
   Cell,
 } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
-import { chartConfig } from '../constants';
+import { chartConfig } from '../../constants';
 import {
   CategoryRange,
   CategorySalesData,
   SalesChartData,
   SalesRange,
-} from '../types';
+} from '../../../../types';
 
 interface DashboardSalesChartsProps {
   salesChart: SalesChartData;
@@ -28,12 +28,90 @@ interface DashboardSalesChartsProps {
   onCategoryRangeChange: (range: CategoryRange) => void;
 }
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 const formatCompactRupiah = (val: number) => {
   if (val >= 1_000_000_000) return `Rp ${(val / 1_000_000_000).toFixed(1)}M`;
   if (val >= 1_000_000) return `Rp ${(val / 1_000_000).toFixed(1)}jt`;
   if (val >= 1_000) return `Rp ${Math.round(val / 1_000)}rb`;
   return `Rp ${val}`;
 };
+
+const RANGE_OPTIONS = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+];
+
+const CATEGORY_RANGE_OPTIONS = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'all', label: 'All Time' },
+];
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+interface RangeSelectProps<T extends string> {
+  value: T;
+  options: { value: string; label: string }[];
+  onChange: (val: T) => void;
+}
+
+function RangeSelect<T extends string>({ value, options, onChange }: RangeSelectProps<T>) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="appearance-none bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-xs font-bold rounded-xl px-3.5 py-1.5 pr-8 cursor-pointer focus:outline-none transition-all"
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    </div>
+  );
+}
+
+interface GrowthBadgeProps {
+  percent: number;
+}
+
+const GrowthBadge: React.FC<GrowthBadgeProps> = ({ percent }) => (
+  <span
+    className={`px-2 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 ${
+      percent >= 0
+        ? 'bg-blue-50 text-blue-700 border-blue-200/60'
+        : 'bg-rose-50 text-rose-700 border-rose-200/60'
+    }`}
+  >
+    {percent >= 0 ? (
+      <ArrowUpRight className="w-3 h-3 text-blue-600" />
+    ) : (
+      <ArrowDownRight className="w-3 h-3 text-rose-600" />
+    )}
+    <span>{Math.abs(percent)}%</span>
+  </span>
+);
+
+interface CategoryLegendItemProps {
+  color: string;
+  label: string;
+  units: number;
+}
+
+const CategoryLegendItem: React.FC<CategoryLegendItemProps> = ({ color, label, units }) => (
+  <div className="flex items-center justify-between p-2 bg-gray-50/70 rounded-xl border border-gray-100">
+    <div className="flex items-center gap-2 min-w-0">
+      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+      <span className="text-gray-600 font-bold text-[11px] truncate">{label}</span>
+    </div>
+    <span className="font-extrabold text-gray-900 text-[11px] ml-2">{units.toLocaleString('id-ID')}</span>
+  </div>
+);
+
+// ─── Main Export ───────────────────────────────────────────────────────────────
 
 export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
   salesChart,
@@ -58,32 +136,17 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      {/* LEFT CARD: Sales Trend Area Chart */}
+      {/* LEFT: Sales Trend Area Chart */}
       <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs flex flex-col justify-between">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 className="text-base font-extrabold font-headline text-gray-900">
-                Sales Revenue Trend
-              </h2>
+              <h2 className="text-base font-extrabold font-headline text-gray-900">Sales Revenue Trend</h2>
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <span className="text-2xl font-black font-headline text-gray-900">
                   Rp {salesChart.totalSales.toLocaleString('id-ID')}
                 </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 ${
-                    salesChart.growthPercent >= 0
-                      ? 'bg-blue-50 text-blue-700 border-blue-200/60'
-                      : 'bg-rose-50 text-rose-700 border-rose-200/60'
-                  }`}
-                >
-                  {salesChart.growthPercent >= 0 ? (
-                    <ArrowUpRight className="w-3 h-3 text-blue-600" />
-                  ) : (
-                    <ArrowDownRight className="w-3 h-3 text-rose-600" />
-                  )}
-                  <span>{Math.abs(salesChart.growthPercent)}%</span>
-                </span>
+                <GrowthBadge percent={salesChart.growthPercent} />
                 {salesChart.peak && salesChart.peak.sales > 0 && (
                   <span className="bg-blue-600 text-white font-mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs">
                     Peak ({salesChart.peak.label}): Rp {salesChart.peak.sales.toLocaleString('id-ID')}
@@ -91,22 +154,9 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
                 )}
               </div>
             </div>
-
-            <div className="relative">
-              <select
-                value={salesRange}
-                onChange={(e) => onSalesRangeChange(e.target.value as SalesRange)}
-                className="appearance-none bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-xs font-bold rounded-xl px-3.5 py-1.5 pr-8 cursor-pointer focus:outline-none transition-all"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <RangeSelect<SalesRange> value={salesRange} options={RANGE_OPTIONS} onChange={onSalesRangeChange} />
           </div>
 
-          {/* Chart Container */}
           <div className="w-full h-60 pt-4 relative">
             <ChartContainer config={chartConfig} className="h-56 w-full">
               <AreaChart data={salesChart.series} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
@@ -116,9 +166,7 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
                     <stop offset="100%" stopColor="#2563eb" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-
                 <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f1f5f9" />
-
                 <XAxis
                   dataKey="label"
                   tickLine={false}
@@ -127,7 +175,6 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
                   minTickGap={16}
                   className="text-[10px] font-label font-bold text-gray-400"
                 />
-
                 <YAxis
                   domain={[0, 'auto']}
                   width={68}
@@ -137,7 +184,6 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
                   tickFormatter={formatCompactRupiah}
                   className="text-[10px] font-label font-bold text-gray-400"
                 />
-
                 <ChartTooltip
                   content={
                     <ChartTooltipContent
@@ -150,7 +196,6 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
                     />
                   }
                 />
-
                 <Area
                   type="monotone"
                   dataKey="sales"
@@ -165,37 +210,19 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
         </div>
       </div>
 
-      {/* RIGHT CARD: Sales By Category Donut Chart */}
+      {/* RIGHT: Sales By Category Donut */}
       <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-extrabold font-headline text-gray-900">
-              Sales By Category
-            </h2>
-
-            <div className="relative">
-              <select
-                value={categoryRange}
-                onChange={(e) => onCategoryRangeChange(e.target.value as CategoryRange)}
-                className="appearance-none bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-xs font-bold rounded-xl px-3.5 py-1.5 pr-8 cursor-pointer focus:outline-none transition-all"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="all">All Time</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <h2 className="text-base font-extrabold font-headline text-gray-900">Sales By Category</h2>
+            <RangeSelect<CategoryRange> value={categoryRange} options={CATEGORY_RANGE_OPTIONS} onChange={onCategoryRangeChange} />
           </div>
 
-          {/* Donut Chart with Center Badge */}
           <div className="relative w-full h-48 flex items-center justify-center">
             <ChartContainer config={pieConfig} className="mx-auto aspect-square h-48 w-full">
               <PieChart>
                 {hasPieSales && (
-                  <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent hideLabel indicator="dot" />}
-                  />
+                  <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel indicator="dot" />} />
                 )}
                 <Pie
                   data={donutData}
@@ -211,7 +238,6 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
                 </Pie>
               </PieChart>
             </ChartContainer>
-
             <div className="absolute flex flex-col items-center justify-center text-center pointer-events-none">
               <span className="text-xl font-black font-headline text-gray-900 leading-none">
                 {categorySales.totalUnitsSold.toLocaleString('id-ID')}
@@ -228,7 +254,6 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
             </div>
           </div>
 
-          {/* Category Legend Badges */}
           <div className="grid grid-cols-2 gap-2 mt-4 text-xs font-label">
             {categorySales.categories.length === 0 ? (
               <div className="col-span-2 text-center py-3 text-gray-400 text-xs">
@@ -236,21 +261,12 @@ export const DashboardSalesCharts: React.FC<DashboardSalesChartsProps> = ({
               </div>
             ) : (
               categorySales.categories.map((cat) => (
-                <div
+                <CategoryLegendItem
                   key={cat.categoryId}
-                  className="flex items-center justify-between p-2 bg-gray-50/70 rounded-xl border border-gray-100"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <span className="text-gray-600 font-bold text-[11px] truncate">{cat.label}</span>
-                  </div>
-                  <span className="font-extrabold text-gray-900 text-[11px] ml-2">
-                    {cat.units.toLocaleString('id-ID')}
-                  </span>
-                </div>
+                  color={cat.color}
+                  label={cat.label}
+                  units={cat.units}
+                />
               ))
             )}
           </div>

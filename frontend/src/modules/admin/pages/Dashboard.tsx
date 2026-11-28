@@ -19,10 +19,12 @@ import ManageOrders from './ManageOrders';
 import ManageDiscount from './ManageDiscount';
 import ManageCustomers from './ManageCustomers';
 import { useAdminDashboard } from '../hooks/useAdminDashboard';
-import { DashboardStatCards } from '../components/DashboardStatCards';
-import { DashboardSalesCharts } from '../components/DashboardSalesCharts';
-import { DashboardRecentAndTop } from '../components/DashboardRecentAndTop';
-import { AdminGlobalHeader } from '../components/AdminGlobalHeader';
+import {
+  DashboardStatCards,
+  DashboardSalesCharts,
+  DashboardRecentAndTop,
+  AdminGlobalHeader,
+} from '../components/dashboard';
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();

@@ -1,19 +1,9 @@
 import React from 'react';
 import { ChevronDown, Filter } from 'lucide-react';
-import { getImageUrl } from '../../../shared/utils/imageUrl';
-import { RecentOrderItem, TopProductItem, TopProductsRange } from '../types';
-import { AdminOrderStatusBadge } from './AdminOrderStatusBadge';
-
-interface DashboardRecentAndTopProps {
-  topProducts: TopProductItem[];
-  topRange: TopProductsRange;
-  onTopRangeChange: (range: TopProductsRange) => void;
-  recentOrders: RecentOrderItem[];
-  orderStatus: string;
-  onOrderStatusChange: (status: string) => void;
-  onViewAllProducts: () => void;
-  onViewAllOrders: () => void;
-}
+import { getImageUrl } from '../../../../shared/utils/imageUrl';
+import { RecentOrderItem, TopProductItem, TopProductsRange } from '../../../../types';
+import { DASHBOARD_RECENT_ORDERS_COLUMNS } from '../../constants';
+import { AdminOrderStatusBadge } from '../order/AdminOrderStatusBadge';
 
 const formatOrderDate = (isoDate: string) => {
   if (!isoDate) return '-';
@@ -28,6 +18,92 @@ const formatOrderDate = (isoDate: string) => {
   }
 };
 
+const TopProductCard: React.FC<{ product: TopProductItem }> = ({ product }) => {
+  return (
+    <div className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-100/60 transition-colors">
+      <div className="flex items-center gap-3 min-w-0">
+        <img
+          src={getImageUrl(product.img_url)}
+          alt={product.name}
+          className="w-11 h-11 object-contain mix-blend-multiply shrink-0"
+        />
+        <div className="min-w-0">
+          <h4 className="text-xs font-extrabold text-gray-900 leading-tight truncate">
+            {product.name}
+          </h4>
+          <p className="text-[10px] text-gray-400 font-label mt-0.5">
+            {product.soldCount.toLocaleString('id-ID')} terjual • {product.sku}
+          </p>
+        </div>
+      </div>
+
+      <div className="text-right shrink-0">
+        <span className="text-[10px] text-gray-400 line-through block font-normal leading-none">
+          Rp {(Math.round((product.price * 1.1) / 1000) * 1000).toLocaleString('id-ID')}
+        </span>
+        <span className="text-xs font-black font-headline text-gray-900 leading-tight">
+          Rp {product.price.toLocaleString('id-ID')}
+        </span>
+        <span className="inline-block text-[9px] font-bold text-rose-600 bg-rose-50 border border-rose-200/80 rounded px-1 mt-0.5">
+          Anchor 10%
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const RecentOrderRow: React.FC<{ order: RecentOrderItem }> = ({ order }) => {
+  return (
+    <tr className="hover:bg-gray-50/60 transition-colors">
+      <td className="py-3.5 px-3.5 font-mono font-bold text-gray-500 text-[11px]">
+        {order.order_number}
+      </td>
+      <td className="py-3.5 px-3.5 border-l border-gray-100">
+        <div className="flex items-center gap-2.5">
+          <img
+            src={getImageUrl(order.primary_product?.img_url)}
+            alt={order.primary_product?.name || 'Produk'}
+            className="w-9 h-9 object-contain shrink-0"
+          />
+          <div>
+            <span className="font-extrabold text-gray-900 line-clamp-1">
+              {order.primary_product?.name || 'Item Pesanan'}
+            </span>
+            {order.items_count > 1 && (
+              <span className="text-[10px] text-gray-400 font-label">
+                Total {order.items_count} item
+              </span>
+            )}
+          </div>
+        </div>
+      </td>
+      <td className="py-3.5 px-3.5 text-gray-500 font-label whitespace-nowrap border-l border-gray-100">
+        {formatOrderDate(order.created_at)}
+      </td>
+      <td className="py-3.5 px-3.5 border-l border-gray-100">
+        <AdminOrderStatusBadge status={order.status} />
+      </td>
+      <td className="py-3.5 px-3.5 font-black font-headline text-gray-900 whitespace-nowrap border-l border-gray-100">
+        Rp {order.total_amount.toLocaleString('id-ID')}
+      </td>
+      <td className="py-3.5 px-3.5 font-medium text-gray-700 font-label border-l border-gray-100">
+        {order.customer_name}
+      </td>
+    </tr>
+  );
+};
+
+interface DashboardRecentAndTopProps {
+  topProducts: TopProductItem[];
+  topRange: TopProductsRange;
+  onTopRangeChange: (range: TopProductsRange) => void;
+  recentOrders: RecentOrderItem[];
+  orderStatus: string;
+  onOrderStatusChange: (status: string) => void;
+  onViewAllProducts: () => void;
+  onViewAllOrders: () => void;
+}
+
 export const DashboardRecentAndTop: React.FC<DashboardRecentAndTopProps> = ({
   topProducts,
   topRange,
@@ -40,7 +116,6 @@ export const DashboardRecentAndTop: React.FC<DashboardRecentAndTopProps> = ({
 }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      {/* LEFT CARD: Top Products */}
       <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-4">
@@ -70,38 +145,7 @@ export const DashboardRecentAndTop: React.FC<DashboardRecentAndTopProps> = ({
               </div>
             ) : (
               topProducts.slice(0, 5).map((prod) => (
-                <div
-                  key={prod.id}
-                  className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-100/60 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={getImageUrl(prod.img_url)}
-                      alt={prod.name}
-                      className="w-11 h-11 object-contain mix-blend-multiply shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <h4 className="text-xs font-extrabold text-gray-900 leading-tight truncate">
-                        {prod.name}
-                      </h4>
-                      <p className="text-[10px] text-gray-400 font-label mt-0.5">
-                        {prod.soldCount.toLocaleString('id-ID')} terjual • {prod.sku}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="text-[10px] text-gray-400 line-through block font-normal leading-none">
-                      Rp {(Math.round((prod.price * 1.1) / 1000) * 1000).toLocaleString('id-ID')}
-                    </span>
-                    <span className="text-xs font-black font-headline text-gray-900 leading-tight">
-                      Rp {prod.price.toLocaleString('id-ID')}
-                    </span>
-                    <span className="inline-block text-[9px] font-bold text-rose-600 bg-rose-50 border border-rose-200/80 rounded px-1 mt-0.5">
-                      Anchor 10%
-                    </span>
-                  </div>
-                </div>
+                <TopProductCard key={prod.id} product={prod} />
               ))
             )}
           </div>
@@ -116,7 +160,6 @@ export const DashboardRecentAndTop: React.FC<DashboardRecentAndTopProps> = ({
         </button>
       </div>
 
-      {/* RIGHT CARD: Recent Orders */}
       <div className="lg:col-span-8 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs flex flex-col justify-between">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -156,59 +199,23 @@ export const DashboardRecentAndTop: React.FC<DashboardRecentAndTopProps> = ({
             <table className="w-full text-left text-xs font-body border-collapse">
               <thead>
                 <tr className="bg-gray-50/80 text-gray-400 font-label font-bold text-[11px] border-b border-gray-100">
-                  <th className="py-3 px-3.5">Order ID</th>
-                  <th className="py-3 px-3.5 border-l border-gray-100">Product</th>
-                  <th className="py-3 px-3.5 border-l border-gray-100">Date</th>
-                  <th className="py-3 px-3.5 border-l border-gray-100">Status</th>
-                  <th className="py-3 px-3.5 border-l border-gray-100">Price</th>
-                  <th className="py-3 px-3.5 border-l border-gray-100">Customer</th>
+                  {DASHBOARD_RECENT_ORDERS_COLUMNS.map((col, idx) => (
+                    <th key={idx} className={col.className || 'py-3 px-3.5'}>
+                      {col.label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 bg-white text-xs">
                 {recentOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-gray-400 font-label">
+                    <td colSpan={DASHBOARD_RECENT_ORDERS_COLUMNS.length} className="py-8 text-center text-gray-400 font-label">
                       Belum ada transaksi pesanan pada filter ini.
                     </td>
                   </tr>
                 ) : (
                   recentOrders.slice(0, 5).map((order) => (
-                    <tr key={order.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="py-3.5 px-3.5 font-mono font-bold text-gray-500 text-[11px]">
-                        {order.order_number}
-                      </td>
-                      <td className="py-3.5 px-3.5 border-l border-gray-100">
-                        <div className="flex items-center gap-2.5">
-                          <img
-                            src={getImageUrl(order.primary_product?.img_url)}
-                            alt={order.primary_product?.name || 'Produk'}
-                            className="w-9 h-9 object-contain shrink-0"
-                          />
-                          <div>
-                            <span className="font-extrabold text-gray-900 line-clamp-1">
-                              {order.primary_product?.name || 'Item Pesanan'}
-                            </span>
-                            {order.items_count > 1 && (
-                              <span className="text-[10px] text-gray-400 font-label">
-                                Total {order.items_count} item
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-3.5 text-gray-500 font-label whitespace-nowrap border-l border-gray-100">
-                        {formatOrderDate(order.created_at)}
-                      </td>
-                      <td className="py-3.5 px-3.5 border-l border-gray-100">
-                        <AdminOrderStatusBadge status={order.status} />
-                      </td>
-                      <td className="py-3.5 px-3.5 font-black font-headline text-gray-900 whitespace-nowrap border-l border-gray-100">
-                        Rp {order.total_amount.toLocaleString('id-ID')}
-                      </td>
-                      <td className="py-3.5 px-3.5 font-medium text-gray-700 font-label border-l border-gray-100">
-                        {order.customer_name}
-                      </td>
-                    </tr>
+                    <RecentOrderRow key={order.id} order={order} />
                   ))
                 )}
               </tbody>

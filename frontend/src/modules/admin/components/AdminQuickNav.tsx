@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Box, ShoppingBasket, Tag, Users } from 'lucide-react';
-import { AdminGlobalHeader } from './AdminGlobalHeader';
+import { AdminGlobalHeader } from './dashboard/AdminGlobalHeader';
 
 const QUICK_NAV_ITEMS = [
   { path: '/admin/dashboard', label: 'Overview Dashboard', icon: LayoutDashboard },

@@ -1,6 +1,6 @@
 import type { ChartConfig } from '@/components/ui/chart';
+import { TableColumnHeader } from './adminOrderConstants';
 
-// Sparkline Chart Configs (UI Theme Tokens)
 export const whiteSparklineConfig = {
   trend: {
     label: 'Trend',
@@ -42,3 +42,20 @@ export const chartConfig = {
     color: '#2563eb',
   },
 } satisfies ChartConfig;
+
+export const DASHBOARD_RECENT_ORDERS_COLUMNS: TableColumnHeader[] = [
+  { label: 'Order ID', align: 'left', className: 'py-3 px-3.5' },
+  { label: 'Product', align: 'left', className: 'py-3 px-3.5 border-l border-gray-100' },
+  { label: 'Date', align: 'left', className: 'py-3 px-3.5 border-l border-gray-100' },
+  { label: 'Status', align: 'left', className: 'py-3 px-3.5 border-l border-gray-100' },
+  { label: 'Price', align: 'left', className: 'py-3 px-3.5 border-l border-gray-100' },
+  { label: 'Customer', align: 'left', className: 'py-3 px-3.5 border-l border-gray-100' },
+];
+
+export const DASHBOARD_AUDIT_LOG_COLUMNS: TableColumnHeader[] = [
+  { label: 'TIMESTAMP', align: 'left', className: 'py-2.5 px-3' },
+  { label: 'AKTOR', align: 'left', className: 'py-2.5 px-3' },
+  { label: 'AKSI OPERASI', align: 'left', className: 'py-2.5 px-3' },
+  { label: 'TARGET', align: 'left', className: 'py-2.5 px-3' },
+  { label: 'STATUS', align: 'center', className: 'py-2.5 px-3' },
+];

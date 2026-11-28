@@ -3,14 +3,14 @@ import {
   adminGetDashboardOverview,
   adminGetOrders,
 } from '../services/adminApi';
-import { getProducts } from '../../catalog/services/catalogApi';
+import { getProducts } from '../../product/services/productApi';
 import API from '../../../shared/services/api';
 import {
   AdminDashboardPayload,
   CategoryRange,
   SalesRange,
   TopProductsRange,
-} from '../types';
+} from '../../../types';
 
 const POLL_INTERVAL_MS = 15_000;
 const DAY_SHORT_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];

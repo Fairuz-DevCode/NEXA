@@ -1,13 +1,15 @@
 import API from '../../../shared/services/api';
-import { Product } from '../../../types';
 import {
+  Product,
   AdminDashboardPayload,
   CategoryRange,
   SalesRange,
   StoreAddressData,
   StoreAddressResponse,
   TopProductsRange,
-} from '../types';
+  CustomerItem,
+  FeedbackItem,
+} from '../../../types';
 import { VoucherItem } from '../constants';
 
 export const adminCreateProduct = async (formData: FormData): Promise<Product> => {
@@ -225,7 +227,7 @@ export const adminGetCustomers = async (params?: {
   page?: number;
   limit?: number;
   search?: string;
-}): Promise<{ customers: import('../types').CustomerItem[]; total: number; page: number; totalPages: number }> => {
+}): Promise<{ customers: CustomerItem[]; total: number; page: number; totalPages: number }> => {
   const res = await API.get('/admin/customers', { params });
   const data = res.data.data;
   return {
@@ -241,7 +243,7 @@ export const adminGetFeedbacks = async (params?: {
   limit?: number;
   category?: string;
 }): Promise<{
-  feedbacks: import('../types').FeedbackItem[];
+  feedbacks: FeedbackItem[];
   total: number;
   page: number;
   totalPages: number;

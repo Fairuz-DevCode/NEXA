@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Product, Category } from '../../../types';
 import { INITIAL_PRODUCT_FORM } from '../constants';
-import { getProductById, getProducts } from '../../catalog/services/catalogApi';
+import { getProductById, getProducts } from '../../product/services/productApi';
 import { adminCreateProduct, adminUpdateProduct, adminDeleteProduct } from '../services/adminApi';
 import API from '../../../shared/services/api';
 

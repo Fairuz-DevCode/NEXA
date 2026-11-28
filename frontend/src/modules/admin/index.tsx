@@ -10,4 +10,3 @@ export * from './hooks/useManageOrders';
 export * from './hooks/useManageDiscounts';
 export * from './services/adminApi';
 export * from './constants';
-export * from './types';

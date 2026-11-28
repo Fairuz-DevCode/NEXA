@@ -3,10 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { ShoppingBag, Search, Truck, ReceiptText } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import { useManageOrders } from '../hooks/useManageOrders';
-import { ADMIN_ORDER_FILTER_TABS } from '../constants';
-import { AdminOrderTableRow } from '../components/AdminOrderTableRow';
-import { AdminOrderFinanceTable } from '../components/AdminOrderFinanceTable';
-import { AdminOrderStatusModal, AdminOrderFinanceModal } from '../components/AdminOrderModals';
+import { ADMIN_ORDER_FILTER_TABS, ADMIN_LOGISTICS_TABLE_COLUMNS } from '../constants';
+import {
+  AdminOrderTableRow,
+  AdminOrderFinanceTable,
+  AdminOrderStatusModal,
+  AdminOrderFinanceModal,
+} from '../components/order';
 import { AdminQuickNav } from '../components/AdminQuickNav';
 import { AdminPagination } from '../components/AdminPagination';
 
@@ -172,18 +175,16 @@ export const ManageOrders: React.FC<ManageOrdersProps> = ({ embedded = false, de
               <table className="w-full text-left text-xs font-body border-collapse">
                 <thead>
                   <tr className="bg-gray-50/80 text-gray-500 font-label font-bold border-b border-gray-200">
-                    <th className="py-3.5 px-3 text-center whitespace-nowrap w-12 font-bold text-gray-500">NO</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap border-l border-gray-200/80">NO. ORDER & TANGGAL</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap border-l border-gray-200/80">PELANGGAN & TUJUAN</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap border-l border-gray-200/80">PRODUK</th>
-                    <th className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-200/80 min-w-[70px]">ITEMS</th>
-                    <th className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-200/80 min-w-[70px]">VARIANTS</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap border-l border-gray-200/80">PENGIRIMAN & RESI</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap border-l border-gray-200/80">STATUS ORDER</th>
-                    <th className="py-3.5 px-4 whitespace-nowrap border-l border-gray-200/80 min-w-[130px]">TOTAL BIAYA</th>
-                    <th className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-200/80 min-w-[85px]">SETUJUI</th>
-                    <th className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-200/80 min-w-[85px]">BATALKAN</th>
-                    <th className="py-3.5 px-3 text-center whitespace-nowrap border-l border-gray-200/80 min-w-[80px]">STATUS</th>
+                    {ADMIN_LOGISTICS_TABLE_COLUMNS.map((col, idx) => (
+                      <th
+                        key={idx}
+                        className={`py-3.5 px-4 whitespace-nowrap ${
+                          col.align === 'center' ? 'text-center' : 'text-left'
+                        } ${col.className || ''}`}
+                      >
+                        {col.label}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
