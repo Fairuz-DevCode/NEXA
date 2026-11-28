@@ -6,9 +6,9 @@ import { ErrorBoundary } from './shared/components/ErrorBoundary';
 
 import { AuthProvider, Login, Register, useAuth } from './modules/auth';
 import { LandingPage } from './modules/home';
-import { ProductCatalog } from './modules/catalog';
+import { ProductPage } from './modules/product';
 import { ProductDetail } from './modules/product-detail';
-import { CartProvider, Cart } from './modules/cart';
+import { CartProvider, CartPage } from './modules/cart';
 import { Checkout, CheckoutAddressSelect } from './modules/checkout';
 import {
   UserPage,
@@ -41,13 +41,13 @@ const AppShell: React.FC = () => {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              <Route path="/product" element={<ProductCatalog />} />
-              <Route path="/products" element={<ProductCatalog />} />
+              <Route path="/product" element={<ProductPage />} />
+              <Route path="/products" element={<ProductPage />} />
               <Route path="/product/:id" element={<ProductDetail />} />
               <Route path="/products/:id" element={<ProductDetail />} />
 
               {/* RUTE KERANJANG (Bisa diakses Guest & User) */}
-              <Route path="/cart" element={<Cart />} />
+              <Route path="/cart" element={<CartPage />} />
 
               {/* RUTE USER (Wajib Login) */}
               <Route
