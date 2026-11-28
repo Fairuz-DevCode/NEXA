@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getProductById, getBySlugPath } from '../../catalog';
 import { useCart } from '../../cart';
 import { useAuth } from '../../auth';
-import { useWishlist } from '../../profile';
+import { useWishlist } from '../../user';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
+import { Review, ReviewStats } from '../../../types';
+import { getProductReviewsApi, createProductReviewApi } from '../services/productDetailApi';
 
 export const useProductDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +17,7 @@ export const useProductDetail = () => {
   const { toggleWishlist: toggleWishlistCtx, isInWishlist } = useWishlist();
   const toast = useToast();
 
+  // --- Product Detail State ---
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState('');
@@ -25,6 +28,17 @@ export const useProductDetail = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [isFavorite, setIsFavorite] = useState(false);
 
+  // --- Product Reviews State ---
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewStats, setReviewStats] = useState<ReviewStats>({
+    avg_rating: 0,
+    total_reviews: 0,
+  });
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Fetch Product Detail
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
@@ -70,11 +84,61 @@ export const useProductDetail = () => {
     return () => { isMounted = false; };
   }, [id]);
 
+  // Sync Wishlist State
   useEffect(() => {
     if (product?.id) {
       setIsFavorite(isInWishlist(product.id));
     }
   }, [product?.id, isInWishlist]);
+
+  // Fetch Reviews
+  const fetchReviews = useCallback(async (prodId?: number) => {
+    const targetId = prodId || (product?.id ? Number(product.id) : null);
+    if (!targetId) return;
+    try {
+      const data = await getProductReviewsApi(targetId);
+      setReviews(data.reviews || []);
+      setReviewStats(data.stats || { avg_rating: 0, total_reviews: 0 });
+    } catch {
+      // ignore
+    }
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (product?.id) {
+      fetchReviews(Number(product.id));
+    }
+  }, [product?.id, fetchReviews]);
+
+  // Submit Review Handler
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast.error('Silakan login terlebih dahulu untuk memberikan ulasan');
+      return;
+    }
+    if (!reviewComment.trim()) {
+      toast.error('Mohon tuliskan ulasan Anda');
+      return;
+    }
+    if (!product?.id) return;
+
+    setSubmittingReview(true);
+    try {
+      await createProductReviewApi(Number(product.id), {
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+      toast.success('Ulasan berhasil dikirim!');
+      setReviewComment('');
+      setReviewRating(5);
+      fetchReviews(Number(product.id));
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Gagal mengirimkan ulasan');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const toggleWishlist = async () => {
     if (!user) {
@@ -144,5 +208,17 @@ export const useProductDetail = () => {
     handleAddToCart,
     handleBuyNow,
     navigate,
+    // Reviews
+    reviews,
+    reviewStats,
+    reviewRating,
+    setReviewRating,
+    reviewComment,
+    setReviewComment,
+    submittingReview,
+    handleSubmitReview,
+    fetchReviews,
   };
 };
+
+export default useProductDetail;

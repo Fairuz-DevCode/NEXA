@@ -1,20 +1,17 @@
 import React from 'react';
 import { Star, MessageSquare } from 'lucide-react';
-import { useProductReviews } from '../hooks/useProductReviews';
 import { ReviewSectionProps } from '../../../types';
 
-export const ReviewSection: React.FC<ReviewSectionProps> = ({ productId }) => {
-  const {
-    reviews,
-    stats,
-    rating,
-    setRating,
-    comment,
-    setComment,
-    submitting,
-    handleSubmit,
-  } = useProductReviews(productId);
-
+export const ReviewSection: React.FC<ReviewSectionProps> = ({
+  reviews,
+  stats,
+  rating,
+  setRating,
+  comment,
+  setComment,
+  submitting,
+  onSubmit,
+}) => {
   return (
     <div className="mt-12 pt-8 border-t border-gray-100">
       <div className="flex items-center justify-between mb-8">
@@ -35,7 +32,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ productId }) => {
       {/* Form Ulasan */}
       <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100 mb-8">
         <h4 className="text-sm font-bold text-gray-900 mb-3">Tulis Ulasan Anda</h4>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <label className="text-xs text-gray-500 block mb-1">Rating Produk</label>
             <div className="flex items-center gap-2">
@@ -44,7 +41,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ productId }) => {
                   type="button"
                   key={star}
                   onClick={() => setRating(star)}
-                  className="p-1 hover:scale-110 transition-transform"
+                  className="p-1 hover:scale-110 transition-transform cursor-pointer"
                 >
                   <Star
                     className={`w-6 h-6 ${

@@ -1,17 +1,5 @@
-import React from 'react';
 import { ShieldCheck, Truck, RefreshCw } from 'lucide-react';
-
-export interface ProductVariantFallback {
-  id: number;
-  size: string;
-  stock: number;
-}
-
-export interface ProductGuaranteeItem {
-  id: string;
-  label: string;
-  icon: React.ElementType;
-}
+import { ProductVariantFallback, ProductGuaranteeItem } from '../../../types/productDetail';
 
 export const DEFAULT_FALLBACK_PRICE = 899000;
 

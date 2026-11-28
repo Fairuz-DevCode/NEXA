@@ -1,4 +1,2 @@
-export { ProductImageGallery } from './ProductImageGallery';
-export { ProductVariantPicker } from './ProductVariantPicker';
-export { ProductActionButtons } from './ProductActionButtons';
+export * from './ProductCard';
 export { ReviewSection } from './ReviewSection';

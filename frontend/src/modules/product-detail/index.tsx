@@ -2,4 +2,4 @@ export { default as ProductDetail } from './pages/ProductDetail';
 export * from './components';
 export * from './services/productDetailApi';
 export * from './constants';
-export * from './hooks';
+export * from './hooks/useProductDetail';
