@@ -39,9 +39,3 @@ export interface SelectedLocationData {
   city?: string;
   postal_code?: string;
 }
-
-export interface AddressSelectorProps {
-  addresses: Address[];
-  selectedAddressId: number | string | null;
-  onSelectAddress?: (id: number | string) => void;
-}

@@ -40,10 +40,6 @@ export interface CartEmptyStateProps {
   description?: string;
 }
 
-export interface CartHeaderProps {
-  itemCount: number;
-}
-
 export interface CartItemRowProps {
   item: any;
   onUpdateQuantity: (id: any, newQuantity: number) => void;

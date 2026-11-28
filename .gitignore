@@ -50,3 +50,4 @@ backups/
 */backups/
 *.dump
 
+*.tsbuildinfo

@@ -19,25 +19,6 @@ export interface PaymentCategory {
   options: PaymentOption[];
 }
 
-export interface PaymentMethodProps {
-  paymentType: string;
-  setPaymentType: (type: string) => void;
-}
-
-export interface PaymentOptionCardProps {
-  option: PaymentOption;
-  isSelected: boolean;
-  onSelect: () => void;
-}
-
-export interface PaymentCategorySectionProps {
-  category: PaymentCategory;
-  isOpen: boolean;
-  onToggle: (catId: string) => void;
-  paymentType: string;
-  setPaymentType: (type: string) => void;
-}
-
 export interface PaymentInstructionProps {
   order: any;
   payment: any;
