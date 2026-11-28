@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Footprints, Menu, Search, ShoppingBag, X, User as UserIcon, Heart } from 'lucide-react';
 import { useCart } from '../../modules/cart';
 import { useAuth } from '../../modules/auth';
-import { useWishlist } from '../../modules/profile';
+import { useWishlist } from '../../modules/user';
 
 const ADMIN_NAV_LINKS = [
   { to: '/admin/dashboard', label: 'Dashboard' },
@@ -209,9 +209,9 @@ const Navbar: React.FC = () => {
         <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5">
           {currentUser && currentUser.role !== 'admin' && (
             <Link
-              to="/profile?tab=wishlist"
+              to="/profile/wishlist"
               className={`flex items-center justify-center cursor-pointer p-2 lg:p-2 xl:p-2.5 relative rounded-full transition-colors ${
-                location.pathname === '/profile' && searchParams.get('tab') === 'wishlist'
+                location.pathname === '/profile/wishlist' || (location.pathname === '/profile' && searchParams.get('tab') === 'wishlist')
                   ? 'text-blue-600 bg-blue-50/90 shadow-2xs font-bold'
                   : 'text-gray-700 hover:text-blue-600 hover:bg-gray-100/60'
               }`}

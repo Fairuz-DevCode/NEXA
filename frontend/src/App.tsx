@@ -10,7 +10,17 @@ import { ProductCatalog } from './modules/catalog';
 import { ProductDetail } from './modules/product-detail';
 import { CartProvider, Cart } from './modules/cart';
 import { Checkout, CheckoutAddressSelect } from './modules/checkout';
-import { UserProfile, OrderHistory, WishlistProvider } from './modules/profile';
+import {
+  UserPage,
+  WishlistProvider,
+  ProfilePage,
+  OrdersPage,
+  AddressesPage,
+  VouchersPage,
+  SecurityPage,
+  WishlistPage,
+  FeedbackPage,
+} from './modules/user';
 import { Dashboard, ManageOrders, ManageProduct, ManageDiscount, ManageCustomers } from './modules/admin';
 
 const AppShell: React.FC = () => {
@@ -58,24 +68,29 @@ const AppShell: React.FC = () => {
               />
               <Route
                 path="/orders"
-                element={
-                  <ProtectedRoute allowedRoles={['user']}>
-                    <OrderHistory />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to="/profile/orders" replace />}
               />
               <Route
                 path="/wishlist"
-                element={<Navigate to="/profile?tab=wishlist" replace />}
+                element={<Navigate to="/profile/wishlist" replace />}
               />
               <Route
                 path="/profile"
                 element={
                   <ProtectedRoute allowedRoles={['user', 'admin']}>
-                    <UserProfile />
+                    <UserPage />
                   </ProtectedRoute>
                 }
-              />
+              >
+                <Route index element={<Navigate to="personal" replace />} />
+                <Route path="personal" element={<ProfilePage />} />
+                <Route path="orders" element={<OrdersPage />} />
+                <Route path="addresses" element={<AddressesPage />} />
+                <Route path="vouchers" element={<VouchersPage />} />
+                <Route path="security" element={<SecurityPage />} />
+                <Route path="wishlist" element={<WishlistPage />} />
+                <Route path="feedback" element={<FeedbackPage />} />
+              </Route>
 
               {/* RUTE ADMIN */}
               <Route

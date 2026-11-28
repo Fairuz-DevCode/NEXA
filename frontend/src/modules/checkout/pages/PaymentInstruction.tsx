@@ -140,7 +140,7 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
           orderNumber={orderNumber}
           finalAmount={finalAmount}
           bankName={bankName}
-          onViewOrders={() => navigate('/profile?tab=orders')}
+          onViewOrders={() => navigate('/profile/orders')}
           onContinueShopping={() => navigate('/product')}
         />
       </div>
@@ -167,7 +167,7 @@ export const PaymentInstruction: React.FC<PaymentInstructionProps> = ({
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <button
               type="button"
-              onClick={() => navigate('/profile?tab=orders')}
+              onClick={() => navigate('/profile/orders')}
               className="flex-1 py-3 px-4 rounded-xl bg-black text-white font-label font-bold text-xs hover:bg-gray-800 transition cursor-pointer"
             >
               Lihat Pesanan Saya

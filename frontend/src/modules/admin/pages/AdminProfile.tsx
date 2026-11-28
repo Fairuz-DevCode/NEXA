@@ -22,14 +22,18 @@ import { useAuth } from '../../auth';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
 import { StoreBranchesTab } from '../components/StoreBranchesTab';
-import { useUserProfile } from '../../profile/hooks/useUserProfile';
 import {
-  ProfileSecurityTab,
+  useUserPage,
+  useProfilePage,
+  useSecurityPage,
+} from '../../user/hooks';
+import {
+  SecurityPage,
   Setup2FaModal,
   Disable2FaModal,
   LogoutConfirmModal,
   DeleteAccountModal,
-} from '../../profile/components';
+} from '../../user';
 import { api } from '../../../shared/services/api';
 import { adminGetDashboardOverview } from '../services/adminApi';
 
@@ -48,21 +52,21 @@ export const AdminProfile: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const { currentUser, uploadingAvatar, handleAvatarUpload } = useUserPage();
   const {
-    currentUser,
     profileForm,
-    setProfileForm,
     phoneError,
-    setPhoneError,
     gender,
     setGender,
-    notificationPrefs,
-    setNotificationPrefs,
     profileSaving,
     profileSuccess,
-    uploadingAvatar,
-    handleAvatarUpload,
     handleSaveProfile,
+    firstName,
+    lastName,
+    handleFirstNameChange,
+    handleLastNameChange,
+  } = useProfilePage();
+  const {
     passwordForm,
     setPasswordForm,
     passwordSaving,
@@ -76,15 +80,7 @@ export const AdminProfile: React.FC = () => {
     handleDeleteAccount,
     twoFactorEnabled,
     setTwoFactorEnabled,
-    fullName,
-    firstName,
-    lastName,
-    nameParts,
-    setFirstName,
-    setLastName,
-    handleFirstNameChange,
-    handleLastNameChange,
-  } = useUserProfile();
+  } = useSecurityPage();
 
   const [activeTab, setActiveTab] = useState<AdminProfileTab>('profile');
 
@@ -691,31 +687,7 @@ export const AdminProfile: React.FC = () => {
               )}
 
               {/* TAB 4: SECURITY & 2FA */}
-              {activeTab === 'security' && (
-                <ProfileSecurityTab
-                  passwordForm={passwordForm}
-                  passwordSaving={passwordSaving}
-                  passwordSuccess={passwordSuccess}
-                  twoFactorEnabled={twoFactorEnabled}
-                  loading2Fa={loading2Fa}
-                  hasPassword={currentUser?.has_password ?? true}
-                  sessionsInfo={sessionsInfo}
-                  loggingOutAll={loggingOutAll}
-                  exportingData={exportingData}
-                  onPasswordFormChange={(field, val) =>
-                    setPasswordForm({ ...passwordForm, [field]: val })
-                  }
-                  onChangePassword={handleChangePassword}
-                  onStart2FaSetup={handleStart2FaSetup}
-                  onOpenDisable2Fa={() => setIsDisableModalOpen(true)}
-                  onLogoutAllSessions={handleLogoutAllSessions}
-                  onExportData={handleExportData}
-                  onOpenDeleteAccountModal={() => {
-                    setDeleteAccountError('');
-                    setIsDeleteAccountOpen(true);
-                  }}
-                />
-              )}
+              {activeTab === 'security' && <SecurityPage />}
             </div>
           </div>
         </div>

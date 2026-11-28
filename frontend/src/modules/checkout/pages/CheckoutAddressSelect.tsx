@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Plus, Settings, Check } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import Button from '../../../shared/components/Button';
-import { AddAddressModal } from '../../profile/components';
+import { AddAddressModal } from '../../user/components';
 import { Address } from '../../../types';
 import { useCheckoutAddressSelect } from '../hooks/useCheckoutAddressSelect';
 import {
@@ -34,7 +34,7 @@ const CheckoutAddressHeader: React.FC<AddressHeaderProps> = ({
       </button>
 
       <Link
-        to="/profile?tab=address"
+        to="/profile/addresses"
         className="inline-flex items-center gap-1.5 text-xs font-bold font-label text-gray-500 hover:text-black transition-colors"
       >
         <Settings className="w-3.5 h-3.5" />

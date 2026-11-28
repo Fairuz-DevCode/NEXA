@@ -1,0 +1,10 @@
+export { UserPage, default as DefaultUserPage } from './UserPage';
+export { ProfilePage, default as DefaultProfilePage } from './ProfilePage';
+export { OrdersPage } from './OrdersPage';
+export { AddressesPage } from './AddressesPage';
+export { VouchersPage } from './VouchersPage';
+export { SecurityPage } from './SecurityPage';
+export { WishlistPage } from './WishlistPage';
+export { FeedbackPage } from './FeedbackPage';
+export { UserPage as UserProfile } from './UserPage';
+export { ProfilePage as PersonalInfoPage } from './ProfilePage';

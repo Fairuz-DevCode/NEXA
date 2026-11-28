@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCart } from '../../cart';
 import { useAuth } from '../../auth';
-import { useWishlist } from '../../profile';
+import { useWishlist } from '../../user';
 import { useToast } from '../../../shared/components/Toast';
 import { getImageUrl } from '../../../shared/utils/imageUrl';
 import { getProductById } from '../services/catalogApi';
