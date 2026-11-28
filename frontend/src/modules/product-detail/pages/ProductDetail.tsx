@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { LoadingSpinner, Button } from '../../../shared';
 import { ReviewSection } from '../components/ReviewSection';
 import { ProductCard } from '../components/ProductCard';
-import { DEFAULT_PRODUCT_VARIANTS } from '../constants';
+import { DEFAULT_PRODUCT_VARIANTS } from '../constants/productCardConstants';
 import { useProductDetail } from '../hooks/useProductDetail';
 
 export const ProductDetail: React.FC = () => {

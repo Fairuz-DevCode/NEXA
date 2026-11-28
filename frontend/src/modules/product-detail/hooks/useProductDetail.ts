@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getProductById, getBySlugPath } from '../../catalog';
+import { getProductById, getBySlugPath } from '../../product';
 import { useCart } from '../../cart';
 import { useAuth } from '../../auth';
 import { useWishlist } from '../../user';

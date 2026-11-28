@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, ShoppingBag, Star } from 'lucide-react';
 import { Button, Price, ProductImage } from '../../../shared';
-import { PRODUCT_GUARANTEES } from '../constants';
+import { PRODUCT_GUARANTEES } from '../constants/productCardConstants';
 import {
   ProductActionButtonsProps,
   ProductImageGalleryProps,
