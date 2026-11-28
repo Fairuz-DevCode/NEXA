@@ -1,5 +1,5 @@
 import API from "../../../shared/services/api";
-import { getProductById } from "../../catalog/services/catalogApi";
+import { getProductById } from "../../product/services/productApi";
 
 export const getCart = async () => {
   const res = await API.get("/carts");

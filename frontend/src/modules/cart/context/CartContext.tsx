@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { getCart, addCartItem, updateCartItem, removeCartItem } from '../services/cartApi';
-import { getProductById } from '../../catalog/services/catalogApi';
+import { getProductById } from '../../product/services/productApi';
 import { useAuth } from '../../auth';
 import { CartData, CartItem, ProductMeta, CartContextType } from '../../../types';
 import { GUEST_CART_KEY } from '../constants';
