@@ -14,19 +14,12 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { chartConfig } from '../../constants';
 import {
   CategoryRange,
-  CategorySalesData,
-  SalesChartData,
   SalesRange,
+  DashboardSalesChartsProps,
+  RangeSelectProps,
+  GrowthBadgeProps,
+  CategoryLegendItemProps,
 } from '../../../../types';
-
-interface DashboardSalesChartsProps {
-  salesChart: SalesChartData;
-  salesRange: SalesRange;
-  onSalesRangeChange: (range: SalesRange) => void;
-  categorySales: CategorySalesData;
-  categoryRange: CategoryRange;
-  onCategoryRangeChange: (range: CategoryRange) => void;
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,12 +44,6 @@ const CATEGORY_RANGE_OPTIONS = [
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-interface RangeSelectProps<T extends string> {
-  value: T;
-  options: { value: string; label: string }[];
-  onChange: (val: T) => void;
-}
-
 function RangeSelect<T extends string>({ value, options, onChange }: RangeSelectProps<T>) {
   return (
     <div className="relative">
@@ -72,10 +59,6 @@ function RangeSelect<T extends string>({ value, options, onChange }: RangeSelect
       <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
     </div>
   );
-}
-
-interface GrowthBadgeProps {
-  percent: number;
 }
 
 const GrowthBadge: React.FC<GrowthBadgeProps> = ({ percent }) => (
@@ -94,12 +77,6 @@ const GrowthBadge: React.FC<GrowthBadgeProps> = ({ percent }) => (
     <span>{Math.abs(percent)}%</span>
   </span>
 );
-
-interface CategoryLegendItemProps {
-  color: string;
-  label: string;
-  units: number;
-}
 
 const CategoryLegendItem: React.FC<CategoryLegendItemProps> = ({ color, label, units }) => (
   <div className="flex items-center justify-between p-2 bg-gray-50/70 rounded-xl border border-gray-100">

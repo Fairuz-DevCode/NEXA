@@ -4,14 +4,13 @@ import Modal from '../../../../shared/components/Modal';
 import { Button } from '../../../../shared';
 import LoadingSpinner from '../../../../shared/components/LoadingSpinner';
 import { AdminPagination } from '../AdminPagination';
-import { CustomerItem } from '../../../../types';
+import {
+  CustomerItem,
+  RewardCustomerRowProps,
+  VoucherRewardModalProps,
+  MemberRewardsSectionProps,
+} from '../../../../types';
 import { REWARD_TABLE_COLUMNS, REWARD_AMOUNT_PRESETS } from '../../constants';
-
-interface RewardCustomerRowProps {
-  customer: CustomerItem;
-  rowNumber: number;
-  onOpenRewardModal: (c: CustomerItem) => void;
-}
 
 const RewardCustomerRow: React.FC<RewardCustomerRowProps> = ({
   customer,
@@ -117,24 +116,6 @@ const RewardCustomerRow: React.FC<RewardCustomerRowProps> = ({
     </tr>
   );
 };
-
-interface VoucherRewardModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  selectedCustomer: CustomerItem | null;
-  rewardCode: string;
-  setRewardCode: (code: string) => void;
-  rewardDesc: string;
-  setRewardDesc: (desc: string) => void;
-  rewardDiscountAmount: number;
-  setRewardDiscountAmount: (amount: number) => void;
-  rewardMinPurchase: number;
-  setRewardMinPurchase: (min: number) => void;
-  rewardPeriod: string;
-  setRewardPeriod: (period: string) => void;
-  submittingReward: boolean;
-  onSubmit: (e: React.FormEvent) => void;
-}
 
 const VoucherRewardModal: React.FC<VoucherRewardModalProps> = ({
   isOpen,
@@ -295,32 +276,6 @@ const VoucherRewardModal: React.FC<VoucherRewardModalProps> = ({
     </Modal>
   );
 };
-
-interface MemberRewardsSectionProps {
-  customers: CustomerItem[];
-  custLoading: boolean;
-  custPage: number;
-  custLimit: number;
-  custTotal: number;
-  custTotalPages: number;
-  onPageChange: (page: number) => void;
-  rewardModalOpen: boolean;
-  onCloseRewardModal: () => void;
-  selectedCustomer: CustomerItem | null;
-  rewardCode: string;
-  setRewardCode: (code: string) => void;
-  rewardDesc: string;
-  setRewardDesc: (desc: string) => void;
-  rewardDiscountAmount: number;
-  setRewardDiscountAmount: (amount: number) => void;
-  rewardMinPurchase: number;
-  setRewardMinPurchase: (min: number) => void;
-  rewardPeriod: string;
-  setRewardPeriod: (period: string) => void;
-  submittingReward: boolean;
-  onOpenRewardModal: (c: CustomerItem) => void;
-  onSubmitReward: (e: React.FormEvent) => void;
-}
 
 export const MemberRewardsSection: React.FC<MemberRewardsSectionProps> = ({
   customers,

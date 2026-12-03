@@ -1,15 +1,14 @@
 import React from 'react';
 import { Edit3, Printer, CheckCircle2, XCircle, Truck } from 'lucide-react';
 import { AdminOrderStatusBadge } from './AdminOrderStatusBadge';
-import { AdminOrderTableRowProps } from '../../../../types';
+import {
+  AdminOrderTableRowProps,
+  OrderItemCellProps,
+  QuickActionApproveProps,
+  QuickActionCancelProps,
+} from '../../../../types';
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
-
-interface OrderItemCellProps {
-  items: any[];
-  isCancelled: boolean;
-  mode: 'name' | 'qty' | 'size';
-}
 
 const OrderItemCell: React.FC<OrderItemCellProps> = ({ items, isCancelled, mode }) => {
   if (mode === 'name') {
@@ -73,12 +72,6 @@ const OrderItemCell: React.FC<OrderItemCellProps> = ({ items, isCancelled, mode 
   );
 };
 
-interface QuickActionApproveProps {
-  order: any;
-  isCancelled: boolean;
-  onQuickStatusChange?: (id: number, status: string) => void;
-}
-
 const QuickActionApprove: React.FC<QuickActionApproveProps> = ({ order, isCancelled, onQuickStatusChange }) => {
   const status = order.status?.toLowerCase();
   if (status === 'paid') {
@@ -123,11 +116,6 @@ const QuickActionApprove: React.FC<QuickActionApproveProps> = ({ order, isCancel
   }
   return <span className="text-gray-300 text-xs font-bold">-</span>;
 };
-
-interface QuickActionCancelProps {
-  order: any;
-  onQuickStatusChange?: (id: number, status: string) => void;
-}
 
 const QuickActionCancel: React.FC<QuickActionCancelProps> = ({ order, onQuickStatusChange }) => {
   const status = order.status?.toLowerCase();

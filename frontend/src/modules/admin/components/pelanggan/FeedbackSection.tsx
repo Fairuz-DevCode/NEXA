@@ -1,14 +1,13 @@
 import React from 'react';
 import { Star, MessageSquare, Sparkles } from 'lucide-react';
 import { AdminPagination } from '../AdminPagination';
-import { FeedbackItem } from '../../../../types';
+import {
+  FeedbackItem,
+  FeedbackKpiCardsProps,
+  FeedbackCardItemProps,
+  FeedbackSectionProps,
+} from '../../../../types';
 import { FEEDBACK_CATEGORIES } from '../../constants';
-
-interface FeedbackKpiCardsProps {
-  averageRating: string;
-  totalFeedback: number;
-  topCategory: string;
-}
 
 const FeedbackKpiCards: React.FC<FeedbackKpiCardsProps> = ({
   averageRating,
@@ -55,10 +54,6 @@ const FeedbackKpiCards: React.FC<FeedbackKpiCardsProps> = ({
     </div>
   );
 };
-
-interface FeedbackCardItemProps {
-  item: FeedbackItem;
-}
 
 const FeedbackCardItem: React.FC<FeedbackCardItemProps> = ({ item }) => {
   const dateStr = item.created_at
@@ -114,18 +109,6 @@ const FeedbackCardItem: React.FC<FeedbackCardItemProps> = ({ item }) => {
     </div>
   );
 };
-
-interface FeedbackSectionProps {
-  feedbacks: FeedbackItem[];
-  feedPage: number;
-  feedLimit: number;
-  feedTotal: number;
-  feedTotalPages: number;
-  feedbackStats: { totalFeedback: number; averageRating: string };
-  selectedCategory: string;
-  onSelectCategory: (cat: string) => void;
-  onPageChange: (page: number) => void;
-}
 
 export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   feedbacks,

@@ -1,14 +1,78 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  AdminPaginationProps,
+  AdminPaginationInfoProps,
+  AdminPaginationNavButtonProps,
+  AdminPaginationPageButtonProps,
+} from '../../../types';
 
-export interface AdminPaginationProps {
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  itemsPerPage: number;
-  onPageChange: (page: number) => void;
-  label?: string;
-}
+export type { AdminPaginationProps };
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+export const AdminPaginationInfo: React.FC<AdminPaginationInfoProps> = ({
+  from,
+  to,
+  totalItems,
+  label = 'data',
+}) => (
+  <div className="text-gray-500 font-label">
+    Menampilkan <span className="font-extrabold text-gray-900">{from}</span> -{' '}
+    <span className="font-extrabold text-gray-900">{to}</span> dari{' '}
+    <span className="font-extrabold text-gray-900">{totalItems}</span> {label}
+  </div>
+);
+
+export const AdminPaginationNavButton: React.FC<AdminPaginationNavButtonProps> = ({
+  direction,
+  disabled,
+  onClick,
+  label,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+    title={direction === 'prev' ? 'Halaman sebelumnya' : 'Halaman selanjutnya'}
+  >
+    {direction === 'prev' && <ChevronLeft size={14} />}
+    <span className="hidden sm:inline">{label}</span>
+    {direction === 'next' && <ChevronRight size={14} />}
+  </button>
+);
+
+export const AdminPaginationPageButton: React.FC<AdminPaginationPageButtonProps> = ({
+  page,
+  isActive = false,
+  onClick,
+}) => {
+  if (page === '...') {
+    return (
+      <span className="px-2 py-1 text-gray-400 font-extrabold select-none">
+        ...
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-w-[32px] h-8 px-2 flex items-center justify-center rounded-lg font-headline text-xs transition-colors cursor-pointer ${
+        isActive
+          ? 'bg-black text-white font-black shadow-xs pointer-events-none'
+          : 'bg-white hover:bg-gray-100 text-gray-700 font-bold border border-gray-200'
+      }`}
+      title={`Langsung lompat ke halaman ${page}`}
+    >
+      {page}
+    </button>
+  );
+};
+
+// ─── Main Export ───────────────────────────────────────────────────────────────
 
 export const AdminPagination: React.FC<AdminPaginationProps> = ({
   currentPage,
@@ -55,73 +119,38 @@ export const AdminPagination: React.FC<AdminPaginationProps> = ({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-gray-100 text-xs font-body">
       {/* Keterangan Posisi Data */}
-      <div className="text-gray-500 font-label">
-        Menampilkan <span className="font-extrabold text-gray-900">{from}</span> -{' '}
-        <span className="font-extrabold text-gray-900">{to}</span> dari{' '}
-        <span className="font-extrabold text-gray-900">{totalItems}</span> {label}
-      </div>
+      <AdminPaginationInfo from={from} to={to} totalItems={totalItems} label={label} />
 
       {/* Kontrol Navigasi Index Halaman */}
       {totalPages > 1 && (
         <div className="flex items-center gap-1.5">
           {/* Tombol Sebelumnya */}
-          <button
-            type="button"
-            onClick={() => onPageChange(currentPage - 1)}
+          <AdminPaginationNavButton
+            direction="prev"
             disabled={currentPage <= 1}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-            title="Halaman sebelumnya"
-          >
-            <ChevronLeft size={14} />
-            <span className="hidden sm:inline">Sebelumnya</span>
-          </button>
+            onClick={() => onPageChange(currentPage - 1)}
+            label="Sebelumnya"
+          />
 
-          {/* Tombol Indeks Halaman Langsung (Direct Index Jump) */}
+          {/* Tombol Indeks Halaman Langsung */}
           <div className="flex items-center gap-1">
-            {pages.map((p, idx) => {
-              if (p === '...') {
-                return (
-                  <span
-                    key={`ellipsis-${idx}`}
-                    className="px-2 py-1 text-gray-400 font-extrabold select-none"
-                  >
-                    ...
-                  </span>
-                );
-              }
-
-              const pageNum = p as number;
-              const isActive = pageNum === currentPage;
-
-              return (
-                <button
-                  key={`page-${pageNum}`}
-                  type="button"
-                  onClick={() => onPageChange(pageNum)}
-                  className={`min-w-[32px] h-8 px-2 flex items-center justify-center rounded-lg font-headline text-xs transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-black text-white font-black shadow-xs pointer-events-none'
-                      : 'bg-white hover:bg-gray-100 text-gray-700 font-bold border border-gray-200'
-                  }`}
-                  title={`Langsung lompat ke halaman ${pageNum}`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
+            {pages.map((p, idx) => (
+              <AdminPaginationPageButton
+                key={typeof p === 'number' ? `page-${p}` : `ellipsis-${idx}`}
+                page={p}
+                isActive={p === currentPage}
+                onClick={typeof p === 'number' ? () => onPageChange(p) : undefined}
+              />
+            ))}
           </div>
 
           {/* Tombol Selanjutnya */}
-          <button
-            type="button"
-            onClick={() => onPageChange(currentPage + 1)}
+          <AdminPaginationNavButton
+            direction="next"
             disabled={currentPage >= totalPages}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
-            title="Halaman selanjutnya"
-          >
-            <span className="hidden sm:inline">Selanjutnya</span>
-            <ChevronRight size={14} />
-          </button>
+            onClick={() => onPageChange(currentPage + 1)}
+            label="Selanjutnya"
+          />
         </div>
       )}
     </div>

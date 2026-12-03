@@ -6,14 +6,19 @@ import {
   adminDeleteVoucher,
   adminGetVouchers,
   adminToggleVoucher,
+  adminGetCustomers,
 } from '../services/adminApi';
 import { useToast } from '../../../shared/components/Toast';
+import { CustomerItem } from '../../../types';
 
 export const useManageDiscounts = () => {
   const toast = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;
 
+  const [activeMainTab, setActiveMainTab] = useState<'vouchers' | 'rewards'>('vouchers');
+
+  // Vouchers state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVoucherId, setEditingVoucherId] = useState<number | null>(null);
   const [vouchers, setVouchers] = useState<VoucherItem[]>([]);
@@ -27,6 +32,24 @@ export const useManageDiscounts = () => {
   const [voucherForm, setVoucherForm] = useState(INITIAL_NEW_VOUCHER_FORM);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'Semua' | 'Aktif' | 'Nonaktif'>('Semua');
+
+  // Rewards (Customers) state
+  const [customers, setCustomers] = useState<CustomerItem[]>([]);
+  const [custLoading, setCustLoading] = useState(false);
+  const [custPage, setCustPage] = useState(1);
+  const [custLimit] = useState(10);
+  const [custTotal, setCustTotal] = useState(0);
+  const [custTotalPages, setCustTotalPages] = useState(1);
+  const [custSearch, setCustSearch] = useState('');
+
+  const [rewardModalOpen, setRewardModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(null);
+  const [rewardCode, setRewardCode] = useState('');
+  const [rewardDesc, setRewardDesc] = useState('Apresiasi Spesial Pelanggan Setia Nexa');
+  const [rewardDiscountAmount, setRewardDiscountAmount] = useState<number>(100000);
+  const [rewardMinPurchase, setRewardMinPurchase] = useState<number>(0);
+  const [rewardPeriod, setRewardPeriod] = useState<string>('30 Hari');
+  const [submittingReward, setSubmittingReward] = useState(false);
 
   const loadVouchers = useCallback(async () => {
     try {
@@ -60,6 +83,27 @@ export const useManageDiscounts = () => {
   useEffect(() => {
     loadVouchers();
   }, [loadVouchers]);
+
+  const fetchCustomerList = useCallback(async (targetPage = custPage, search = custSearch) => {
+    try {
+      setCustLoading(true);
+      const data = await adminGetCustomers({ page: targetPage, limit: custLimit, search: search.trim() || undefined });
+      setCustomers(data.customers);
+      setCustTotal(data.total);
+      setCustTotalPages(data.totalPages);
+    } catch (err) {
+      console.error('Failed to load customers for rewards tab:', err);
+      setCustomers([]);
+    } finally {
+      setCustLoading(false);
+    }
+  }, [custPage, custLimit, custSearch]);
+
+  useEffect(() => {
+    if (activeMainTab === 'rewards') {
+      fetchCustomerList(custPage, custSearch);
+    }
+  }, [activeMainTab, custPage, custSearch, fetchCustomerList]);
 
   const toggleStatus = async (id: number) => {
     try {
@@ -148,6 +192,59 @@ export const useManageDiscounts = () => {
     }
   };
 
+  const handleOpenRewardModal = (c: CustomerItem) => {
+    setSelectedCustomer(c);
+    const cleanFirstName = (c.name || 'USER')
+      .split(' ')[0]
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    const randomSuffix = Math.floor(100 + Math.random() * 900);
+    setRewardCode(`VIP-${cleanFirstName}-${randomSuffix}`);
+    setRewardDesc(`Apresiasi Spesial Pelanggan Setia Nexa (${c.name})`);
+    setRewardDiscountAmount(100000);
+    setRewardMinPurchase(0);
+    setRewardPeriod('30 Hari');
+    setRewardModalOpen(true);
+  };
+
+  const handleSubmitRewardVoucher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCustomer) return;
+    if (!rewardCode.trim()) {
+      toastRef.current.error('Kode voucher wajib diisi.');
+      return;
+    }
+    if (rewardDiscountAmount <= 0) {
+      toastRef.current.error('Nominal potongan harus lebih dari Rp 0.');
+      return;
+    }
+
+    try {
+      setSubmittingReward(true);
+      await adminCreateVoucher({
+        code: rewardCode.trim().toUpperCase(),
+        desc: rewardDesc.trim() || 'Apresiasi Spesial Pelanggan Setia',
+        type: 'Nominal Tetap',
+        discount: `Rp ${rewardDiscountAmount.toLocaleString('id-ID')}`,
+        min_purchase: Number(rewardMinPurchase || 0),
+        quota: '1',
+        period: rewardPeriod,
+        distribution_type: 'manual_user',
+        target_user_id: selectedCustomer.id,
+      });
+
+      toastRef.current.success(
+        `Voucher eksklusif ${rewardCode.toUpperCase()} berhasil dikirimkan ke akun ${selectedCustomer.name}!`
+      );
+      setRewardModalOpen(false);
+      loadVouchers();
+    } catch (err: any) {
+      toastRef.current.error(err?.response?.data?.message || 'Gagal mendistribusikan voucher hadiah');
+    } finally {
+      setSubmittingReward(false);
+    }
+  };
+
   const displayedVouchers = vouchers.filter((v) => {
     if (filterStatus === 'Aktif') return v.active;
     if (filterStatus === 'Nonaktif') return !v.active;
@@ -155,6 +252,8 @@ export const useManageDiscounts = () => {
   });
 
   return {
+    activeMainTab,
+    setActiveMainTab,
     isModalOpen,
     setIsModalOpen,
     editingVoucherId,
@@ -183,5 +282,34 @@ export const useManageDiscounts = () => {
     handleAddVoucher: handleSubmitVoucher,
     handleDeleteVoucher,
     loadVouchers,
+    // Rewards
+    customers,
+    custLoading,
+    custPage,
+    setCustPage,
+    custLimit,
+    custTotal,
+    custTotalPages,
+    custSearch,
+    setCustSearch,
+    fetchCustomerList,
+    rewardModalOpen,
+    setRewardModalOpen,
+    selectedCustomer,
+    rewardCode,
+    setRewardCode,
+    rewardDesc,
+    setRewardDesc,
+    rewardDiscountAmount,
+    setRewardDiscountAmount,
+    rewardMinPurchase,
+    setRewardMinPurchase,
+    rewardPeriod,
+    setRewardPeriod,
+    submittingReward,
+    handleOpenRewardModal,
+    handleSubmitRewardVoucher,
   };
 };
+
+export default useManageDiscounts;

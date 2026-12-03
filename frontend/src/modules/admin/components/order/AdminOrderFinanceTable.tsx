@@ -2,16 +2,14 @@ import React from 'react';
 import { ReceiptText } from 'lucide-react';
 import { ADMIN_FINANCE_TABLE_COLUMNS } from '../../constants';
 import { AdminOrderStatusBadge } from './AdminOrderStatusBadge';
+import {
+  FinanceTotals,
+  AdminOrderFinanceSummaryProps,
+  AdminOrderFinanceRowProps,
+  AdminOrderFinanceTableProps,
+} from '../../../../types';
 
-interface FinanceTotals {
-  grossSales: number;
-  promoExpense: number;
-  cashInflow: number;
-  courierTotal: number;
-  netRevenue: number;
-}
-
-const AdminOrderFinanceSummary: React.FC<{ totals: FinanceTotals }> = ({ totals }) => {
+const AdminOrderFinanceSummary: React.FC<AdminOrderFinanceSummaryProps> = ({ totals }) => {
   const cards = [
     {
       title: 'Nilai Pesanan Kotor',
@@ -76,12 +74,6 @@ const AdminOrderFinanceSummary: React.FC<{ totals: FinanceTotals }> = ({ totals 
     </div>
   );
 };
-
-interface AdminOrderFinanceRowProps {
-  order: any;
-  rowNumber: number;
-  onOpenFinanceModal: (order: any) => void;
-}
 
 const AdminOrderFinanceRow: React.FC<AdminOrderFinanceRowProps> = ({
   order,
@@ -183,13 +175,6 @@ const AdminOrderFinanceRow: React.FC<AdminOrderFinanceRowProps> = ({
     </tr>
   );
 };
-
-interface AdminOrderFinanceTableProps {
-  orders: any[];
-  page: number;
-  limit: number;
-  onOpenFinanceModal: (order: any) => void;
-}
 
 export const AdminOrderFinanceTable: React.FC<AdminOrderFinanceTableProps> = ({
   orders,

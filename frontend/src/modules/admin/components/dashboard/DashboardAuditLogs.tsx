@@ -1,10 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Lock, Layers, Download } from 'lucide-react';
-import { AuditLogEntry, SecuritySummaryData } from '../../../../types';
-import { adminExportAuditLogsCsv, adminGetAuditLogs } from '../../services/adminApi';
+import {
+  AuditLogRowProps,
+  AdminCredentialCardProps,
+  DashboardAuditLogsProps,
+} from '../../../../types';
 import { getImageUrl } from '../../../../shared/utils/imageUrl';
 import { AdminPagination } from '../AdminPagination';
 import { DASHBOARD_AUDIT_LOG_COLUMNS } from '../../constants';
+import { useAdminDashboard } from '../../hooks/useAdminDashboard';
 
 const formatLogTimestamp = (dateStr: string) => {
   if (!dateStr) return '-';
@@ -34,7 +38,7 @@ const getStatusBadge = (statusCode?: number) => {
   return { label: `${statusCode} ERR`, color: 'text-rose-700 bg-rose-50 border-rose-200' };
 };
 
-const AuditLogRow: React.FC<{ log: AuditLogEntry }> = ({ log }) => {
+const AuditLogRow: React.FC<AuditLogRowProps> = ({ log }) => {
   const badge = getStatusBadge(log.status_code);
 
   return (
@@ -44,7 +48,7 @@ const AuditLogRow: React.FC<{ log: AuditLogEntry }> = ({ log }) => {
       </td>
       <td className="py-2.5 px-3 font-bold text-gray-900">{log.actor}</td>
       <td className="py-2.5 px-3 text-gray-700">{log.action}</td>
-      <td className="py-2.5 px-3 text-gray-500 max-w-[200px] truncate">{log.target}</td>
+      <td className="py-2.5 px-3 text-gray-500 max-w-50 truncate">{log.target}</td>
       <td className="py-2.5 px-3 text-center whitespace-nowrap">
         <span className="font-bold text-[10px] text-gray-900 font-mono">
           {badge.label}
@@ -54,60 +58,49 @@ const AuditLogRow: React.FC<{ log: AuditLogEntry }> = ({ log }) => {
   );
 };
 
-interface DashboardAuditLogsProps {
-  initialLogs: AuditLogEntry[];
-  securitySummary: SecuritySummaryData;
-}
+const AdminCredentialCard: React.FC<AdminCredentialCardProps> = ({ admin }) => (
+  <div className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3">
+    <div className="flex items-center gap-2.5 min-w-0">
+      {admin.avatar_url ? (
+        <img
+          src={getImageUrl(admin.avatar_url)}
+          alt={admin.name}
+          className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200"
+        />
+      ) : (
+        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-black text-xs flex items-center justify-center shrink-0">
+          {admin.name.slice(0, 2).toUpperCase()}
+        </div>
+      )}
+      <div className="min-w-0">
+        <h4 className="text-xs font-bold text-gray-900 truncate">{admin.name}</h4>
+        <p className="text-[10px] text-gray-400 font-mono truncate">{admin.email}</p>
+      </div>
+    </div>
+    <span
+      className={`px-2 py-0.5 rounded-md text-[9px] font-bold shrink-0 ${
+        admin.is_two_factor_enabled
+          ? 'bg-emerald-100 text-emerald-700'
+          : 'bg-gray-200 text-gray-700'
+      }`}
+    >
+      {admin.is_two_factor_enabled ? '2FA Aktif' : 'Admin'}
+    </span>
+  </div>
+);
 
-export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
-  initialLogs,
-  securitySummary,
-}) => {
-  const [logs, setLogs] = useState<AuditLogEntry[]>(initialLogs);
-  const [page, setPage] = useState(1);
-  const [limit] = useState(5);
-  const [totalLogs, setTotalLogs] = useState(initialLogs.length);
-  const [totalPages, setTotalPages] = useState(Math.max(1, Math.ceil(initialLogs.length / 5)));
-  const [downloading, setDownloading] = useState(false);
+export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = (props) => {
+  const adminHook = useAdminDashboard();
 
-  useEffect(() => {
-    if (page === 1 && initialLogs.length > 0) {
-      setLogs(initialLogs.slice(0, limit));
-      setTotalLogs(initialLogs.length);
-      setTotalPages(Math.max(1, Math.ceil(initialLogs.length / limit)));
-    }
-  }, [initialLogs, limit]);
-
-  const handlePageChange = async (newPage: number) => {
-    setPage(newPage);
-    try {
-      const res = await adminGetAuditLogs({ page: newPage, limit });
-      setLogs(res.logs);
-      setTotalLogs(res.total);
-      setTotalPages(res.totalPages);
-    } catch (err) {
-      console.error('Failed to paginate audit logs:', err);
-    }
-  };
-
-  const handleDownloadLogs = async () => {
-    try {
-      setDownloading(true);
-      const blob = await adminExportAuditLogsCsv();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `nexa-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Gagal mengunduh audit logs:', err);
-    } finally {
-      setDownloading(false);
-    }
-  };
+  const logs = props.logs || adminHook.auditLogs;
+  const page = props.page || adminHook.auditPage;
+  const limit = props.limit || adminHook.auditLimit;
+  const totalLogs = props.totalLogs !== undefined ? props.totalLogs : adminHook.auditTotal;
+  const totalPages = props.totalPages !== undefined ? props.totalPages : adminHook.auditTotalPages;
+  const downloading = props.downloading !== undefined ? props.downloading : adminHook.downloadingAuditLogs;
+  const handlePageChange = props.onPageChange || adminHook.handleAuditPageChange;
+  const handleDownloadLogs = props.onDownloadLogs || adminHook.handleDownloadAuditLogs;
+  const securitySummary = props.securitySummary || adminHook.dashboard.securitySummary;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-6">
@@ -126,43 +119,13 @@ export const DashboardAuditLogs: React.FC<DashboardAuditLogsProps> = ({
           </div>
 
           <div className="space-y-2.5">
-            {securitySummary.adminAccounts.length === 0 ? (
+            {(!securitySummary.adminAccounts || securitySummary.adminAccounts.length === 0) && (!securitySummary.admins || securitySummary.admins.length === 0) ? (
               <div className="p-4 text-center text-xs text-gray-400 font-label">
                 Tidak ada data akun admin.
               </div>
             ) : (
-              securitySummary.adminAccounts.map((admin) => (
-                <div
-                  key={admin.id}
-                  className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {admin.avatar_url ? (
-                      <img
-                        src={getImageUrl(admin.avatar_url)}
-                        alt={admin.name}
-                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-black text-xs flex items-center justify-center shrink-0">
-                        {admin.name.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-gray-900 truncate">{admin.name}</h4>
-                      <p className="text-[10px] text-gray-400 font-mono truncate">{admin.email}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[9px] font-bold shrink-0 ${
-                      admin.is_two_factor_enabled
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-gray-200 text-gray-700'
-                    }`}
-                  >
-                    {admin.is_two_factor_enabled ? '2FA Aktif' : 'Admin'}
-                  </span>
-                </div>
+              (securitySummary.adminAccounts || securitySummary.admins || []).map((admin) => (
+                <AdminCredentialCard key={admin.id} admin={admin} />
               ))
             )}
           </div>

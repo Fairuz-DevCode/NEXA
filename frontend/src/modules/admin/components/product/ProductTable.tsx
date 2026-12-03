@@ -3,15 +3,14 @@ import { Plus, Edit3, Trash2, Package, Search } from 'lucide-react';
 import { getImageUrl } from '../../../../shared/utils/imageUrl';
 import { Button } from '../../../../shared';
 import { AdminPagination } from '../AdminPagination';
-import { Product } from '../../../../types';
+import {
+  Product,
+  ProductTableRowProps,
+  ProductTableProps,
+  ProductTableToolbarProps,
+  ProductCategoryFilterTabsProps,
+} from '../../../../types';
 import { PRODUCT_TABLE_COLUMNS, PRODUCT_CATEGORY_TABS } from '../../constants';
-
-interface ProductTableRowProps {
-  product: Product;
-  rowNumber: number;
-  onOpenEdit: (product: Product) => void;
-  onDelete: (id: string | number) => void;
-}
 
 const ProductTableRow: React.FC<ProductTableRowProps> = ({
   product,
@@ -100,21 +99,80 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
   );
 };
 
-interface ProductTableProps {
-  filteredProducts: Product[];
-  totalItems: number;
-  totalPages: number;
-  page: number;
-  limit: number;
-  searchQuery: string;
-  selectedCategoryFilter: string;
-  onSearchChange: (value: string) => void;
-  onSelectCategoryFilter: (category: string) => void;
-  onOpenAdd: () => void;
-  onOpenEdit: (product: Product) => void;
-  onDelete: (id: string | number) => void;
-  onPageChange: (page: number) => void;
-}
+export const ProductTableToolbar: React.FC<ProductTableToolbarProps> = ({
+  totalItems,
+  searchQuery,
+  onSearchChange,
+  onOpenAdd,
+}) => (
+  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 pb-6 border-b border-gray-100">
+    <div>
+      <div className="flex items-center gap-2">
+        <Package className="w-5 h-5 text-black" />
+        <h2 className="text-xl font-extrabold font-headline text-gray-900">
+          Manajemen Produk & Matriks Stok Vault ({totalItems})
+        </h2>
+      </div>
+      <p className="text-xs text-gray-500 font-label mt-1">
+        Katalog konfirmasi rasio, harga alas floor price, dan alokasi gudang pusat.
+      </p>
+    </div>
+
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto justify-end">
+      <div className="relative w-full sm:w-64">
+        <input
+          type="text"
+          placeholder="Cari nama model, SKU, barcode..."
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-black outline-none"
+        />
+        <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+      </div>
+
+      <Button
+        type="button"
+        variant="blue"
+        size="md"
+        icon={Plus}
+        onClick={onOpenAdd}
+        className="rounded-xl text-xs shrink-0 whitespace-nowrap"
+      >
+        Tambah Produk
+      </Button>
+    </div>
+  </div>
+);
+
+export const ProductCategoryFilterTabs: React.FC<ProductCategoryFilterTabsProps> = ({
+  categories,
+  selectedCategory,
+  onSelectCategory,
+  totalItems,
+}) => (
+  <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div className="flex flex-wrap items-center gap-2">
+      {categories.map((cat, idx) => (
+        <button
+          key={idx}
+          type="button"
+          onClick={() => onSelectCategory(cat.split(' ')[0])}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold font-label transition-all cursor-pointer ${
+            selectedCategory === cat.split(' ')[0]
+              ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
+              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          }`}
+        >
+          {cat}
+        </button>
+      ))}
+    </div>
+
+    <div className="text-xs font-label text-gray-500 flex items-center gap-2">
+      <span>Total Database: {totalItems} Item</span>
+    </div>
+  </div>
+);
 
 export const ProductTable: React.FC<ProductTableProps> = ({
   filteredProducts,
@@ -133,66 +191,19 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 }) => {
   return (
     <>
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 pb-6 border-b border-gray-100">
-        <div>
-          <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-black" />
-            <h2 className="text-xl font-extrabold font-headline text-gray-900">
-              Manajemen Produk & Matriks Stok Vault ({totalItems})
-            </h2>
-          </div>
-          <p className="text-xs text-gray-500 font-label mt-1">
-            Katalog konfirmasi rasio, harga alas floor price, dan alokasi gudang pusat.
-          </p>
-        </div>
+      <ProductTableToolbar
+        totalItems={totalItems}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        onOpenAdd={onOpenAdd}
+      />
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto justify-end">
-          <div className="relative w-full sm:w-64">
-            <input
-              type="text"
-              placeholder="Cari nama model, SKU, barcode..."
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-black outline-none"
-            />
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
-          </div>
-
-          <Button
-            type="button"
-            variant="blue"
-            size="md"
-            icon={Plus}
-            onClick={onOpenAdd}
-            className="rounded-xl text-xs shrink-0 whitespace-nowrap"
-          >
-            Tambah Produk
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="flex flex-wrap items-center gap-2">
-          {PRODUCT_CATEGORY_TABS.map((cat, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => onSelectCategoryFilter(cat.split(' ')[0])}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold font-label transition-all cursor-pointer ${
-                selectedCategoryFilter === cat.split(' ')[0]
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="text-xs font-label text-gray-500 flex items-center gap-2">
-          <span>Total Database: {totalItems} Item</span>
-        </div>
-      </div>
+      <ProductCategoryFilterTabs
+        categories={PRODUCT_CATEGORY_TABS}
+        selectedCategory={selectedCategoryFilter}
+        onSelectCategory={onSelectCategoryFilter}
+        totalItems={totalItems}
+      />
 
       <div className="overflow-x-auto rounded-2xl border border-gray-200">
         <table className="w-full text-left text-xs font-body border-collapse">

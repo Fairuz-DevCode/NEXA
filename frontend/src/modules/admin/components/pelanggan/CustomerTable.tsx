@@ -1,14 +1,13 @@
 import React from 'react';
 import { Users, Mail, Phone, MapPin, Calendar } from 'lucide-react';
 import { AdminPagination } from '../AdminPagination';
-import { CustomerItem } from '../../../../types';
+import {
+  CustomerItem,
+  CustomerKpiCardsProps,
+  CustomerTableRowProps,
+  CustomerTableProps,
+} from '../../../../types';
 import { CUSTOMER_TABLE_COLUMNS } from '../../constants';
-
-interface CustomerKpiCardsProps {
-  totalRegistered: number;
-  activeCount: number;
-  totalSpent: number;
-}
 
 const CustomerKpiCards: React.FC<CustomerKpiCardsProps> = ({
   totalRegistered,
@@ -50,11 +49,6 @@ const CustomerKpiCards: React.FC<CustomerKpiCardsProps> = ({
     </div>
   );
 };
-
-interface CustomerTableRowProps {
-  customer: CustomerItem;
-  rowNumber: number;
-}
 
 const CustomerTableRow: React.FC<CustomerTableRowProps> = ({
   customer,
@@ -138,15 +132,6 @@ const CustomerTableRow: React.FC<CustomerTableRowProps> = ({
     </tr>
   );
 };
-
-interface CustomerTableProps {
-  customers: CustomerItem[];
-  custPage: number;
-  custLimit: number;
-  custTotal: number;
-  custTotalPages: number;
-  onPageChange: (page: number) => void;
-}
 
 export const CustomerTable: React.FC<CustomerTableProps> = ({
   customers,

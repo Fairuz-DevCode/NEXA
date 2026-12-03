@@ -2,38 +2,14 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, Bell, X, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../../auth';
+import {
+  AdminGlobalHeaderProps,
+  SearchDropdownProps,
+  NotificationPopoverProps,
+} from '../../../../types';
 
-interface SearchResult {
-  query: string;
-  products: Array<{ id: number; name: string; sku: string }>;
-  orders: Array<{ id: number; order_number: string; status: string }>;
-  users: Array<{ id: number; name: string; email: string }>;
-}
-
-interface Notification {
-  id: string;
-  type: 'order' | 'stock' | 'security';
-  title: string;
-  description: string;
-}
-
-interface AdminGlobalHeaderProps {
-  searchQuery?: string;
-  setSearchQuery?: (val: string) => void;
-  searchResults?: SearchResult | null;
-  notifications?: Notification[];
-  onRefresh?: () => void;
-  refreshing?: boolean;
-}
 
 // ─── Sub-components ────────────────────────────────────────────────────────────
-
-interface SearchDropdownProps {
-  searchQuery: string;
-  searchResults: SearchResult;
-  setSearchQuery: (val: string) => void;
-  navigate: (path: string) => void;
-}
 
 const SearchDropdown: React.FC<SearchDropdownProps> = ({ searchQuery, searchResults, setSearchQuery, navigate }) => {
   const hasMatches =
@@ -100,19 +76,6 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ searchQuery, searchResu
   );
 };
 
-interface NotificationItem {
-  id: string;
-  type: 'order' | 'stock' | 'security';
-  title: string;
-  description: string;
-}
-
-interface NotificationPopoverProps {
-  notifications: NotificationItem[];
-  onClose: () => void;
-  navigate: (path: string) => void;
-}
-
 const NotificationPopover: React.FC<NotificationPopoverProps> = ({ notifications, onClose, navigate }) => (
   <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl border border-gray-200 shadow-xl z-40 p-3">
     <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100">
@@ -156,10 +119,14 @@ export const AdminGlobalHeader: React.FC<AdminGlobalHeaderProps> = ({
   notifications = [],
   onRefresh,
   refreshing = false,
+  isNotifOpen: propIsNotifOpen,
+  setIsNotifOpen: propSetIsNotifOpen,
 }) => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [internalIsNotifOpen, setInternalIsNotifOpen] = useState(false);
+  const isNotifOpen = propIsNotifOpen !== undefined ? propIsNotifOpen : internalIsNotifOpen;
+  const setIsNotifOpen = propSetIsNotifOpen || setInternalIsNotifOpen;
 
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-xs relative">
@@ -218,7 +185,7 @@ export const AdminGlobalHeader: React.FC<AdminGlobalHeaderProps> = ({
         <div className="relative">
           <button
             type="button"
-            onClick={() => setIsNotifOpen((prev) => !prev)}
+            onClick={() => setIsNotifOpen(!isNotifOpen)}
             className="relative p-2.5 bg-gray-50 hover:bg-gray-100 rounded-full border border-gray-100 text-gray-600 transition-colors cursor-pointer"
           >
             <Bell className="w-4 h-4" />

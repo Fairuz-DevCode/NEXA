@@ -1,19 +1,14 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Search,
-  Bell,
   LayoutDashboard,
   Box,
   ShoppingBasket,
   Tag,
   Users,
-  RefreshCw,
   AlertCircle,
-  X,
 } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
-import { useAuth } from '../../auth';
 import ManageProduct from './ManageProduct';
 import ManageOrders from './ManageOrders';
 import ManageDiscount from './ManageDiscount';
@@ -45,34 +40,18 @@ export const Dashboard: React.FC = () => {
     searchQuery,
     setSearchQuery,
     refresh,
+    activeTab,
+    ordersSubTab,
+    isNotifOpen,
+    setIsNotifOpen,
+    handleTabChange,
+    handleOpenOrders,
   } = useAdminDashboard();
-
-  const { currentUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'discounts' | 'customers'>('overview');
-  const [ordersSubTab, setOrdersSubTab] = useState<'logistics' | 'finance'>('logistics');
-  const [isNotifOpen, setIsNotifOpen] = useState(false);
 
   if (loading) return <LoadingSpinner text="Memuat Pusat Komando Admin..." />;
 
   const notifications = dashboard?.notifications || [];
   const searchResults = dashboard?.searchResults;
-  const hasSearchMatches =
-    searchResults &&
-    (searchResults.products.length > 0 ||
-      searchResults.orders.length > 0 ||
-      searchResults.users.length > 0);
-
-  const handleTabChange = (tab: 'overview' | 'products' | 'orders' | 'discounts' | 'customers') => {
-    setActiveTab(tab);
-    if (tab === 'overview') {
-      refresh();
-    }
-  };
-
-  const handleOpenOrders = (subTab: 'logistics' | 'finance' = 'logistics') => {
-    setOrdersSubTab(subTab);
-    handleTabChange('orders');
-  };
 
   return (
     <div className="min-h-screen bg-[#f4f7f9] text-gray-900 py-6 font-body">
@@ -86,6 +65,8 @@ export const Dashboard: React.FC = () => {
           notifications={notifications}
           onRefresh={refresh}
           refreshing={refreshing}
+          isNotifOpen={isNotifOpen}
+          setIsNotifOpen={setIsNotifOpen}
         />
 
         {/* Error Banner if API request failed */}

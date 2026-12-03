@@ -1,7 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { adminGetOrders, adminUpdateShipping, adminUpdateOrderStatus } from '../services/adminApi';
 
-export const useManageOrders = () => {
+export const useManageOrders = (defaultSubTab?: 'logistics' | 'finance') => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab') as 'logistics' | 'finance' | null;
+
+  const [activeSubTab, setActiveSubTab] = useState<'logistics' | 'finance'>(
+    defaultSubTab || (urlTab === 'finance' ? 'finance' : 'logistics')
+  );
+
   const [orders, setOrders] = useState<any[]>([]);
   const [totalOrders, setTotalOrders] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
@@ -13,7 +21,10 @@ export const useManageOrders = () => {
 
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [financeOrder, setFinanceOrder] = useState<any>(null);
+
   const [shippingForm, setShippingForm] = useState({
     courier: 'JNE',
     tracking_number: '',
@@ -21,6 +32,27 @@ export const useManageOrders = () => {
   });
   const [statusForm, setStatusForm] = useState('pending');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (defaultSubTab) {
+      setActiveSubTab(defaultSubTab);
+    } else if (urlTab) {
+      setActiveSubTab(urlTab === 'finance' ? 'finance' : 'logistics');
+    }
+  }, [defaultSubTab, urlTab]);
+
+  const handleSubTabChange = (tab: 'logistics' | 'finance') => {
+    setActiveSubTab(tab);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tab === 'finance') {
+        next.set('tab', 'finance');
+      } else {
+        next.delete('tab');
+      }
+      return next;
+    });
+  };
 
   const mapFilterToStatus = (filter: string) => {
     switch (filter) {
@@ -95,6 +127,11 @@ export const useManageOrders = () => {
     setIsStatusModalOpen(true);
   };
 
+  const handleOpenFinanceModal = (order: any) => {
+    setFinanceOrder(order);
+    setIsFinanceModalOpen(true);
+  };
+
   const handleUpdateShipping = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
@@ -142,6 +179,9 @@ export const useManageOrders = () => {
   };
 
   return {
+    activeSubTab,
+    setActiveSubTab,
+    handleSubTabChange,
     orders,
     totalOrders,
     loading,
@@ -157,7 +197,10 @@ export const useManageOrders = () => {
     setIsShippingModalOpen,
     isStatusModalOpen,
     setIsStatusModalOpen,
+    isFinanceModalOpen,
+    setIsFinanceModalOpen,
     selectedOrder,
+    financeOrder,
     shippingForm,
     setShippingForm,
     statusForm,
@@ -165,9 +208,12 @@ export const useManageOrders = () => {
     submitting,
     handleOpenShippingModal,
     handleOpenStatusModal,
+    handleOpenFinanceModal,
     handleUpdateShipping,
     handleUpdateStatus,
     handleQuickStatusChange,
     loadOrders,
   };
 };
+
+export default useManageOrders;

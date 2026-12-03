@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect } from 'react';
 import {
   MapPin,
   Plus,
@@ -14,17 +14,16 @@ import {
 import Modal from '../../../../shared/components/Modal';
 import { MapPinPicker, SelectedLocationData } from '../../../../shared/components/MapPinPicker';
 import { MiniMapPreview } from '../../../../shared/components/MiniMapPreview';
-import { useToast } from '../../../../shared/components/Toast';
+import { useAdminDashboard } from '../../hooks/useAdminDashboard';
 import {
-  adminCreateStoreBranch,
-  adminDeleteStoreBranch,
-  adminGetStoreAddress,
-  adminSetPrimaryStoreBranch,
-  adminToggleStoreBranch,
-  adminUpdateStoreAddress,
-  adminUpdateStoreBranch,
-} from '../../services/adminApi';
-import { StoreAddressData } from '../../../../types';
+  StoreAddressData,
+  BranchFilter,
+  StoreBranchesTabProps,
+  BranchStatusBadgeProps,
+  BranchLocationPinProps,
+  BranchCardProps,
+  BranchFormProps,
+} from '../../../../types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -45,19 +44,8 @@ const EMPTY_BRANCH_FORM: StoreAddressData = {
 };
 
 const BRANCH_FILTER_TABS = ['Semua', 'Utama', 'Aktif'] as const;
-type BranchFilter = typeof BRANCH_FILTER_TABS[number];
-
-interface StoreBranchesTabProps {
-  defaultContactName?: string;
-  defaultContactPhone?: string;
-}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
-
-interface BranchStatusBadgeProps {
-  is_primary: boolean;
-  is_active: boolean;
-}
 
 const BranchStatusBadge: React.FC<BranchStatusBadgeProps> = ({ is_primary, is_active }) => (
   <div className="flex flex-wrap items-center gap-2">
@@ -78,11 +66,6 @@ const BranchStatusBadge: React.FC<BranchStatusBadgeProps> = ({ is_primary, is_ac
   </div>
 );
 
-interface BranchLocationPinProps {
-  latitude: number | null;
-  longitude: number | null;
-}
-
 const BranchLocationPin: React.FC<BranchLocationPinProps> = ({ latitude, longitude }) => {
   if (latitude && longitude) {
     return (
@@ -99,14 +82,6 @@ const BranchLocationPin: React.FC<BranchLocationPinProps> = ({ latitude, longitu
     </span>
   );
 };
-
-interface BranchCardProps {
-  branch: StoreAddressData;
-  onEdit: (b: StoreAddressData) => void;
-  onToggle: (id: number) => void;
-  onDelete: (id: number, name: string) => void;
-  onSetPrimary: (id: number) => void;
-}
 
 const BranchCard: React.FC<BranchCardProps> = ({ branch: b, onEdit, onToggle, onDelete, onSetPrimary }) => (
   <div
@@ -192,17 +167,6 @@ const BranchCard: React.FC<BranchCardProps> = ({ branch: b, onEdit, onToggle, on
     </div>
   </div>
 );
-
-interface BranchFormProps {
-  form: StoreAddressData;
-  setForm: React.Dispatch<React.SetStateAction<StoreAddressData>>;
-  saving: boolean;
-  formError: string | null;
-  editingBranchId: number | null;
-  onOpenMap: () => void;
-  onCancel: () => void;
-  onSubmit: (e: React.FormEvent) => void;
-}
 
 const BranchForm: React.FC<BranchFormProps> = ({
   form, setForm, saving, formError, editingBranchId, onOpenMap, onCancel, onSubmit,
@@ -360,123 +324,43 @@ export const StoreBranchesTab: React.FC<StoreBranchesTabProps> = ({
   defaultContactName = '',
   defaultContactPhone = '',
 }) => {
-  const toast = useToast();
-  const [branches, setBranches] = useState<StoreAddressData[]>([]);
-  const [storeConfigured, setStoreConfigured] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [branchFilter, setBranchFilter] = useState<BranchFilter>('Semua');
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [isMapOpen, setIsMapOpen] = useState(false);
-  const [editingBranchId, setEditingBranchId] = useState<number | null>(null);
-  const [form, setForm] = useState<StoreAddressData>(EMPTY_BRANCH_FORM);
+  const {
+    branches,
+    storeConfigured,
+    branchSearchTerm: searchTerm,
+    setBranchSearchTerm: setSearchTerm,
+    branchFilter,
+    setBranchFilter,
+    branchLoading: loading,
+    branchSaving: saving,
+    branchFormError: formError,
+    isBranchModalOpen: isFormModalOpen,
+    setIsBranchModalOpen: setIsFormModalOpen,
+    isBranchMapOpen: isMapOpen,
+    setIsBranchMapOpen: setIsMapOpen,
+    editingBranchId,
+    branchForm: form,
+    setBranchForm: setForm,
+    loadBranches,
+    handleOpenBranchCreate,
+    handleOpenBranchEdit,
+    handleBranchMapSelect: handleMapSelect,
+    handleSaveBranch: handleSubmit,
+    handleSetPrimaryBranch: handleSetPrimary,
+    handleToggleBranch: handleToggleActive,
+    handleDeleteBranch: handleDelete,
+  } = useAdminDashboard();
 
-  const syncBranches = (res: any) => {
-    setBranches(res.addresses || (res.address ? [res.address] : []));
-    setStoreConfigured(Boolean(res.is_configured));
-  };
-
-  const loadBranches = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await adminGetStoreAddress();
-      syncBranches(res);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Gagal memuat daftar cabang toko');
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
-  useEffect(() => { loadBranches(); }, [loadBranches]);
+  useEffect(() => {
+    loadBranches();
+  }, [loadBranches]);
 
   const handleOpenCreate = () => {
-    setFormError(null);
-    setEditingBranchId(null);
-    setForm({ ...EMPTY_BRANCH_FORM, contact_name: defaultContactName, contact_phone: defaultContactPhone, is_primary: branches.length === 0 });
-    setIsFormModalOpen(true);
+    handleOpenBranchCreate(defaultContactName, defaultContactPhone);
   };
 
   const handleOpenEdit = (branch: StoreAddressData) => {
-    setFormError(null);
-    setEditingBranchId(branch.id || null);
-    setForm({ ...EMPTY_BRANCH_FORM, ...branch, district: branch.district || '' });
-    setIsFormModalOpen(true);
-  };
-
-  const handleMapSelect = (data: SelectedLocationData) => {
-    setForm((prev) => ({
-      ...prev,
-      latitude: data.latitude,
-      longitude: data.longitude,
-      street_address: data.street_address || prev.street_address,
-      city: data.city || prev.city,
-      postal_code: data.postal_code || prev.postal_code,
-    }));
-    setIsMapOpen(false);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      setSaving(true);
-      setFormError(null);
-      let res;
-      try {
-        res = editingBranchId
-          ? await adminUpdateStoreBranch(editingBranchId, form)
-          : await adminCreateStoreBranch(form);
-      } catch (apiErr: any) {
-        if (apiErr?.response?.status === 404 && ((!editingBranchId && branches.length === 0) || (editingBranchId !== null && branches.length <= 1))) {
-          res = await adminUpdateStoreAddress(form);
-        } else {
-          throw apiErr;
-        }
-      }
-      syncBranches(res);
-      setIsFormModalOpen(false);
-      toast.success(editingBranchId ? 'Data cabang toko berhasil diperbarui' : 'Cabang toko baru berhasil ditambahkan');
-    } catch (err: any) {
-      const status = err?.response?.status;
-      const msg =
-        status === 404
-          ? 'Endpoint multi-cabang (/api/admin/store-addresses) belum aktif di container backend (404). Jalankan: docker compose up -d --build backend'
-          : err?.response?.data?.message || err?.message || 'Gagal menyimpan cabang toko';
-      setFormError(msg);
-      toast.error(msg);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSetPrimary = async (id: number) => {
-    try {
-      syncBranches(await adminSetPrimaryStoreBranch(id));
-      toast.success('Cabang utama berhasil diperbarui');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Gagal mengubah cabang utama');
-    }
-  };
-
-  const handleToggleActive = async (id: number) => {
-    try {
-      syncBranches(await adminToggleStoreBranch(id));
-      toast.success('Status keaktifan cabang diperbarui');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Gagal mengubah status cabang');
-    }
-  };
-
-  const handleDelete = async (id: number, name: string) => {
-    if (!window.confirm(`Hapus cabang "${name}" secara permanen?`)) return;
-    try {
-      syncBranches(await adminDeleteStoreBranch(id));
-      toast.success(`Cabang "${name}" dihapus`);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Gagal menghapus cabang');
-    }
+    handleOpenBranchEdit(branch);
   };
 
   const displayedBranches = branches.filter((b) => {

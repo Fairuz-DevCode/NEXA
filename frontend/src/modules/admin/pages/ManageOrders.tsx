@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React from 'react';
 import { ShoppingBag, Search, Truck, ReceiptText } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import { useManageOrders } from '../hooks/useManageOrders';
@@ -19,10 +18,9 @@ interface ManageOrdersProps {
 }
 
 export const ManageOrders: React.FC<ManageOrdersProps> = ({ embedded = false, defaultSubTab }) => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab') as 'logistics' | 'finance' | null;
-
   const {
+    activeSubTab,
+    handleSubTabChange,
     orders,
     totalOrders,
     page,
@@ -36,46 +34,18 @@ export const ManageOrders: React.FC<ManageOrdersProps> = ({ embedded = false, de
     setSearchTerm,
     isStatusModalOpen,
     setIsStatusModalOpen,
+    isFinanceModalOpen,
+    setIsFinanceModalOpen,
     selectedOrder,
+    financeOrder,
     statusForm,
     setStatusForm,
     submitting,
     handleOpenStatusModal,
+    handleOpenFinanceModal,
     handleUpdateStatus,
     handleQuickStatusChange,
-  } = useManageOrders();
-
-  const [financeOrder, setFinanceOrder] = useState<any>(null);
-  const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
-  const [activeSubTab, setActiveSubTab] = useState<'logistics' | 'finance'>(
-    defaultSubTab || (urlTab === 'finance' ? 'finance' : 'logistics')
-  );
-
-  useEffect(() => {
-    if (defaultSubTab) {
-      setActiveSubTab(defaultSubTab);
-    } else if (urlTab) {
-      setActiveSubTab(urlTab === 'finance' ? 'finance' : 'logistics');
-    }
-  }, [defaultSubTab, urlTab]);
-
-  const handleSubTabChange = (tab: 'logistics' | 'finance') => {
-    setActiveSubTab(tab);
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (tab === 'finance') {
-        next.set('tab', 'finance');
-      } else {
-        next.delete('tab');
-      }
-      return next;
-    });
-  };
-
-  const handleOpenFinanceModal = (order: any) => {
-    setFinanceOrder(order);
-    setIsFinanceModalOpen(true);
-  };
+  } = useManageOrders(defaultSubTab);
 
   const pageContent = (
     <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200/90 shadow-xl shadow-gray-200/40 mb-8 font-body">
@@ -100,51 +70,44 @@ export const ManageOrders: React.FC<ManageOrdersProps> = ({ embedded = false, de
             placeholder="Cari order, pelanggan, resi..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-black outline-none"
+            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-black outline-none font-body"
           />
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
         </div>
       </div>
 
-      {/* Sub-Tab Navigation (Konsep A: Pemisahan Operasional vs Finansial) */}
-      <div className="flex items-center gap-2 mb-6">
+      {/* Navigasi Sub-Tab: Logistik & Pengiriman vs Rekap Keuangan */}
+      <div className="flex items-center gap-2 mb-5 p-1 bg-gray-100/80 rounded-2xl w-fit">
         <button
           type="button"
           onClick={() => handleSubTabChange('logistics')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold font-headline transition cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeSubTab === 'logistics'
-              ? 'bg-gray-900 text-white shadow-sm'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              ? 'bg-white text-blue-600 shadow-xs'
+              : 'text-gray-500 hover:text-gray-900'
           }`}
         >
-          <Truck size={14} />
-          <span>Operasional & Pengiriman</span>
-          <span className="text-[10px] bg-white/20 px-1.5 py-0.2 rounded-full font-mono">
-            {totalOrders}
-          </span>
+          <Truck className="w-3.5 h-3.5" />
+          <span>Fulfillment & Logistik ({totalOrders})</span>
         </button>
-
         <button
           type="button"
           onClick={() => handleSubTabChange('finance')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold font-headline transition cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeSubTab === 'finance'
-              ? 'bg-gray-900 text-white shadow-sm'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              ? 'bg-white text-blue-600 shadow-xs'
+              : 'text-gray-500 hover:text-gray-900'
           }`}
         >
-          <ReceiptText size={14} />
-          <span>Rekap Finansial & Promo</span>
-          <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-mono font-bold">
-            Keuangan
-          </span>
+          <ReceiptText className="w-3.5 h-3.5" />
+          <span>Finansial & Setoran Toko</span>
         </button>
       </div>
 
       {activeSubTab === 'logistics' ? (
         <>
-          {/* Status Filter Tabs untuk Operasional */}
-          <div className="flex flex-wrap items-center gap-2 mb-6">
+          {/* Quick Filter Tabs Status Pesanan */}
+          <div className="flex flex-wrap items-center gap-2 mb-5">
             {ADMIN_ORDER_FILTER_TABS.map((tab) => (
               <button
                 key={tab}
@@ -156,19 +119,18 @@ export const ManageOrders: React.FC<ManageOrdersProps> = ({ embedded = false, de
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                {tab === 'Semua' ? 'Semua Pesanan' : tab}
+                {tab === 'Semua' ? 'Semua Status' : tab}
               </button>
             ))}
           </div>
 
-          {/* Logistics Orders Table */}
+          {/* Table Area */}
           {loading ? (
             <LoadingSpinner text="Memuat daftar pesanan..." />
           ) : orders.length === 0 ? (
             <div className="py-12 text-center text-gray-500">
               <ShoppingBag className="w-12 h-12 mx-auto text-gray-300 mb-2" />
               <p className="font-bold text-sm">Tidak ada pesanan ditemukan</p>
-              <p className="text-xs text-gray-400">Coba ubah filter atau kata kunci pencarian Anda.</p>
             </div>
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-gray-200">

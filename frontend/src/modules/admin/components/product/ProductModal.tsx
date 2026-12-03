@@ -2,15 +2,7 @@ import React from 'react';
 import { Trash2 } from 'lucide-react';
 import Modal from '../../../../shared/components/Modal';
 import { Button } from '../../../../shared';
-import { Category } from '../../../../types';
-
-interface ProductVariantRowProps {
-  variant: { size: string; stock: number };
-  index: number;
-  isRemovable: boolean;
-  onChange: (index: number, field: string, value: any) => void;
-  onRemove: (index: number) => void;
-}
+import { Category, ProductVariantRowProps, ProductModalProps } from '../../../../types';
 
 const ProductVariantRow: React.FC<ProductVariantRowProps> = ({
   variant,
@@ -47,31 +39,6 @@ const ProductVariantRow: React.FC<ProductVariantRowProps> = ({
     </div>
   );
 };
-
-interface ProductModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  editingId: number | string | null;
-  form: {
-    category_id: string;
-    name: string;
-    price: string;
-    gender: string;
-    sku: string;
-    slug: string;
-    description: string;
-    img_url: string;
-    variants: { size: string; stock: number }[];
-  };
-  setForm: React.Dispatch<React.SetStateAction<any>>;
-  categories: Category[];
-  setSelectedFile: (file: File | null) => void;
-  submitting: boolean;
-  onSubmit: (e: React.FormEvent) => void;
-  onVariantChange: (index: number, field: string, value: any) => void;
-  onAddVariantRow: () => void;
-  onRemoveVariantRow: (index: number) => void;
-}
 
 export const ProductModal: React.FC<ProductModalProps> = ({
   isOpen,

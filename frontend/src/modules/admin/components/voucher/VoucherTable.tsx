@@ -2,14 +2,12 @@ import React from 'react';
 import { AlertCircle, RefreshCw, Edit3, Trash2 } from 'lucide-react';
 import { VoucherItem, VOUCHER_TABLE_COLUMNS, VOUCHER_FILTER_TABS } from '../../constants';
 import { AdminPagination } from '../AdminPagination';
-
-interface VoucherTableRowProps {
-  voucher: VoucherItem;
-  rowNumber: number;
-  onToggleStatus: (id: number) => void;
-  onOpenEdit: (voucher: VoucherItem) => void;
-  onDelete: (id: number, code: string) => void;
-}
+import {
+  VoucherTableRowProps,
+  VoucherTableProps,
+  VoucherFilterTabsProps,
+  VoucherTableErrorStateProps,
+} from '../../../../types';
 
 const VoucherTableRow: React.FC<VoucherTableRowProps> = ({
   voucher,
@@ -120,21 +118,53 @@ const VoucherTableRow: React.FC<VoucherTableRowProps> = ({
   );
 };
 
-interface VoucherTableProps {
-  displayedVouchers: VoucherItem[];
-  filterStatus: 'Semua' | 'Aktif' | 'Nonaktif';
-  onFilterStatusChange: (status: 'Semua' | 'Aktif' | 'Nonaktif') => void;
-  page: number;
-  limit: number;
-  totalItems: number;
-  totalPages: number;
-  error: string | null;
-  onPageChange: (page: number) => void;
-  onRetry: () => void;
-  onToggleStatus: (id: number) => void;
-  onOpenEdit: (voucher: VoucherItem) => void;
-  onDelete: (id: number, code: string) => void;
-}
+export const VoucherFilterTabs: React.FC<VoucherFilterTabsProps> = ({
+  filterStatus,
+  onFilterStatusChange,
+  tabs,
+}) => (
+  <div className="flex flex-wrap items-center gap-2 mb-6">
+    {tabs.map((tab) => (
+      <button
+        key={tab}
+        type="button"
+        onClick={() => onFilterStatusChange(tab)}
+        className={`px-3 py-1.5 rounded-full text-xs font-bold font-label transition-all cursor-pointer ${
+          filterStatus === tab
+            ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
+            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+        }`}
+      >
+        {tab === 'Semua' ? 'Semua Voucher' : tab}
+      </button>
+    ))}
+  </div>
+);
+
+export const VoucherTableErrorState: React.FC<VoucherTableErrorStateProps> = ({
+  error,
+  onRetry,
+  colSpan,
+}) => (
+  <tr>
+    <td colSpan={colSpan} className="py-10 px-4 text-center">
+      <div className="inline-flex flex-col items-center gap-3 max-w-md mx-auto">
+        <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+          <AlertCircle className="w-5 h-5" />
+        </div>
+        <p className="text-xs font-bold text-rose-700 leading-relaxed">{error}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Coba Muat Ulang</span>
+        </button>
+      </div>
+    </td>
+  </tr>
+);
 
 export const VoucherTable: React.FC<VoucherTableProps> = ({
   displayedVouchers,
@@ -153,22 +183,11 @@ export const VoucherTable: React.FC<VoucherTableProps> = ({
 }) => {
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 mb-6">
-        {VOUCHER_FILTER_TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => onFilterStatusChange(tab)}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold font-label transition-all cursor-pointer ${
-              filterStatus === tab
-                ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-          >
-            {tab === 'Semua' ? 'Semua Voucher' : tab}
-          </button>
-        ))}
-      </div>
+      <VoucherFilterTabs
+        filterStatus={filterStatus}
+        onFilterStatusChange={onFilterStatusChange}
+        tabs={VOUCHER_FILTER_TABS}
+      />
 
       <div className="overflow-x-auto rounded-2xl border border-gray-200">
         <table className="w-full text-left text-xs font-body border-collapse">
@@ -188,24 +207,11 @@ export const VoucherTable: React.FC<VoucherTableProps> = ({
           </thead>
           <tbody className="divide-y divide-gray-100 bg-white">
             {error ? (
-              <tr>
-                <td colSpan={VOUCHER_TABLE_COLUMNS.length} className="py-10 px-4 text-center">
-                  <div className="inline-flex flex-col items-center gap-3 max-w-md mx-auto">
-                    <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
-                      <AlertCircle className="w-5 h-5" />
-                    </div>
-                    <p className="text-xs font-bold text-rose-700 leading-relaxed">{error}</p>
-                    <button
-                      type="button"
-                      onClick={onRetry}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Coba Muat Ulang</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
+              <VoucherTableErrorState
+                error={error}
+                onRetry={onRetry}
+                colSpan={VOUCHER_TABLE_COLUMNS.length}
+              />
             ) : displayedVouchers.length === 0 ? (
               <tr>
                 <td colSpan={VOUCHER_TABLE_COLUMNS.length} className="py-10 text-center text-gray-400 font-label">

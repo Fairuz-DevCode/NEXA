@@ -8,5 +8,6 @@ export * from './hooks/useAdminDashboard';
 export * from './hooks/useManageProducts';
 export * from './hooks/useManageOrders';
 export * from './hooks/useManageDiscounts';
+export * from './hooks/useManageCustomers';
 export * from './services/adminApi';
 export * from './constants';

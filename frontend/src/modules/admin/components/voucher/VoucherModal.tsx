@@ -1,23 +1,37 @@
 import React from 'react';
 import Modal from '../../../../shared/components/Modal';
 import { Button } from '../../../../shared';
+import { VoucherModalProps, VoucherInputFieldProps } from '../../../../types';
 
-interface VoucherModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  editingVoucherId: number | null;
-  voucherForm: {
-    code: string;
-    desc: string;
-    type: string;
-    discount: string;
-    quota: string;
-    period: string;
-  };
-  setVoucherForm: React.Dispatch<React.SetStateAction<any>>;
-  submitting: boolean;
-  onSubmit: (e: React.FormEvent) => void;
-}
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+export const VoucherInputField: React.FC<VoucherInputFieldProps> = ({
+  label,
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+  required = false,
+  uppercase = false,
+  min,
+}) => (
+  <div>
+    <label className="block text-xs font-label font-bold text-gray-700 mb-1">{label}</label>
+    <input
+      type={type}
+      required={required}
+      min={min}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(uppercase ? e.target.value.toUpperCase() : e.target.value)}
+      className={`w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none ${
+        uppercase ? 'font-mono font-bold uppercase' : ''
+      }`}
+    />
+  </div>
+);
+
+// ─── Main Export ───────────────────────────────────────────────────────────────
 
 export const VoucherModal: React.FC<VoucherModalProps> = ({
   isOpen,
@@ -35,29 +49,22 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
       title={editingVoucherId ? 'Edit Konfigurasi Voucher' : 'Buat Voucher Kampanye Baru'}
     >
       <form onSubmit={onSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-label font-bold text-gray-700 mb-1">Kode Voucher</label>
-          <input
-            type="text"
-            required
-            placeholder="e.g. STRT50 / FLASHDEAL"
-            value={voucherForm.code}
-            onChange={(e) => setVoucherForm({ ...voucherForm, code: e.target.value.toUpperCase() })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm font-mono font-bold uppercase focus:ring-1 focus:ring-black outline-none"
-          />
-        </div>
+        <VoucherInputField
+          label="Kode Voucher"
+          required
+          placeholder="e.g. STRT50 / FLASHDEAL"
+          value={voucherForm.code}
+          onChange={(val) => setVoucherForm({ ...voucherForm, code: val })}
+          uppercase
+        />
 
-        <div>
-          <label className="block text-xs font-label font-bold text-gray-700 mb-1">Deskripsi Kampanye</label>
-          <input
-            type="text"
-            required
-            placeholder="e.g. Diskon Spesial Gajian Akhir Tahun"
-            value={voucherForm.desc}
-            onChange={(e) => setVoucherForm({ ...voucherForm, desc: e.target.value })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none"
-          />
-        </div>
+        <VoucherInputField
+          label="Deskripsi Kampanye"
+          required
+          placeholder="e.g. Diskon Spesial Gajian Akhir Tahun"
+          value={voucherForm.desc}
+          onChange={(val) => setVoucherForm({ ...voucherForm, desc: val })}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -73,42 +80,31 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-label font-bold text-gray-700 mb-1">Nilai Potongan</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. 20% (Max 200rb) / Rp 50.000"
-              value={voucherForm.discount}
-              onChange={(e) => setVoucherForm({ ...voucherForm, discount: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none"
-            />
-          </div>
+          <VoucherInputField
+            label="Nilai Potongan"
+            required
+            placeholder="e.g. 20% (Max 200rb) / Rp 50.000"
+            value={voucherForm.discount}
+            onChange={(val) => setVoucherForm({ ...voucherForm, discount: val })}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-label font-bold text-gray-700 mb-1">Kuota Pemakaian</label>
-            <input
-              type="number"
-              min="1"
-              placeholder="Kosongkan = Tak Terbatas"
-              value={voucherForm.quota}
-              onChange={(e) => setVoucherForm({ ...voucherForm, quota: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none"
-            />
-          </div>
+          <VoucherInputField
+            label="Kuota Pemakaian"
+            type="number"
+            min="1"
+            placeholder="Kosongkan = Tak Terbatas"
+            value={voucherForm.quota}
+            onChange={(val) => setVoucherForm({ ...voucherForm, quota: val })}
+          />
 
-          <div>
-            <label className="block text-xs font-label font-bold text-gray-700 mb-1">Periode Aktif</label>
-            <input
-              type="text"
-              placeholder="e.g. 1 Des - 31 Des 2026 / Always On"
-              value={voucherForm.period}
-              onChange={(e) => setVoucherForm({ ...voucherForm, period: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none"
-            />
-          </div>
+          <VoucherInputField
+            label="Periode Aktif"
+            placeholder="e.g. 1 Des - 31 Des 2026 / Always On"
+            value={voucherForm.period}
+            onChange={(val) => setVoucherForm({ ...voucherForm, period: val })}
+          />
         </div>
 
         <Button

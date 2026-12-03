@@ -9,26 +9,10 @@ import {
   redSparklineConfig,
   amberSparklineConfig,
 } from '../../constants';
-import { DashboardStatsData, SparklinePoint } from '../../../../types';
-
-interface StatCardItemProps {
-  title: string;
-  amount: string;
-  sparklineData: SparklinePoint[];
-  sparklineConfig: ChartConfig;
-  sparklineColor: string;
-  gradientId: string;
-  changePercent: number;
-  changePositive: boolean;
-  changeLabel?: string;
-  subText: string;
-  icon: React.ComponentType<{ className?: string }>;
-  iconBg: string;
-  cardBg?: string;
-  isDark?: boolean;
-  actionText?: string;
-  onAction?: () => void;
-}
+import {
+  StatCardItemProps,
+  DashboardStatCardsProps,
+} from '../../../../types';
 
 const StatCardItem: React.FC<StatCardItemProps> = ({
   title,
@@ -121,13 +105,6 @@ const StatCardItem: React.FC<StatCardItemProps> = ({
   );
 };
 
-interface DashboardStatCardsProps {
-  stats: DashboardStatsData;
-  onNavigateToCustomers?: () => void;
-  onNavigateToOrders?: (subTab?: 'logistics' | 'finance') => void;
-  onNavigateToProducts?: () => void;
-}
-
 export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
   stats,
   onNavigateToOrders,
@@ -151,6 +128,11 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
     }
   };
 
+  const revenueChange = stats.revenueChange ?? stats.revenueGrowth ?? 0;
+  const ordersChange = stats.ordersChange ?? stats.ordersGrowth ?? 0;
+  const productsChange = stats.productsChange ?? stats.productsGrowth ?? 0;
+  const promoExpense = stats.promoExpense ?? stats.totalPromoExpense ?? 0;
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
       <StatCardItem
@@ -160,8 +142,8 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
         sparklineConfig={whiteSparklineConfig}
         sparklineColor="#ffffff"
         gradientId="revGradDark"
-        changePercent={stats.revenueChange}
-        changePositive={stats.revenueChange >= 0}
+        changePercent={revenueChange}
+        changePositive={revenueChange >= 0}
         subText="Arus kas bersih"
         icon={DollarSign}
         iconBg="bg-white/10 text-white"
@@ -173,12 +155,12 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
 
       <StatCardItem
         title="Beban Promo Toko"
-        amount={`-Rp ${(stats.promoExpense || 0).toLocaleString('id-ID')}`}
+        amount={`-Rp ${promoExpense.toLocaleString('id-ID')}`}
         sparklineData={stats.ordersSparkline}
         sparklineConfig={redSparklineConfig}
         sparklineColor="#f43f5e"
         gradientId="promoGrad"
-        changePercent={stats.ordersChange}
+        changePercent={ordersChange}
         changePositive={false}
         subText="Diskon & Subsidi"
         icon={Ticket}
@@ -194,8 +176,8 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
         sparklineConfig={blueSparklineConfig}
         sparklineColor="#2563eb"
         gradientId="prodGrad"
-        changePercent={stats.productsChange}
-        changePositive={stats.productsChange >= 0}
+        changePercent={productsChange}
+        changePositive={productsChange >= 0}
         subText="Item terdaftar"
         icon={Package}
         iconBg="bg-blue-50 text-blue-600"
@@ -210,8 +192,8 @@ export const DashboardStatCards: React.FC<DashboardStatCardsProps> = ({
         sparklineConfig={amberSparklineConfig}
         sparklineColor="#d97706"
         gradientId="orderGrad"
-        changePercent={stats.ordersChange}
-        changePositive={stats.ordersChange >= 0}
+        changePercent={ordersChange}
+        changePositive={ordersChange >= 0}
         subText="Total pengiriman"
         icon={Truck}
         iconBg="bg-amber-50 text-amber-600"

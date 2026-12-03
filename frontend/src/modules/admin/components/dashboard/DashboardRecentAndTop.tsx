@@ -1,7 +1,12 @@
 import React from 'react';
 import { ChevronDown, Filter } from 'lucide-react';
 import { getImageUrl } from '../../../../shared/utils/imageUrl';
-import { RecentOrderItem, TopProductItem, TopProductsRange } from '../../../../types';
+import {
+  TopProductsRange,
+  TopProductCardProps,
+  RecentOrderRowProps,
+  DashboardRecentAndTopProps,
+} from '../../../../types';
 import { DASHBOARD_RECENT_ORDERS_COLUMNS } from '../../constants';
 import { AdminOrderStatusBadge } from '../order/AdminOrderStatusBadge';
 
@@ -18,7 +23,7 @@ const formatOrderDate = (isoDate: string) => {
   }
 };
 
-const TopProductCard: React.FC<{ product: TopProductItem }> = ({ product }) => {
+const TopProductCard: React.FC<TopProductCardProps> = ({ product }) => {
   return (
     <div className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-100/60 transition-colors">
       <div className="flex items-center gap-3 min-w-0">
@@ -52,7 +57,7 @@ const TopProductCard: React.FC<{ product: TopProductItem }> = ({ product }) => {
   );
 };
 
-const RecentOrderRow: React.FC<{ order: RecentOrderItem }> = ({ order }) => {
+const RecentOrderRow: React.FC<RecentOrderRowProps> = ({ order }) => {
   return (
     <tr className="hover:bg-gray-50/60 transition-colors">
       <td className="py-3.5 px-3.5 font-mono font-bold text-gray-500 text-[11px]">
@@ -92,17 +97,6 @@ const RecentOrderRow: React.FC<{ order: RecentOrderItem }> = ({ order }) => {
     </tr>
   );
 };
-
-interface DashboardRecentAndTopProps {
-  topProducts: TopProductItem[];
-  topRange: TopProductsRange;
-  onTopRangeChange: (range: TopProductsRange) => void;
-  recentOrders: RecentOrderItem[];
-  orderStatus: string;
-  onOrderStatusChange: (status: string) => void;
-  onViewAllProducts: () => void;
-  onViewAllOrders: () => void;
-}
 
 export const DashboardRecentAndTop: React.FC<DashboardRecentAndTopProps> = ({
   topProducts,

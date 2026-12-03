@@ -1,12 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Ticket, Plus, Search, Gift } from 'lucide-react';
 import LoadingSpinner from '../../../shared/components/LoadingSpinner';
 import { Button } from '../../../shared';
 import { useManageDiscounts } from '../hooks/useManageDiscounts';
 import { AdminQuickNav } from '../components/AdminQuickNav';
-import { adminGetCustomers, adminCreateVoucher } from '../services/adminApi';
-import { CustomerItem } from '../../../types';
-import { useToast } from '../../../shared/components/Toast';
 import { VoucherTable, VoucherModal, MemberRewardsSection } from '../components/voucher';
 
 interface ManageDiscountProps {
@@ -14,10 +11,9 @@ interface ManageDiscountProps {
 }
 
 export const ManageDiscount: React.FC<ManageDiscountProps> = ({ embedded = false }) => {
-  const toast = useToast();
-  const [activeMainTab, setActiveMainTab] = useState<'vouchers' | 'rewards'>('vouchers');
-
   const {
+    activeMainTab,
+    setActiveMainTab,
     isModalOpen,
     setIsModalOpen,
     editingVoucherId,
@@ -42,100 +38,34 @@ export const ManageDiscount: React.FC<ManageDiscountProps> = ({ embedded = false
     handleSubmitVoucher,
     handleDeleteVoucher,
     loadVouchers,
+    // Rewards
+    customers,
+    custLoading,
+    custPage,
+    setCustPage,
+    custLimit,
+    custTotal,
+    custTotalPages,
+    custSearch,
+    setCustSearch,
+    fetchCustomerList,
+    rewardModalOpen,
+    setRewardModalOpen,
+    selectedCustomer,
+    rewardCode,
+    setRewardCode,
+    rewardDesc,
+    setRewardDesc,
+    rewardDiscountAmount,
+    setRewardDiscountAmount,
+    rewardMinPurchase,
+    setRewardMinPurchase,
+    rewardPeriod,
+    setRewardPeriod,
+    submittingReward,
+    handleOpenRewardModal,
+    handleSubmitRewardVoucher,
   } = useManageDiscounts();
-
-  const [customers, setCustomers] = useState<CustomerItem[]>([]);
-  const [custLoading, setCustLoading] = useState(false);
-  const [custPage, setCustPage] = useState(1);
-  const [custLimit] = useState(10);
-  const [custTotal, setCustTotal] = useState(0);
-  const [custTotalPages, setCustTotalPages] = useState(1);
-  const [custSearch, setCustSearch] = useState('');
-
-  const [rewardModalOpen, setRewardModalOpen] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(null);
-  const [rewardCode, setRewardCode] = useState('');
-  const [rewardDesc, setRewardDesc] = useState('Apresiasi Spesial Pelanggan Setia Nexa');
-  const [rewardDiscountAmount, setRewardDiscountAmount] = useState<number>(100000);
-  const [rewardMinPurchase, setRewardMinPurchase] = useState<number>(0);
-  const [rewardPeriod, setRewardPeriod] = useState<string>('30 Hari');
-  const [submittingReward, setSubmittingReward] = useState(false);
-
-  const fetchCustomerList = async (targetPage = custPage, search = custSearch) => {
-    try {
-      setCustLoading(true);
-      const data = await adminGetCustomers({ page: targetPage, limit: custLimit, search: search.trim() || undefined });
-      setCustomers(data.customers);
-      setCustTotal(data.total);
-      setCustTotalPages(data.totalPages);
-    } catch (err) {
-      console.error('Failed to load customers for rewards tab:', err);
-      setCustomers([]);
-    } finally {
-      setCustLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeMainTab === 'rewards') {
-      fetchCustomerList(custPage, custSearch);
-    }
-  }, [activeMainTab, custPage]);
-
-  const handleOpenRewardModal = (c: CustomerItem) => {
-    setSelectedCustomer(c);
-    const cleanFirstName = (c.name || 'USER')
-      .split(' ')[0]
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
-    const randomSuffix = Math.floor(100 + Math.random() * 900);
-    setRewardCode(`VIP-${cleanFirstName}-${randomSuffix}`);
-    setRewardDesc(`Apresiasi Spesial Pelanggan Setia Nexa (${c.name})`);
-    setRewardDiscountAmount(100000);
-    setRewardMinPurchase(0);
-    setRewardPeriod('30 Hari');
-    setRewardModalOpen(true);
-  };
-
-  const handleSubmitRewardVoucher = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCustomer) return;
-    if (!rewardCode.trim()) {
-      toast.error('Kode voucher wajib diisi.');
-      return;
-    }
-    if (rewardDiscountAmount <= 0) {
-      toast.error('Nominal potongan harus lebih dari Rp 0.');
-      return;
-    }
-
-    try {
-      setSubmittingReward(true);
-      await adminCreateVoucher({
-        code: rewardCode.trim().toUpperCase(),
-        desc: rewardDesc.trim() || 'Apresiasi Spesial Pelanggan Setia',
-        type: 'Nominal Tetap',
-        discount: `Rp ${rewardDiscountAmount.toLocaleString('id-ID')}`,
-        min_purchase: Number(rewardMinPurchase || 0),
-        quota: '1',
-        period: rewardPeriod,
-        distribution_type: 'manual_user',
-        target_user_id: selectedCustomer.id,
-      });
-
-      toast.success(
-        `Voucher eksklusif ${rewardCode.toUpperCase()} berhasil dikirimkan ke akun ${selectedCustomer.name}!`
-      );
-      setRewardModalOpen(false);
-      loadVouchers();
-      fetchCustomerList(custPage, custSearch);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err.message || 'Gagal memberikan voucher khusus';
-      toast.error(msg);
-    } finally {
-      setSubmittingReward(false);
-    }
-  };
 
   if (loading && activeMainTab === 'vouchers') {
     return <LoadingSpinner text="Memuat daftar voucher..." />;

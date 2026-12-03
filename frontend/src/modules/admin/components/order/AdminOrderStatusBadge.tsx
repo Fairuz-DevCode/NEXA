@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, CheckCircle2, Truck, XCircle, Package } from 'lucide-react';
 import { ADMIN_ORDER_STATUS_CONFIG } from '../../constants';
+import { AdminOrderStatusBadgeProps } from '../../../../types';
 
 const ICON_MAP = {
   Clock,
@@ -10,7 +11,7 @@ const ICON_MAP = {
   XCircle,
 };
 
-export const AdminOrderStatusBadge: React.FC<{ status: string }> = ({ status }) => {
+export const AdminOrderStatusBadge: React.FC<AdminOrderStatusBadgeProps> = ({ status }) => {
   const s = (status || '').toLowerCase();
   const config = ADMIN_ORDER_STATUS_CONFIG[s];
 

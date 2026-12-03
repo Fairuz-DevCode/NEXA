@@ -4,15 +4,12 @@ import { Button } from '../../../../shared';
 import {
   AdminOrderShippingModalProps,
   AdminOrderStatusModalProps,
+  FinanceRowProps,
+  FinanceCardProps,
+  AdminOrderFinanceModalProps,
 } from '../../../../types';
 
 // ─── Shared Sub-components ────────────────────────────────────────────────────
-
-interface FinanceRowProps {
-  label: string;
-  value: string;
-  className?: string;
-}
 
 const FinanceRow: React.FC<FinanceRowProps> = ({ label, value, className = '' }) => (
   <div className={`flex justify-between ${className}`}>
@@ -20,13 +17,6 @@ const FinanceRow: React.FC<FinanceRowProps> = ({ label, value, className = '' })
     <span className="font-bold">{value}</span>
   </div>
 );
-
-interface FinanceCardProps {
-  label: string;
-  amount: string;
-  note: string;
-  colorClass: string;
-}
 
 const FinanceCard: React.FC<FinanceCardProps> = ({ label, amount, note, colorClass }) => (
   <div className={`p-3.5 rounded-xl border ${colorClass}`}>
@@ -168,11 +158,7 @@ export const AdminOrderStatusModal: React.FC<AdminOrderStatusModalProps> = ({
 
 // ─── AdminOrderFinanceModal ────────────────────────────────────────────────────
 
-export interface AdminOrderFinanceModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  order: any;
-}
+export type { AdminOrderFinanceModalProps };
 
 export const AdminOrderFinanceModal: React.FC<AdminOrderFinanceModalProps> = ({ isOpen, onClose, order }) => {
   if (!order) return null;
