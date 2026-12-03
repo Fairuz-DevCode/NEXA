@@ -1,3 +1,8 @@
+import prisma from "../../src/config/prisma.js";
+import { gender_type } from "@prisma/client";
+import { seedCategory } from "./category.js";
+
+
 export interface ProductVariantData {
   size: string;
   stock: number;
@@ -8,14 +13,13 @@ export interface RawProductData {
   sku: string;
   name: string;
   slug: string;
-  gender: "men" | "women" | "unisex";
+  gender: gender_type;
   description: string;
   price: number;
-  imageSource: string;
   variants: ProductVariantData[];
 }
 
-export const rawProducts: RawProductData[] = [
+const rawProducts: RawProductData[] = [
   // --- SNEAKERS (3 Produk) ---
   {
     categorySlug: "sneakers",
@@ -25,7 +29,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Low top streetwear sneaker with vulcanized rubber sole and breathable canvas.",
     price: 650000,
-    imageSource: "sneakers-low-top.jpg",
     variants: [
       { size: "39", stock: 12 },
       { size: "40", stock: 15 },
@@ -42,7 +45,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Vintage inspired silhouette high top with premium leather upper.",
     price: 890000,
-    imageSource: "sneakers-high-top.jpg",
     variants: [
       { size: "40", stock: 10 },
       { size: "41", stock: 12 },
@@ -58,7 +60,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Easy-to-wear everyday slip on sneaker with padded collar and cushion insole.",
     price: 520000,
-    imageSource: "sneakers-slip-on.jpg",
     variants: [
       { size: "38", stock: 8 },
       { size: "39", stock: 10 },
@@ -76,7 +77,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Classic Chelsea boots crafted from hand-finished genuine pull-up leather.",
     price: 1250000,
-    imageSource: "boots-chelsea-man.jpg",
     variants: [
       { size: "40", stock: 8 },
       { size: "41", stock: 15 },
@@ -92,7 +92,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Refined pointed Chelsea boots with elastic gussets and low stacked heel.",
     price: 1100000,
-    imageSource: "boots-chelsea-woman.jpg",
     variants: [
       { size: "36", stock: 6 },
       { size: "37", stock: 10 },
@@ -108,7 +107,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Casual two-eyelet suede chukka boots with durable crepe-textured rubber sole.",
     price: 980000,
-    imageSource: "boots-chukka-man.jpg",
     variants: [
       { size: "40", stock: 10 },
       { size: "41", stock: 12 },
@@ -123,7 +121,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Comfortable mid-ankle chukka boots featuring soft microfiber lining.",
     price: 920000,
-    imageSource: "boots-chukka-woman.jpg",
     variants: [
       { size: "36", stock: 5 },
       { size: "37", stock: 8 },
@@ -138,7 +135,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Rugged waterproof work boots equipped with lugged non-slip outsole.",
     price: 1350000,
-    imageSource: "boots-work-man.jpg",
     variants: [
       { size: "41", stock: 10 },
       { size: "42", stock: 16 },
@@ -153,7 +149,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Edgy lace-up combat boots with side zipper and cushioned collar.",
     price: 1180000,
-    imageSource: "boots-work-woman.jpg",
     variants: [
       { size: "37", stock: 8 },
       { size: "38", stock: 14 },
@@ -170,7 +165,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "High-performance marathon running shoes with embedded carbon plate.",
     price: 1550000,
-    imageSource: "running-man.jpg",
     variants: [
       { size: "40", stock: 10 },
       { size: "41", stock: 16 },
@@ -186,7 +180,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Featherlight running sneakers engineered for superior shock absorption.",
     price: 1420000,
-    imageSource: "running-woman.jpg",
     variants: [
       { size: "36", stock: 6 },
       { size: "37", stock: 12 },
@@ -202,7 +195,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Reinforced ankle support high-top basketball shoes with herringbone grip.",
     price: 1390000,
-    imageSource: "basket-man.jpg",
     variants: [
       { size: "41", stock: 10 },
       { size: "42", stock: 15 },
@@ -218,7 +210,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Agile court sneakers designed for quick cuts and responsive cushioning.",
     price: 1290000,
-    imageSource: "basket-woman.jpg",
     variants: [
       { size: "37", stock: 8 },
       { size: "38", stock: 14 },
@@ -233,7 +224,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Stable flat sole workout shoes built for heavy squats and cross training.",
     price: 880000,
-    imageSource: "gym-man.jpg",
     variants: [
       { size: "40", stock: 12 },
       { size: "41", stock: 18 },
@@ -248,7 +238,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Flexible studio workout shoes with supportive midfoot strap.",
     price: 790000,
-    imageSource: "gym-woman.jpg",
     variants: [
       { size: "36", stock: 8 },
       { size: "37", stock: 15 },
@@ -265,7 +254,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Handcrafted full-grain leather oxford with Goodyear welt construction.",
     price: 1450000,
-    imageSource: "formal-oxford.jpg",
     variants: [
       { size: "40", stock: 8 },
       { size: "41", stock: 12 },
@@ -280,7 +268,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Open-laced formal derby shoe made from polished calfskin leather.",
     price: 1350000,
-    imageSource: "formal-derby.jpg",
     variants: [
       { size: "40", stock: 6 },
       { size: "41", stock: 10 },
@@ -295,7 +282,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Timeless slip-on penny loafers in polished leather with moc-toe detailing.",
     price: 1250000,
-    imageSource: "formal-loafers.jpg",
     variants: [
       { size: "40", stock: 10 },
       { size: "41", stock: 15 },
@@ -310,7 +296,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Sophisticated double buckle monk shoe in rich burnished brown finish.",
     price: 1500000,
-    imageSource: "formal-monk-strap.png",
     variants: [
       { size: "40", stock: 8 },
       { size: "41", stock: 11 },
@@ -327,7 +312,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Graceful 8cm stiletto pumps with pointed toe and comfortable padded footbed.",
     price: 890000,
-    imageSource: "high-heels.jpg",
     variants: [
       { size: "36", stock: 6 },
       { size: "37", stock: 12 },
@@ -342,7 +326,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Espadrille-style wedge sandals offering all-day stability and summer style.",
     price: 680000,
-    imageSource: "wedge.jpg",
     variants: [
       { size: "36", stock: 8 },
       { size: "37", stock: 10 },
@@ -357,7 +340,6 @@ export const rawProducts: RawProductData[] = [
     gender: "men",
     description: "Comfort-first canvas flat shoes ideal for weekend leisure and casual walks.",
     price: 450000,
-    imageSource: "flat-man.jpg",
     variants: [
       { size: "40", stock: 12 },
       { size: "41", stock: 15 },
@@ -372,7 +354,6 @@ export const rawProducts: RawProductData[] = [
     gender: "women",
     description: "Ultra-flexible soft leather ballet flats with round toe and bow detail.",
     price: 420000,
-    imageSource: "flat-woman.jpg",
     variants: [
       { size: "36", stock: 10 },
       { size: "37", stock: 14 },
@@ -380,7 +361,7 @@ export const rawProducts: RawProductData[] = [
     ],
   },
 
-  // --- TOP BRANDS COLLECTION (Nike, Adidas, Reebok, Hoka, Converse, 910 Nineten) ---
+  // --- TOP BRANDS COLLECTION (6 Produk) ---
   {
     categorySlug: "sneakers",
     sku: "BRD-NIKE-DUNK-01",
@@ -389,7 +370,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Iconic 80s basketball silhouette with classic color blocking and premium leather upper.",
     price: 1549000,
-    imageSource: "nike-dunk-low.png",
     variants: [
       { size: "39", stock: 15 },
       { size: "40", stock: 20 },
@@ -406,7 +386,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Timeless street-style icon featuring a soft full-grain leather upper, suede T-toe, and signature gum sole.",
     price: 1800000,
-    imageSource: "adidas-samba-og.jpg",
     variants: [
       { size: "39", stock: 12 },
       { size: "40", stock: 18 },
@@ -423,7 +402,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Classic court heritage sneaker with supple garment leather upper and vintage terry lining.",
     price: 1399000,
-    imageSource: "reebok-club-c-85.jpg",
     variants: [
       { size: "39", stock: 10 },
       { size: "40", stock: 15 },
@@ -440,7 +418,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Ultralight everyday road running shoe with maximum cushioning and signature Meta-Rocker geometry.",
     price: 2599000,
-    imageSource: "hoka-clifton-9.png",
     variants: [
       { size: "40", stock: 12 },
       { size: "41", stock: 18 },
@@ -457,7 +434,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "Premium high-top canvas sneaker crafted with 12oz organic canvas, winged tongue stitching, and vintage license plate.",
     price: 1199000,
-    imageSource: "converse-chuck-70.jpg",
     variants: [
       { size: "39", stock: 15 },
       { size: "40", stock: 20 },
@@ -474,7 +450,6 @@ export const rawProducts: RawProductData[] = [
     gender: "unisex",
     description: "High-performance marathon road racing shoe by 910 Nineten featuring carbon energy plate and breathable engineered mesh.",
     price: 699000,
-    imageSource: "nineten-geist-ekiden.png",
     variants: [
       { size: "39", stock: 20 },
       { size: "40", stock: 25 },
@@ -484,3 +459,50 @@ export const rawProducts: RawProductData[] = [
     ],
   },
 ];
+
+export async function seedProducts() {
+  console.log("[Start] Seeding Products & Variants...");
+
+  let categories = await prisma.categories.findMany({ select: { id: true, slug: true } });
+  if (!categories.length) {
+    await seedCategory();
+    categories = await prisma.categories.findMany({ select: { id: true, slug: true } });
+  }
+  const catMap = new Map(categories.map((cat) => [cat.slug, cat.id]));
+
+  for (const [i, p] of rawProducts.entries()) {
+    const { categorySlug, variants, ...productFields } = p;
+    const data = {
+      ...productFields,
+      category_id: catMap.get(categorySlug) ?? categories[0]?.id ?? 1,
+      img_url: `products/product-${p.slug}.webp`,
+    };
+
+    const product = await prisma.products.upsert({
+      where: { sku: p.sku },
+      update: data,
+      create: data,
+      select: { id: true },
+    });
+
+    await prisma.product_variants.deleteMany({ where: { product_id: product.id } });
+    await prisma.product_variants.createMany({
+      data: variants.map((v) => ({ product_id: product.id, ...v })),
+    });
+
+    console.log(`[${i + 1}/${rawProducts.length}] ✓ ${p.name}`);
+  }
+
+  console.log("[Success] Products & variants berhasil di-seed!\n");
+}
+
+if (process.argv[1]?.includes('product.ts')) {
+  seedProducts()
+    .catch((e) => {
+      console.error('[Error] Failed to seed product settings:', e);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

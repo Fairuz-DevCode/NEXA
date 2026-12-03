@@ -21,11 +21,12 @@
     "db:backup": "tsx scripts/backup.ts",
     "db:reindex": "tsx scripts/reindex.ts",
     "scan:secrets": "tsx scripts/scanSecrets.ts",
-    "seed": "tsx src/seed/index.ts",
-    "seed:all": "tsx src/seed/index.ts",
-    "seed:categories": "tsx src/seed/categorySeeder.ts",
-    "seed:users": "tsx src/seed/userSeeder.ts",
-    "seed:products": "tsx src/seed/productSeeder.ts"
+    "seed": "tsx prisma/seed/seed.ts",
+    "seed:store": "tsx prisma/seed/store.ts",
+    "seed:categories": "tsx prisma/seed/category.ts",
+    "seed:products": "tsx prisma/seed/product.ts",
+    "seed:users": "tsx prisma/seed/user.ts",
+    "seed:vouchers": "tsx prisma/seed/voucher.ts"
   },
   "keywords": [],
   "author": "",
@@ -34,8 +35,6 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "@prisma/extension-read-replicas": "^0.4.1",
-    "@types/hpp": "^0.2.7",
-    "@types/qrcode": "^1.5.6",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -61,6 +60,8 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/hpp": "^0.2.7",
+    "@types/qrcode": "^1.5.6",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.8",
     "@types/cors": "^2.8.17",
