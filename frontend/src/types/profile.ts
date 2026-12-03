@@ -146,8 +146,6 @@ export interface NavMenuListProps {
 // ==========================================
 // 5. ORDERS
 // ==========================================
-export type OrderStatusCounts = Record<string, number>;
-
 export interface OrdersEmptyStateProps {
   filterStatus: string;
 }
@@ -158,14 +156,6 @@ export interface OrdersPaginationProps {
   total: number;
   totalPages: number;
   onPageChange: (newPage: number) => void;
-}
-
-export interface OrderCardItemProps {
-  order: any;
-  onViewDetail: (orderId: string | number) => void;
-  onCompleteOrder: (orderId: string | number) => void;
-  onCancel: (orderId: string | number) => void;
-  onReviewOrder?: (order: any) => void;
 }
 
 export interface OrderCardHeaderProps {
@@ -192,13 +182,6 @@ export interface OrderCardFooterProps {
   onViewDetail: (id: string | number) => void;
   onCompleteOrder: (id: string | number) => void;
   onCancel?: (id: string | number) => void;
-  onReviewOrder?: (order: any) => void;
-}
-
-export interface OrderDetailModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  order: any;
   onReviewOrder?: (order: any) => void;
 }
 
@@ -320,16 +303,6 @@ export interface VoucherUsageHistoryProps {
 // ==========================================
 // 9. WISHLIST
 // ==========================================
-export interface WishlistItem {
-  id: number;
-  product_id: number;
-  name: string;
-  slug: string;
-  price: number;
-  img_url: string;
-  category_name?: string;
-}
-
 export interface WishlistCardItemProps {
   item: any;
   onRemove: (productId: number | string) => void;

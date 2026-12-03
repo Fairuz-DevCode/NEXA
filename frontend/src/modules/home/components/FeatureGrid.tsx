@@ -28,7 +28,7 @@ export const FeatureGrid: React.FC = () => {
             />
 
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent flex flex-col justify-end p-4 sm:p-5">
+            <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/35 to-transparent flex flex-col justify-end p-4 sm:p-5">
               <span className="text-[10px] font-extrabold uppercase font-label tracking-wider text-blue-400 mb-0.5">
                 COLLECTION
               </span>

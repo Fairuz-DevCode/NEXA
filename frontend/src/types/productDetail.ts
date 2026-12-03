@@ -47,8 +47,6 @@ export interface ProductDetailCardProps {
   onBuyNow: () => void;
 }
 
-export type ProductCardProps = ProductDetailCardProps;
-
 export interface Review {
   id: number;
   product_id: number;
