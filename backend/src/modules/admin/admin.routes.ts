@@ -10,8 +10,7 @@ router.use(verifyAccessToken);
 router.use(verifyAdmin);
 
 router.get("/dashboard", AdminController.getDashboard);
-router.get("/audit-logs", AdminController.getAuditLogs);
-router.get("/audit-logs/export", AdminController.exportAuditLogs);
+
 
 router.get("/vouchers", AdminController.getVouchers);
 router.post("/vouchers", AdminController.createVoucher);

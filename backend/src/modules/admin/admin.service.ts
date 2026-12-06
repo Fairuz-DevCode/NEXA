@@ -34,35 +34,6 @@ export class AdminService {
     });
   }
 
-  static async getAuditLogs(limit = 50, offset = 0) {
-    const safeLimit = Math.min(200, Math.max(1, limit));
-    const safeOffset = Math.max(0, offset);
-    return await AdminModel.getAuditLogs(safeLimit, safeOffset);
-  }
-
-  static async exportAuditLogsCsv(limit = 200): Promise<string> {
-    const { logs } = await AdminModel.getAuditLogs(Math.min(500, Math.max(1, limit)), 0);
-    const header = ["ID", "Timestamp", "Actor", "Action", "Method", "Target", "StatusCode", "IP"];
-    const escapeCsv = (val: any) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-
-    const lines = logs.map((l) =>
-      [
-        l.id,
-        l.created_at ? new Date(l.created_at).toISOString() : "",
-        l.actor,
-        l.action,
-        l.method,
-        l.target,
-        l.status_code,
-        l.ip_address,
-      ]
-        .map(escapeCsv)
-        .join(",")
-    );
-
-    return [header.join(","), ...lines].join("\n");
-  }
-
   static async getVouchers(options?: { page?: number; limit?: number; search?: string }) {
     const { vouchers, total, page, totalPages } = await AdminModel.getVouchersPaginated(options);
     const formatted = vouchers.map((v) => {
