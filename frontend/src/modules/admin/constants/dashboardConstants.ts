@@ -52,10 +52,3 @@ export const DASHBOARD_RECENT_ORDERS_COLUMNS: TableColumnHeader[] = [
   { label: 'Customer', align: 'left', className: 'py-3 px-3.5 border-l border-gray-100' },
 ];
 
-export const DASHBOARD_AUDIT_LOG_COLUMNS: TableColumnHeader[] = [
-  { label: 'TIMESTAMP', align: 'left', className: 'py-2.5 px-3' },
-  { label: 'AKTOR', align: 'left', className: 'py-2.5 px-3' },
-  { label: 'AKSI OPERASI', align: 'left', className: 'py-2.5 px-3' },
-  { label: 'TARGET', align: 'left', className: 'py-2.5 px-3' },
-  { label: 'STATUS', align: 'center', className: 'py-2.5 px-3' },
-];

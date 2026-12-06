@@ -313,28 +313,6 @@ export interface NotificationPopoverProps {
   navigate: (path: string) => void;
 }
 
-// --- DashboardAuditLogs ---
-export interface AdminCredentialCardProps {
-  admin: AdminCredentialUser;
-}
-
-export interface AuditLogRowProps {
-  log: AuditLogEntry;
-}
-
-export interface DashboardAuditLogsProps {
-  initialLogs?: AuditLogEntry[];
-  logs?: AuditLogEntry[];
-  page?: number;
-  limit?: number;
-  totalLogs?: number;
-  totalPages?: number;
-  downloading?: boolean;
-  onPageChange?: (page: number) => void;
-  onDownloadLogs?: () => void;
-  securitySummary: SecuritySummaryData;
-}
-
 // --- DashboardRecentAndTop ---
 export interface TopProductCardProps {
   product: TopProductItem;
