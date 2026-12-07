@@ -1,108 +1,384 @@
 import {
+  BadGatewayException,
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import crypto from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { transaction_status as PrismaTxStatus } from '@prisma/client';
+import * as crypto from 'crypto';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import { MidtransService } from '../../integrations/midtrans/midtrans.service';
-import { CreatePaymentDto } from './dto/create-payment.dto';
+import { BiteshipService } from '../../integrations/biteship/biteship.service';
+import { OrderService } from '../order/services/order.service';
+import { CreatePaymentDto, MidtransNotificationDto } from './dto';
+
 @Injectable()
 export class PaymentService {
+  private readonly logger = new Logger(PaymentService.name);
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
     private readonly midtrans: MidtransService,
+    private readonly biteship: BiteshipService,
+    private readonly orderService: OrderService,
   ) {}
-  async create(userId: number, dto: CreatePaymentDto) {
+
+  async createPayment(userId: number, payload: CreatePaymentDto) {
+    const { order_id, payment_type } = payload;
+
     const order = await this.prisma.orders.findUnique({
-      where: { id: dto.order_id },
+      where: { id: order_id },
     });
-    if (!order || order.user_id !== userId)
-      throw new NotFoundException('Pesanan tidak ditemukan');
-    if (order.status !== 'pending')
+
+    if (!order || order.user_id !== userId) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (order.status !== 'pending') {
       throw new BadRequestException(
-        'Transaksi pembayaran sudah ada atau pesanan tidak valid',
+        'Payment transaction already exists for this order or order is invalid',
       );
-    const transaction =
-      dto.payment_type === 'qris'
-        ? await this.midtrans.coreApi.charge({
-            payment_type: 'qris',
-            transaction_details: {
-              order_id: order.order_number,
-              gross_amount: order.total_amount,
-            },
-          })
-        : await this.midtrans.snap.createTransaction({
-            transaction_details: {
-              order_id: order.order_number,
-              gross_amount: order.total_amount,
-            },
-            credit_card: { secure: true },
-          });
-    const paymentUrl = transaction.redirect_url ?? JSON.stringify(transaction);
-    const payment = await this.prisma.payments.create({
-      data: {
-        order_id: order.id,
-        payment_type: dto.payment_type,
-        transaction_status: 'pending',
-        payment_url: paymentUrl,
-      },
+    }
+
+    const existingPayment = await this.prisma.payments.findFirst({
+      where: { order_id },
+      orderBy: { created_at: 'desc' },
     });
-    return {
-      ...payment,
-      gross_amount: Number(order.total_amount),
-      snap_token: transaction.token,
-    };
-  }
-  async notification(payload: any) {
-    if (!payload?.order_id || !payload?.transaction_status)
-      throw new BadRequestException('Payload not valid');
-    const order = await this.prisma.orders.findFirst({
-      where: {
-        order_number: String(payload.order_id).split('-').slice(0, 3).join('-'),
-      },
-    });
-    if (!order) return;
-    const status =
-      payload.transaction_status === 'settlement' ||
-      payload.transaction_status === 'capture'
-        ? 'settlement'
-        : payload.transaction_status === 'expire'
-          ? 'expire'
-          : 'cancel';
-    await this.prisma.$transaction([
-      this.prisma.payments.updateMany({
-        where: { order_id: order.id },
-        data: { transaction_status: status as any },
-      }),
-      this.prisma.orders.update({
-        where: { id: order.id },
-        data: {
-          status:
-            status === 'settlement'
-              ? 'paid'
-              : status === 'cancel'
-                ? 'cancel'
-                : order.status,
+
+    if (existingPayment && existingPayment.transaction_status === 'settlement') {
+      throw new BadRequestException(
+        'Payment transaction already exists for this order or order is invalid',
+      );
+    }
+
+    let paymentUrl = '';
+    let snapToken = '';
+    let vaNumber = '';
+    let bankName = '';
+    let billKey = '';
+    let billerCode = '';
+    let qrCodeUrl = '';
+    let expiryTime = '';
+
+    if (this.midtrans.isConfigured()) {
+      const [user, address] = await Promise.all([
+        this.prisma.users.findUnique({ where: { id: userId } }),
+        order.address_id
+          ? this.prisma.addresses.findUnique({
+              where: { id: order.address_id },
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const transactionOrderId = existingPayment
+        ? `${order.order_number}-${Date.now().toString().slice(-4)}`
+        : order.order_number;
+      const grossAmount = Math.round(Number(order.total_amount));
+
+      const chargeResult = await this.midtrans.charge({
+        paymentType: payment_type,
+        transactionOrderId,
+        grossAmount,
+        customerDetails: {
+          first_name: user?.name || 'Pelanggan',
+          email: user?.email,
+          phone: address?.phone || user?.phone || '08123456789',
         },
-      }),
-    ]);
-  }
-  async detail(userId: number, id: number, role = 'user') {
-    const order = await this.prisma.orders.findUnique({
-      where: { id },
-      include: { payments: { orderBy: { created_at: 'desc' }, take: 1 } },
-    });
-    if (
-      !order ||
-      (order.user_id !== userId && role !== 'admin') ||
-      !order.payments[0]
-    )
-      throw new NotFoundException('Detail pembayaran tidak ditemukan');
+      });
+
+      paymentUrl = chargeResult.paymentUrl;
+      snapToken = chargeResult.snapToken;
+      vaNumber = chargeResult.vaNumber;
+      bankName = chargeResult.bankName;
+      billKey = chargeResult.billKey;
+      billerCode = chargeResult.billerCode;
+      qrCodeUrl = chargeResult.qrCodeUrl;
+      expiryTime = chargeResult.expiryTime;
+    }
+
+    const paymentRecord = existingPayment
+      ? await this.prisma.payments.update({
+          where: { id: existingPayment.id },
+          data: {
+            payment_type,
+            transaction_status: 'pending',
+            payment_url: paymentUrl,
+          },
+        })
+      : await this.prisma.payments.create({
+          data: {
+            order_id,
+            payment_type,
+            transaction_status: 'pending',
+            payment_url: paymentUrl,
+          },
+        });
+
     return {
-      ...order.payments[0],
-      order_status: order.status,
+      id: paymentRecord.id,
+      order_id: paymentRecord.order_id,
+      payment_type: paymentRecord.payment_type,
+      transaction_status: paymentRecord.transaction_status,
+      payment_url: paymentRecord.payment_url,
+      snap_token: snapToken || undefined,
+      va_number: vaNumber || undefined,
+      bank: bankName || undefined,
+      bill_key: billKey || undefined,
+      biller_code: billerCode || undefined,
+      qr_code_url: qrCodeUrl || undefined,
+      expiry_time: expiryTime || undefined,
       gross_amount: Number(order.total_amount),
+      created_at: paymentRecord.created_at,
     };
+  }
+
+  async processNotification(payload: MidtransNotificationDto) {
+    const {
+      order_id,
+      transaction_status,
+      signature_key,
+      gross_amount,
+      status_code,
+    } = payload || {};
+
+    if (!order_id || !transaction_status) {
+      throw new BadRequestException(
+        'Invalid signature or payload: order_id and transaction_status required',
+      );
+    }
+
+    if (this.midtrans.isConfigured() && signature_key) {
+      if (!gross_amount || !status_code) {
+        throw new BadRequestException(
+          'Invalid payload: gross_amount and status_code required for signature check',
+        );
+      }
+
+      const isValidSignature = this.midtrans.verifySignature({
+        orderId: order_id,
+        statusCode: status_code,
+        grossAmount: gross_amount,
+        signatureKey: signature_key,
+      });
+
+      if (!isValidSignature) {
+        throw new BadRequestException('Invalid Midtrans signature key');
+      }
+    }
+
+    // Midtrans Dashboard "Test notification URL" mengirim order_id diawali "payment_notif_test_"
+    if (String(order_id).startsWith('payment_notif_test_')) {
+      return { received: true };
+    }
+
+    const cleanOrderNumber = order_id.split('-').slice(0, 3).join('-');
+    let order = await this.prisma.orders.findUnique({
+      where: { order_number: cleanOrderNumber },
+    });
+
+    if (!order && !Number.isNaN(Number(cleanOrderNumber))) {
+      order = await this.prisma.orders.findUnique({
+        where: { id: parseInt(cleanOrderNumber, 10) },
+      });
+    }
+
+    if (!order) {
+      order = await this.prisma.orders.findUnique({
+        where: { order_number: String(order_id) },
+      });
+    }
+
+    if (!order) {
+      this.logger.warn(
+        `Midtrans webhook notification received for unknown order: ${order_id} (${cleanOrderNumber})`,
+      );
+      return { received: true };
+    }
+
+    let mappedPaymentStatus: PrismaTxStatus = 'pending';
+    let targetOrderStatus = order.status;
+    const fraudStatus = payload?.fraud_status;
+
+    if (
+      transaction_status === 'settlement' ||
+      (transaction_status === 'capture' &&
+        (!fraudStatus || fraudStatus === 'accept'))
+    ) {
+      mappedPaymentStatus = 'settlement';
+      targetOrderStatus = 'paid';
+    } else if (transaction_status === 'expire') {
+      mappedPaymentStatus = 'expire';
+      targetOrderStatus = 'cancel';
+    } else if (
+      transaction_status === 'cancel' ||
+      transaction_status === 'deny'
+    ) {
+      mappedPaymentStatus = 'cancel';
+      targetOrderStatus = 'cancel';
+    }
+
+    const shouldBookShipment =
+      targetOrderStatus === 'paid' && order.status !== 'paid';
+    const shouldRestoreStock =
+      targetOrderStatus === 'cancel' && order.status !== 'cancel';
+
+    await this.prisma.$transaction(async (tx) => {
+      const latestPayment = await tx.payments.findFirst({
+        where: { order_id: order.id },
+        orderBy: { created_at: 'desc' },
+      });
+
+      if (latestPayment) {
+        await tx.payments.update({
+          where: { id: latestPayment.id },
+          data: { transaction_status: mappedPaymentStatus },
+        });
+      }
+
+      if (shouldBookShipment) {
+        await tx.orders.update({
+          where: { id: order.id },
+          data: { status: 'paid' },
+        });
+      } else if (shouldRestoreStock) {
+        await this.orderService.restoreStockForOrder(tx, order.id);
+        await tx.orders.update({
+          where: { id: order.id },
+          data: { status: 'cancel' },
+        });
+      }
+    });
+
+    if (shouldRestoreStock) {
+      await this.orderService.invalidateProductCache();
+    }
+
+    // External API call berjalan setelah transaksi DB commit agar tidak menahan DB lock
+    if (shouldBookShipment) {
+      void this.bookShipmentAfterPayment(order.id);
+    }
+
+    return { received: true };
+  }
+
+  async getPaymentDetail(
+    userId: number,
+    orderId: number,
+    userRole = 'customer',
+  ) {
+    const order = await this.prisma.orders.findUnique({
+      where: { id: orderId },
+    });
+
+    if (!order || (order.user_id !== userId && userRole !== 'admin')) {
+      throw new NotFoundException('Payment details not found');
+    }
+
+    const payment = await this.prisma.payments.findFirst({
+      where: { order_id: orderId },
+      orderBy: { created_at: 'desc' },
+    });
+
+    if (!payment) {
+      throw new NotFoundException('Payment details not found');
+    }
+
+    let parsedExtra: Record<string, any> = {};
+    if (payment.payment_url && payment.payment_url.startsWith('{')) {
+      try {
+        parsedExtra = JSON.parse(payment.payment_url);
+      } catch {
+        // Abaikan jika bukan JSON valid (misal redirect URL Snap)
+      }
+    }
+
+    return {
+      id: payment.id,
+      order_id: payment.order_id,
+      order_status: order.status,
+      payment_type: payment.payment_type || 'bank_transfer',
+      transaction_status: payment.transaction_status || 'pending',
+      payment_url: payment.payment_url || '',
+      transaction_order_id: parsedExtra.transaction_order_id,
+      va_number: parsedExtra.va_number,
+      bank: parsedExtra.bank,
+      bill_key: parsedExtra.bill_key,
+      biller_code: parsedExtra.biller_code,
+      qr_code_url: parsedExtra.qr_code_url,
+      expiry_time: parsedExtra.expiry_time,
+      gross_amount: Number(order.total_amount),
+      created_at: payment.created_at || new Date(),
+    };
+  }
+
+  private async bookShipmentAfterPayment(orderId: number): Promise<void> {
+    try {
+      const fullOrder = await this.prisma.orders.findUnique({
+        where: { id: orderId },
+        include: {
+          addresses: true,
+          order_items: { include: { products: true } },
+        },
+      });
+      if (!fullOrder) return;
+
+      const user = await this.prisma.users.findUnique({
+        where: { id: fullOrder.user_id },
+      });
+
+      const shipment = await this.biteship.createOrder({
+        orderNumber: fullOrder.order_number,
+        recipientName:
+          fullOrder.shipping_recipient_name || user?.name || 'Pelanggan',
+        recipientPhone:
+          fullOrder.shipping_phone ||
+          fullOrder.addresses?.phone ||
+          user?.phone ||
+          '08123456789',
+        destinationAddress: `${fullOrder.shipping_street_address || fullOrder.addresses?.street_address || ''}, ${fullOrder.shipping_city || fullOrder.addresses?.city || ''}`,
+        destinationPostalCode:
+          fullOrder.shipping_postal_code ||
+          fullOrder.addresses?.postal_code ||
+          '61116',
+        courierCompany: 'jne',
+        courierType: 'reg',
+        items: fullOrder.order_items.map((it) => ({
+          name: it.product_name || it.products?.name || 'Footwear',
+          quantity: it.quantity,
+          price: Number(it.price || 0),
+        })),
+      });
+
+      if (shipment?.trackingNumber) {
+        const existingShipping = await this.prisma.shippings.findFirst({
+          where: { order_id: fullOrder.id },
+        });
+
+        if (existingShipping) {
+          await this.prisma.shippings.update({
+            where: { id: existingShipping.id },
+            data: {
+              courier_name: 'JNE Reguler',
+              tracking_number: shipment.trackingNumber,
+              shipping_status: 'pending',
+            },
+          });
+        } else {
+          await this.prisma.shippings.create({
+            data: {
+              order_id: fullOrder.id,
+              courier_name: 'JNE Reguler',
+              tracking_number: shipment.trackingNumber,
+              shipping_status: 'pending',
+            },
+          });
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Post-payment Biteship booking warning: ${err}`);
+    }
   }
 }
