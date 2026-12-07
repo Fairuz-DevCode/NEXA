@@ -17,7 +17,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { UpdateShippingDto } from './dto/update-shipping.dto';
 import { ShippingService } from './shipping.service';
 type AuthReq = { user: { id: number; role?: string } };
-@Controller('shipping')
+@Controller(['shippings', 'shipping'])
 export class ShippingController {
   constructor(private readonly service: ShippingService) {}
   @Post('calculate')
