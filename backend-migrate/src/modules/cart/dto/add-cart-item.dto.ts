@@ -7,8 +7,8 @@ export class AddCartItemDto {
   @Min(1)
   product_id!: number;
 
-  @IsOptional()
   @Type(() => Number)
+  @IsOptional()
   @IsInt()
   @Min(1)
   product_variant_id?: number;
@@ -16,5 +16,5 @@ export class AddCartItemDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  quantity!: number;
+  quantity: number = 1;
 }

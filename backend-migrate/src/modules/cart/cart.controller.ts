@@ -12,53 +12,42 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CartService } from './cart.service';
-import { AddCartItemDto } from './dto/add-cart-item.dto';
-import { UpdateCartItemDto } from './dto/update-cart-item.dto';
+import { AddCartItemDto, UpdateCartItemDto } from './dto';
 
-type AuthReq = { user: { id: number } };
+type AuthenticatedRequest = { user: { id: number } };
 
 @Controller('cart')
 @UseGuards(JwtAuthGuard)
 export class CartController {
-  constructor(private readonly service: CartService) {}
+  constructor(private readonly cartService: CartService) {}
 
   @Get()
-  async get(@Req() req: AuthReq) {
-    return {
-      status: 'success',
-      message: 'Keranjang berhasil diambil',
-      payload: await this.service.get(req.user.id),
-    };
+  getUserCart(@Req() req: AuthenticatedRequest) {
+    return this.cartService.getUserCart(req.user.id);
   }
 
-  @Post('items')
-  async add(@Req() req: AuthReq, @Body() dto: AddCartItemDto) {
-    return {
-      status: 'success',
-      message: 'Produk berhasil ditambahkan ke keranjang',
-      payload: await this.service.add(req.user.id, dto),
-    };
+  @Post()
+  addItem(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: AddCartItemDto,
+  ) {
+    return this.cartService.addItem(req.user.id, dto);
   }
 
-  @Patch('items/:id')
-  async update(
-    @Req() req: AuthReq,
-    @Param('id', ParseIntPipe) id: number,
+  @Patch(':itemId')
+  updateItemQuantity(
+    @Req() req: AuthenticatedRequest,
+    @Param('itemId', ParseIntPipe) itemId: number,
     @Body() dto: UpdateCartItemDto,
   ) {
-    return {
-      status: 'success',
-      message: 'Jumlah produk berhasil diperbarui',
-      payload: await this.service.update(req.user.id, id, dto.quantity),
-    };
+    return this.cartService.updateItemQuantity(req.user.id, itemId, dto);
   }
 
-  @Delete('items/:id')
-  async remove(@Req() req: AuthReq, @Param('id', ParseIntPipe) id: number) {
-    await this.service.remove(req.user.id, id);
-    return {
-      status: 'success',
-      message: 'Produk berhasil dihapus dari keranjang',
-    };
+  @Delete(':itemId')
+  removeItem(
+    @Req() req: AuthenticatedRequest,
+    @Param('itemId', ParseIntPipe) itemId: number,
+  ) {
+    return this.cartService.removeItem(req.user.id, itemId);
   }
 }
