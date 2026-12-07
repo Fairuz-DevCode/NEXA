@@ -1,12 +1,12 @@
-import { Controller, Get, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { Controller, Get } from '@nestjs/common';
 import { HealthService } from './health.service';
-@Controller()
+
+@Controller('health')
 export class HealthController {
-  constructor(private readonly service: HealthService) {}
-  @Get('health') async check(@Res() response: Response) {
-    const result = await this.service.check();
-    const { httpStatus, ...payload } = result;
-    return response.status(httpStatus).json(payload);
+  constructor(private readonly healthService: HealthService) {}
+
+  @Get()
+  check() {
+    return this.healthService.check();
   }
 }
