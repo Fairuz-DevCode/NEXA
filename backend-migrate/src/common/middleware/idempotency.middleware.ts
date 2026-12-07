@@ -15,6 +15,8 @@ export class IdempotencyMiddleware implements NestMiddleware {
     next: (error?: unknown) => void,
   ): Promise<void> {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return next();
+    const pathname = String(request.originalUrl ?? request.url).split('?')[0];
+    if (pathname.startsWith('/api/health') || pathname.startsWith('/api/auth/login') || pathname.startsWith('/api/auth/register') || pathname.startsWith('/api/auth/refresh') || pathname.startsWith('/api/auth/google') || pathname.startsWith('/api/payments/notification')) return next();
     const key =
       request.headers['idempotency-key'] ??
       request.headers['x-idempotency-key'];

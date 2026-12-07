@@ -22,6 +22,9 @@ export class JwtAuthGuard implements CanActivate {
         this.config.getOrThrow('jwt.accessSecret'),
         { algorithms: ['HS256'] },
       );
+      if (!request.user || typeof request.user !== 'object' || request.user.is2FAChallenge || request.user.purpose === '2fa' || !Number.isInteger(request.user.id) || typeof request.user.role !== 'string') {
+        throw new UnauthorizedException('A full access token is required');
+      }
       return true;
     } catch {
       throw new UnauthorizedException(

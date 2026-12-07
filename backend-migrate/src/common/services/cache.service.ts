@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Global} from '@nestjs/common';
 import { RedisService } from '../../core/redis/redis.service';
 
+@Global()
 @Injectable()
 export class CacheService {
   constructor(private readonly redis: RedisService) {}

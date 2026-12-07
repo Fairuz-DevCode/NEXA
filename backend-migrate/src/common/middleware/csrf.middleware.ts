@@ -8,6 +8,8 @@ export class CsrfMiddleware implements NestMiddleware {
   use(request: any, response: any, next: () => void): void {
     if (this.config.getOrThrow<string>('nodeEnv') !== 'production')
       return next();
+    const pathname = String(request.originalUrl ?? request.url).split('?')[0];
+    if (['/api/health', '/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/google', '/api/payments/notification'].includes(pathname)) return next();
     const cookieName = '_csrf_token';
     const token =
       request.cookies?.[cookieName] ?? randomBytes(32).toString('hex');
