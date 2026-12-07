@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { AuthController } from '../../../../src/modules/auth/auth.controller';
 import { AuthService } from '../../../../src/modules/auth/auth.service';
 import { UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 describe('Integrasi HTTP Autentikasi', () => {
   let app: INestApplication;
@@ -18,7 +19,10 @@ describe('Integrasi HTTP Autentikasi', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: service }],
+      providers: [
+        { provide: AuthService, useValue: service },
+        { provide: ConfigService, useValue: new ConfigService({ jwt: { accessSecret: 'integration-access-secret' } }) },
+      ],
     }).compile();
     app = module.createNestApplication();
     app.use(cookieParser());
