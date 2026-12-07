@@ -3,7 +3,7 @@ import { IsInt, Min } from 'class-validator';
 
 export class ToggleWishlistDto {
   @Type(() => Number)
-  @IsInt()
+  @IsInt({ message: 'Product ID is required and must be an integer' })
   @Min(1)
   productId!: number;
 }

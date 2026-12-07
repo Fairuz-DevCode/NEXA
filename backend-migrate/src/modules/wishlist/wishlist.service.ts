@@ -1,41 +1,76 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service';
+import { ToggleWishlistDto } from './dto';
 
 @Injectable()
 export class WishlistService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async get(userId: number) {
-    const rows = await this.prisma.wishlists.findMany({
-      where: { user_id: userId },
+  async getWishlist(userId: number) {
+    const items = await this.prisma.wishlists.findMany({
+      where: {
+        user_id: userId,
+        products: { deleted_at: null },
+      },
       orderBy: { created_at: 'desc' },
       include: {
-        products: { include: { categories: { select: { name: true } } } },
+        products: {
+          include: {
+            categories: {
+              select: { name: true },
+            },
+          },
+        },
       },
     });
-    return rows.map((row) => ({
-      id: row.id,
-      product_id: row.product_id,
-      created_at: row.created_at,
-      name: row.products.name,
-      slug: row.products.slug,
-      price: row.products.price,
-      img_url: row.products.img_url,
-      category_name: row.products.categories.name,
+
+    return items.map((w) => ({
+      id: w.id,
+      product_id: w.product_id,
+      created_at: w.created_at,
+      name: w.products?.name,
+      slug: w.products?.slug,
+      price: w.products?.price,
+      img_url: w.products?.img_url,
+      category_name: w.products?.categories?.name,
     }));
   }
 
-  async toggle(userId: number, productId: number) {
+  async toggleWishlist(userId: number, payload: ToggleWishlistDto) {
+    const { productId } = payload;
+
     const existing = await this.prisma.wishlists.findUnique({
-      where: { user_id_product_id: { user_id: userId, product_id: productId } },
+      where: {
+        user_id_product_id: {
+          user_id: userId,
+          product_id: productId,
+        },
+      },
     });
+
     if (existing) {
-      await this.prisma.wishlists.delete({ where: { id: existing.id } });
+      await this.prisma.wishlists.delete({
+        where: { id: existing.id },
+      });
       return { inWishlist: false };
     }
-    await this.prisma.wishlists.create({
-      data: { user_id: userId, product_id: productId },
+
+    const productExists = await this.prisma.products.findFirst({
+      where: { id: productId, deleted_at: null },
+      select: { id: true },
     });
+
+    if (!productExists) {
+      throw new NotFoundException('Product not found');
+    }
+
+    await this.prisma.wishlists.create({
+      data: {
+        user_id: userId,
+        product_id: productId,
+      },
+    });
+
     return { inWishlist: true };
   }
 }
