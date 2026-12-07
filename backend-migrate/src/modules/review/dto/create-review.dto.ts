@@ -1,4 +1,4 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from "class-transformer";
 import {
   IsInt,
   IsOptional,
@@ -6,12 +6,18 @@ import {
   Max,
   MaxLength,
   Min,
-} from 'class-validator';
+} from "class-validator";
+
 export class CreateReviewDto {
-  @Type(() => Number) @IsInt() @Min(1) @Max(5) rating!: number;
+  @Transform(({ value }) => Number(value))
+  @IsInt({ message: "Rating must be an integer" })
+  @Min(1, { message: "Rating must be at least 1" })
+  @Max(5, { message: "Rating must be at most 5" })
+  rating: number;
+
   @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString()
-  @MaxLength(500)
+  @IsString({ message: "Comment must be a string" })
+  @MaxLength(1000, { message: "Comment must not exceed 1000 characters" })
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   comment?: string;
 }

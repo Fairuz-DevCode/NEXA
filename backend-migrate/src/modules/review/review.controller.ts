@@ -6,29 +6,43 @@ import {
   ParseIntPipe,
   Post,
   Req,
+  UnauthorizedException,
   UseGuards,
-} from '@nestjs/common';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { CreateReviewDto } from './dto/create-review.dto';
-import { ReviewService } from './review.service';
-type AuthReq = { user: { id: number } };
-@Controller('products')
+} from "@nestjs/common";
+import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { CreateReviewDto } from "./dto/create-review.dto";
+import { ReviewService } from "./review.service";
+
+@Controller("products/:productId/reviews")
 export class ReviewController {
-  constructor(private readonly service: ReviewService) {}
-  @Get(':productId/reviews') async get(
-    @Param('productId', ParseIntPipe) productId: number,
-  ) {
-    return { status: 'success', data: await this.service.get(productId) };
-  }
-  @Post(':productId/reviews') @UseGuards(JwtAuthGuard) async create(
-    @Req() req: AuthReq,
-    @Param('productId', ParseIntPipe) productId: number,
-    @Body() dto: CreateReviewDto,
-  ) {
+  constructor(private readonly reviewService: ReviewService) {}
+
+  @Get()
+  async getProductReviews(@Param("productId", ParseIntPipe) productId: number) {
+    const data = await this.reviewService.getReviewsByProduct(productId);
     return {
-      status: 'success',
-      message: 'Review berhasil ditambahkan',
-      data: await this.service.create(req.user.id, productId, dto),
+      status: "success",
+      data,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post()
+  async createReview(
+    @Req() req: any,
+    @Param("productId", ParseIntPipe) productId: number,
+    @Body() dto: CreateReviewDto
+  ) {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedException("Unauthorized");
+    }
+
+    const review = await this.reviewService.addReview(userId, productId, dto);
+    return {
+      status: "success",
+      message: "Review added successfully",
+      data: review,
     };
   }
 }
