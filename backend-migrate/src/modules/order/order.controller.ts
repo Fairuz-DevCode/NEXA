@@ -11,72 +11,85 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { CreateOrderDto } from './dto/create-order.dto';
-import { ValidatePromoDto } from './dto/validate-promo.dto';
-import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
-import { OrderService } from './order.service';
-type AuthReq = { user: { id: number; role?: string } };
+import { Roles } from '../../common/decorators/roles.decorator';
+import {
+  AdminOrderQueryDto,
+  CreateOrderDto,
+  UpdateOrderStatusDto,
+  UserOrderQueryDto,
+  ValidatePromoDto,
+} from './dto';
+import { OrderAdminService, OrderService } from './services';
+
+type AuthenticatedRequest = { user: { id: number; role: string } };
+
 @Controller('orders')
 @UseGuards(JwtAuthGuard)
 export class OrderController {
-  constructor(private readonly service: OrderService) {}
-  @Post() async create(@Req() r: AuthReq, @Body() d: CreateOrderDto) {
-    return {
-      status: 'success',
-      message: 'Pesanan berhasil dibuat',
-      data: await this.service.create(r.user.id, d),
-    };
-  }
-  @Post('validate-promo') async promo(
-    @Req() r: AuthReq,
-    @Body() d: ValidatePromoDto,
+  constructor(
+    private readonly orderService: OrderService,
+    private readonly orderAdminService: OrderAdminService,
+  ) {}
+
+  // ============================================================================
+  // USER ENDPOINTS
+  // ============================================================================
+
+  @Post()
+  createOrder(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateOrderDto,
   ) {
-    return {
-      status: 'success',
-      data: await this.service.validatePromo(r.user.id, d),
-    };
+    return this.orderService.createOrder(req.user.id, dto);
   }
-  @Get('admin') @UseGuards(RolesGuard) @Roles('admin') async admin(
-    @Query() q: any,
+
+  @Post('validate-promo')
+  validatePromo(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ValidatePromoDto,
   ) {
-    return { status: 'success', data: await this.service.adminList(q) };
+    return this.orderService.validatePromo(req.user.id, dto);
   }
-  @Get() async list(@Req() r: AuthReq, @Query() q: any) {
-    const x = await this.service.list(r.user.id, q);
-    return {
-      status: 'success',
-      data: x.orders,
-      pagination: x.pagination,
-      counts: x.counts,
-    };
+
+  @Get()
+  getUserOrders(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: UserOrderQueryDto,
+  ) {
+    return this.orderService.getUserOrders(req.user.id, query);
   }
-  @Get(':id') async detail(
-    @Req() r: AuthReq,
+
+  @Get('admin/all')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  getAllOrdersForAdmin(@Query() query: AdminOrderQueryDto) {
+    return this.orderAdminService.getAllOrders(query);
+  }
+
+  @Patch('admin/:id/status')
+  @UseGuards(RolesGuard)
+  @Roles('admin')
+  updateOrderStatusByAdmin(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
+    return this.orderAdminService.updateOrderStatus(id, dto);
+  }
+
+  @Get(':id')
+  getOrderDetail(
+    @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return {
-      status: 'success',
-      data: await this.service.detail(r.user.id, id, r.user.role),
-    };
+    return this.orderService.getOrderDetail(req.user.id, id, req.user.role);
   }
-  @Patch(':id/cancel') async cancel(
-    @Req() r: AuthReq,
+
+  @Patch(':id/cancel')
+  cancelOrder(
+    @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return {
-      status: 'success',
-      data: await this.service.cancel(r.user.id, id),
-    };
-  }
-  @Patch(':id/status') @UseGuards(RolesGuard) @Roles('admin') async status(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() d: UpdateOrderStatusDto,
-  ) {
-    return {
-      status: 'success',
-      data: await this.service.updateStatus(id, d.status),
-    };
+    return this.orderService.cancelOrder(req.user.id, id);
   }
 }
