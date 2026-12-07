@@ -16,7 +16,6 @@ import { AuditLogMiddleware } from './common/middleware/audit-log.middleware';
 import { CacheService } from './common/services/cache.service';
 import { AuditService } from './common/services/audit.service';
 import { APP_GUARD } from '@nestjs/core';
-import { RolesGuard } from './common/guards/roles.guard';
 import { OwnershipGuard } from './common/guards/ownership.guard';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { AccessLogInterceptor } from './common/interceptors/access-log.interceptor';
@@ -66,21 +65,16 @@ import { AdminModule } from './modules/admin/admin.module';
     AllExceptionsFilter,
     AccessLogInterceptor,
     RequestTimeoutInterceptor,
-    { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: OwnershipGuard },
   ],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
-      .apply(
-        SecurityHeadersMiddleware,
-        HttpsMiddleware,
-        RateLimitMiddleware,
-        CsrfMiddleware,
-        IdempotencyMiddleware,
-        AuditLogMiddleware,
-      )
-      .forRoutes({ path: '*', method: RequestMethod.ALL });
+      .apply(SecurityHeadersMiddleware, HttpsMiddleware)
+      .forRoutes({ path: '{*path}', method: RequestMethod.ALL });
+    consumer
+      .apply(RateLimitMiddleware, CsrfMiddleware, IdempotencyMiddleware, AuditLogMiddleware)
+      .forRoutes({ path: '{*path}', method: RequestMethod.ALL });
   }
 }

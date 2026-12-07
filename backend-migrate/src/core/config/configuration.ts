@@ -16,6 +16,14 @@ export default () => ({
     accessSecret: process.env.JWT_ACCESS_SECRET,
     refreshSecret: process.env.JWT_REFRESH_SECRET,
   },
+  google: { clientId: process.env.GOOGLE_CLIENT_ID },
+  smtp: {
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT ?? 587),
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+    from: process.env.SMTP_FROM,
+  },
   database: {
     url: process.env.DATABASE_URL,
     replicaUrl: process.env.DATABASE_REPLICA_URL,

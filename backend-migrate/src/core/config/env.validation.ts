@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
+  IsOptional,
   IsInt,
   IsNumber,
   IsString,
@@ -63,6 +64,12 @@ class EnvironmentVariables {
   @IsString() @MinLength(1) BITESHIP_ORIGIN_CONTACT_NAME!: string;
   @IsString() @MinLength(1) BITESHIP_ORIGIN_CONTACT_PHONE!: string;
   @IsInt() @Min(1) BACKUP_RETENTION_DAYS!: number;
+  @IsOptional() @IsString() @MinLength(1) GOOGLE_CLIENT_ID?: string;
+  @IsOptional() @IsString() @MinLength(1) SMTP_HOST?: string;
+  @IsOptional() @IsInt() @Min(1) SMTP_PORT?: number;
+  @IsOptional() @IsString() @MinLength(1) SMTP_USER?: string;
+  @IsOptional() @IsString() @MinLength(1) SMTP_PASS?: string;
+  @IsOptional() @IsString() @MinLength(1) SMTP_FROM?: string;
 }
 
 export function validateEnvironment(
@@ -84,6 +91,7 @@ export function validateEnvironment(
     RATE_LIMIT_MAX: Number(config.RATE_LIMIT_MAX),
     RATE_LIMIT_WINDOW_SECONDS: Number(config.RATE_LIMIT_WINDOW_SECONDS),
     UPLOAD_MAX_BYTES: Number(config.UPLOAD_MAX_BYTES),
+    SMTP_PORT: Number(config.SMTP_PORT ?? 587),
   };
   const environment = plainToInstance(EnvironmentVariables, normalized);
   const errors = validateSync(environment, { whitelist: true });
