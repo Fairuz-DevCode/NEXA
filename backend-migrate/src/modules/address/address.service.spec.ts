@@ -28,21 +28,55 @@ describe('AddressService', () => {
     country: 'Indonesia',
   };
 
-  it('menjadikan alamat pertama sebagai alamat utama', async () => {
+  it('menjadikan alamat pertama sebagai alamat utama dan mengisi default country', async () => {
     prisma.addresses.findMany
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([]);
+    const dtoWithoutCountry = { ...dto };
+    delete dtoWithoutCountry.country;
     prisma.addresses.create.mockResolvedValue({
       id: 1,
+      ...dtoWithoutCountry,
+      country: 'Indonesia',
+      user_id: 7,
+      is_default: true,
+    });
+    const result = await service.create(7, dtoWithoutCountry);
+    expect(prisma.addresses.updateMany).toHaveBeenCalledWith({
+      where: { user_id: 7, deleted_at: null },
+      data: { is_default: false },
+    });
+    expect(prisma.addresses.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        user_id: 7,
+        country: 'Indonesia',
+        is_default: true,
+      }),
+    });
+    expect(result.id).toBe(1);
+  });
+
+  it('mereset alamat utama lama saat alamat baru diminta sebagai alamat utama', async () => {
+    const existing = [
+      { id: 1, street_address: 'Jl. Melati No. 2', postal_code: '40111' },
+    ];
+    prisma.addresses.findMany
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValueOnce(existing);
+    prisma.addresses.create.mockResolvedValue({
+      id: 2,
       ...dto,
       user_id: 7,
       is_default: true,
     });
-    const result = await service.create(7, dto);
-    expect(prisma.addresses.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ user_id: 7, is_default: true }),
+    await service.create(7, { ...dto, is_default: true });
+    expect(prisma.addresses.updateMany).toHaveBeenCalledWith({
+      where: { user_id: 7, deleted_at: null },
+      data: { is_default: false },
     });
-    expect(result.id).toBe(1);
+    expect(prisma.addresses.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ is_default: true }),
+    });
   });
 
   it('tidak menjadikan alamat kedua sebagai alamat utama jika tidak diminta', async () => {
@@ -88,6 +122,27 @@ describe('AddressService', () => {
       service.create(7, {
         ...dto,
         street_address: 'Jl Mawar No 1',
+        postal_code: '40111',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.addresses.create).not.toHaveBeenCalled();
+  });
+
+  it('menolak alamat yang terlalu mirip (>90%) dengan nomor dan kode pos sama', async () => {
+    const existing = [
+      {
+        id: 1,
+        street_address: 'Jalan Soekarno Hatta No. 123',
+        postal_code: '40111',
+      },
+    ];
+    prisma.addresses.findMany
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValueOnce(existing);
+    await expect(
+      service.create(7, {
+        ...dto,
+        street_address: 'Jalan Soekarno Hata No. 123',
         postal_code: '40111',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -142,6 +197,51 @@ describe('AddressService', () => {
       where: { user_id: 7, deleted_at: null },
       orderBy: [{ is_default: 'desc' }, { id: 'asc' }],
     });
+  });
+
+  it('mengembalikan error saat memperbarui alamat yang tidak ditemukan', async () => {
+    prisma.addresses.findFirst.mockResolvedValue(null);
+    await expect(service.update(99, 7, { label: 'Kantor' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('menolak pembaruan alamat jika menjadi duplikat dengan alamat lain', async () => {
+    prisma.addresses.findFirst.mockResolvedValue({
+      id: 2,
+      user_id: 7,
+      street_address: 'Jl. Melati No. 5',
+      postal_code: '40111',
+    });
+    prisma.addresses.findMany.mockResolvedValue([
+      { id: 1, street_address: 'Jl. Mawar No. 1', postal_code: '40111' },
+      { id: 2, street_address: 'Jl. Melati No. 5', postal_code: '40111' },
+    ]);
+    await expect(
+      service.update(2, 7, { street_address: 'Jl Mawar No 1' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.addresses.update).not.toHaveBeenCalled();
+  });
+
+  it('mengizinkan pembaruan alamat sendiri tanpa dianggap duplikat dengan dirinya sendiri', async () => {
+    prisma.addresses.findFirst.mockResolvedValue({
+      id: 2,
+      user_id: 7,
+      street_address: 'Jl. Mawar No. 1',
+      postal_code: '40111',
+    });
+    prisma.addresses.findMany.mockResolvedValue([
+      { id: 2, street_address: 'Jl. Mawar No. 1', postal_code: '40111' },
+    ]);
+    prisma.addresses.update.mockResolvedValue({
+      id: 2,
+      street_address: 'Jl. Mawar No. 1',
+      postal_code: '40111',
+    });
+    await expect(
+      service.update(2, 7, { street_address: 'Jl. Mawar No. 1' }),
+    ).resolves.toBeDefined();
+    expect(prisma.addresses.updateMany).not.toHaveBeenCalled();
   });
 
   it('hanya memperbarui alamat milik pengguna', async () => {

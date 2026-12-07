@@ -1,4 +1,4 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsLatitude,
@@ -14,6 +14,18 @@ import {
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+
+const toOptionalNumber = ({ value }: { value: unknown }) => {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed === '') return null;
+    const num = Number(trimmed);
+    return Number.isNaN(num) ? value : num;
+  }
+  return value;
+};
 
 export class CreateAddressDto {
   @Transform(trim)
@@ -61,9 +73,8 @@ export class CreateAddressDto {
   @Transform(trim)
   @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
-  country = 'Indonesia';
+  country?: string;
 
   @Transform(trim)
   @IsString()
@@ -80,12 +91,12 @@ export class CreateAddressDto {
   @IsBoolean()
   is_default?: boolean;
 
-  @Type(() => Number)
+  @Transform(toOptionalNumber)
   @IsOptional()
   @IsLatitude()
   latitude?: number | null;
 
-  @Type(() => Number)
+  @Transform(toOptionalNumber)
   @IsOptional()
   @IsLongitude()
   longitude?: number | null;
