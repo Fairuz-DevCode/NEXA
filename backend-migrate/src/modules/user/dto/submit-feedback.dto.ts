@@ -1,3 +1,4 @@
+import { Transform, Type } from 'class-transformer';
 import {
   IsInt,
   IsNotEmpty,
@@ -8,18 +9,26 @@ import {
   Min,
 } from 'class-validator';
 
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
 export class SubmitFeedbackDto {
+  @Transform(trim)
   @IsOptional()
   @IsString()
-  @MaxLength(100)
-  category = 'Umum';
+  @MaxLength(50)
+  category?: string = 'Umum';
+
+  @Type(() => Number)
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(5)
-  rating = 5;
+  rating?: number = 5;
+
+  @Transform(trim)
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(5000)
+  @IsNotEmpty({ message: 'Pesan feedback tidak boleh kosong' })
+  @MaxLength(2000)
   message!: string;
 }

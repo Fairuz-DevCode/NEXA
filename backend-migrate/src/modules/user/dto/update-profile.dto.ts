@@ -1,7 +1,7 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsDateString,
-  IsEnum,
+  IsIn,
   IsObject,
   IsOptional,
   IsPhoneNumber,
@@ -13,44 +13,49 @@ import {
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-export class UpdateUserProfileDto {
+export class UpdateProfileDto {
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MinLength(2)
   @MaxLength(100)
   name?: string;
+
   @Transform(trim)
   @IsOptional()
   @IsPhoneNumber('ID')
-  phone?: string;
+  phone?: string | null;
+
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsOptional()
-  @IsEnum(['male', 'female'])
-  gender?: 'male' | 'female';
+  @IsIn(['male', 'female', 'other'])
+  gender?: string | null;
+
   @IsOptional()
   @IsDateString()
-  birth_date?: string;
+  birth_date?: string | null;
+
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(20)
   preferred_shoe_size?: string | null;
+
   @Transform(trim)
   @IsOptional()
   @IsString()
   @MaxLength(20)
   preferred_clothing_size?: string | null;
+
   @Transform(trim)
   @IsOptional()
   @IsString()
-  @MaxLength(50)
+  @MaxLength(100)
   preferred_style?: string | null;
+
   @IsOptional()
   @IsObject()
-  notification_prefs?: {
-    orderEmail: boolean;
-    orderWhatsapp: boolean;
-    promoEmail: boolean;
-    promoWhatsapp: boolean;
-  };
+  notification_prefs?: Record<string, any> | null;
 }

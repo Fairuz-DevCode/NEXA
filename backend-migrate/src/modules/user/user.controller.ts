@@ -1,13 +1,11 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Patch,
   Post,
-  Put,
   Req,
   UploadedFile,
   UseGuards,
@@ -15,127 +13,98 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { ChangeUserPasswordDto } from './dto/change-user-password.dto';
-import { DeleteUserAccountDto } from './dto/delete-user-account.dto';
-import { SubmitFeedbackDto } from './dto/submit-feedback.dto';
-import { UpdateUserProfileDto } from './dto/update-user-profile.dto';
-import { UserService } from './user.service';
-type UploadedAvatar = { buffer: Buffer; mimetype: string; size: number };
+import {
+  ChangePasswordDto,
+  DeleteAccountDto,
+  SubmitFeedbackDto,
+  UpdateProfileDto,
+} from './dto';
+import { UserLoyaltyService, UserService } from './services';
 
-type AuthenticatedRequest = {
-  user: { id: number };
-  cookies?: Record<string, unknown>;
-};
+type AuthenticatedRequest = { user: { id: number } };
+type UploadedAvatarFile = { filename?: string; location?: string };
 
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UserController {
-  constructor(private readonly service: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly userLoyaltyService: UserLoyaltyService,
+  ) {}
 
-  @Get('me')
-  async getProfile(@Req() req: AuthenticatedRequest) {
-    return {
-      status: 'success',
-      message: 'Profil pengguna berhasil diambil',
-      payload: await this.service.getProfile(req.user.id),
-    };
+  @Get('profile')
+  getProfile(@Req() req: AuthenticatedRequest) {
+    return this.userService.getUserById(req.user.id);
   }
 
-  @Patch('me')
-  async updateProfile(
+  @Patch('profile')
+  updateProfile(
     @Req() req: AuthenticatedRequest,
-    @Body() dto: UpdateUserProfileDto,
+    @Body() dto: UpdateProfileDto,
   ) {
-    return {
-      status: 'success',
-      message: 'Profil pengguna berhasil diperbarui',
-      payload: await this.service.updateProfile(req.user.id, dto),
-    };
+    return this.userService.updateProfile(req.user.id, dto);
   }
 
-  @Post('me/avatar')
-  @HttpCode(HttpStatus.OK)
+  @Patch('avatar')
   @UseInterceptors(FileInterceptor('avatar'))
-  async updateAvatar(
+  updateAvatar(
     @Req() req: AuthenticatedRequest,
-    @UploadedFile() file: UploadedAvatar,
+    @UploadedFile() file?: UploadedAvatarFile,
+    @Body('avatar_url') avatarUrlBody?: string,
   ) {
-    return {
-      status: 'success',
-      message: 'Foto profil berhasil diperbarui',
-      payload: await this.service.updateAvatar(req.user.id, file),
-    };
+    // Sesuaikan dengan S3 / Cloudinary / local upload middleware milikmu
+    const resolvedUrl =
+      file?.location ||
+      (file?.filename ? `/uploads/${file.filename}` : avatarUrlBody);
+
+    if (!resolvedUrl) {
+      throw new BadRequestException('Avatar file or avatar_url is required');
+    }
+
+    return this.userService.updateAvatar(req.user.id, resolvedUrl);
   }
 
-  @Put('me/change-password')
-  async changePassword(
+  @Patch('password')
+  changePassword(
     @Req() req: AuthenticatedRequest,
-    @Body() dto: ChangeUserPasswordDto,
+    @Body() dto: ChangePasswordDto,
   ) {
-    await this.service.changePassword(req.user.id, dto);
-    return { status: 'success', message: 'Password berhasil diubah' };
+    return this.userService.changePassword(req.user.id, dto);
   }
 
-  @Get('me/sessions')
-  async getSessions(@Req() req: AuthenticatedRequest) {
-    const sessions = await this.service.getSessions(req.user.id);
-    return {
-      status: 'success',
-      payload: {
-        activeCount: sessions.length,
-        httpOnlyCookieActive: Boolean(req.cookies?.refreshToken),
-        sessions,
-      },
-    };
+  @Get('sessions')
+  getActiveSessions(@Req() req: AuthenticatedRequest) {
+    return this.userService.getActiveSessions(req.user.id);
   }
 
-  @Post('me/logout-all')
-  @HttpCode(HttpStatus.OK)
-  async logoutAll(@Req() req: AuthenticatedRequest) {
-    await this.service.logoutAll(req.user.id);
-    return {
-      status: 'success',
-      message: 'Semua sesi perangkat berhasil dikeluarkan',
-    };
+  @Post('sessions/logout-all')
+  logoutAllSessions(@Req() req: AuthenticatedRequest) {
+    return this.userService.logoutAllSessions(req.user.id);
   }
 
-  @Get('me/vouchers')
-  async getVouchers(@Req() req: AuthenticatedRequest) {
-    return {
-      status: 'success',
-      payload: await this.service.getVouchers(req.user.id),
-    };
+  @Get('vouchers-points')
+  getVouchersAndPoints(@Req() req: AuthenticatedRequest) {
+    return this.userLoyaltyService.getVouchersAndPoints(req.user.id);
   }
 
-  @Get('me/export')
-  async exportData(@Req() req: AuthenticatedRequest) {
-    return {
-      status: 'success',
-      payload: await this.service.exportData(req.user.id),
-    };
+  @Get('export')
+  exportData(@Req() req: AuthenticatedRequest) {
+    return this.userService.exportUserData(req.user.id);
   }
 
-  @Delete('me')
-  async deleteAccount(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: DeleteUserAccountDto,
-  ) {
-    await this.service.deleteAccount(req.user.id, dto);
-    return {
-      status: 'success',
-      message: 'Akun dan data pribadi Anda berhasil dihapus',
-    };
-  }
-
-  @Post('me/feedback')
-  async submitFeedback(
+  @Post('feedback')
+  submitFeedback(
     @Req() req: AuthenticatedRequest,
     @Body() dto: SubmitFeedbackDto,
   ) {
-    return {
-      status: 'success',
-      message: 'Terima kasih atas ulasan dan masukan Anda',
-      data: await this.service.submitFeedback(req.user.id, dto),
-    };
+    return this.userLoyaltyService.submitFeedback(req.user.id, dto);
+  }
+
+  @Delete('account')
+  deleteAccount(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: DeleteAccountDto,
+  ) {
+    return this.userService.deleteAccount(req.user.id, dto);
   }
 }
