@@ -1,24 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  BiteshipCalculateRatesDto,
+  BiteshipCreateOrderDto,
+  BiteshipCreateOrderResultDto,
+  BiteshipItem,
+  BiteshipRateOption,
+} from './dto';
 
-export interface BiteshipRateOption {
-  courier_code: string;
-  courier_name: string;
-  service_code: string;
-  service_name: string;
-  full_name: string;
-  price: number;
-  duration: string;
-  description: string;
-  shipping_type: string;
-}
-
-export interface BiteshipItem {
-  name: string;
-  value: number;
-  quantity: number;
-  weight: number;
-}
+export type { BiteshipItem, BiteshipRateOption };
 
 @Injectable()
 export class BiteshipService {
@@ -45,15 +35,9 @@ export class BiteshipService {
     );
   }
 
-  async calculateRates(params: {
-    originPostalCode?: string | number | null;
-    destinationPostalCode?: string | number | null;
-    originLatitude?: number | null;
-    originLongitude?: number | null;
-    destinationLatitude?: number | null;
-    destinationLongitude?: number | null;
-    items?: BiteshipItem[];
-  }): Promise<BiteshipRateOption[]> {
+  async calculateRates(
+    params: BiteshipCalculateRatesDto,
+  ): Promise<BiteshipRateOption[]> {
     if (!params.items?.length || params.destinationPostalCode == null) {
       throw new Error('Shipping destination and items are required');
     }
@@ -115,25 +99,9 @@ export class BiteshipService {
     }
   }
 
-  async createOrder(params: {
-    orderNumber: string;
-    recipientName: string;
-    recipientPhone: string;
-    destinationAddress: string;
-    destinationPostalCode: string | number;
-    courierCompany?: string;
-    courierType?: string;
-    items: Array<{
-      name: string;
-      quantity: number;
-      price: number;
-      weight?: number;
-    }>;
-  }): Promise<{
-    biteshipOrderId: string;
-    trackingNumber: string;
-    status: string;
-  }> {
+  async createOrder(
+    params: BiteshipCreateOrderDto,
+  ): Promise<BiteshipCreateOrderResultDto> {
     const courierCompany = params.courierCompany?.toLowerCase();
     const courierType = params.courierType?.toLowerCase();
     if (!courierCompany || !courierType)
