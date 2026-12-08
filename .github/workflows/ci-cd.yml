@@ -134,7 +134,6 @@ jobs:
           ssh-keyscan -p "$EC2_PORT" -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
       - name: Sync ENV_FILE to EC2 (optional)
-        if: ${{ secrets.ENV_FILE != '' }}
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
@@ -142,7 +141,12 @@ jobs:
           EC2_APP_DIR: ${{ secrets.EC2_APP_DIR || '/opt/streetwear' }}
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          printf '%s\n' "$ENV_FILE" | ssh -i ~/.ssh/ec2_deploy_key -p "$EC2_PORT" -o StrictHostKeyChecking=yes "${EC2_USER}@${EC2_HOST}" "mkdir -p '${EC2_APP_DIR}' && cat > '${EC2_APP_DIR}/.env.prod' && chmod 600 '${EC2_APP_DIR}/.env.prod'"
+          if [ -n "$ENV_FILE" ]; then
+            printf '%s\n' "$ENV_FILE" | ssh -i ~/.ssh/ec2_deploy_key -p "$EC2_PORT" -o StrictHostKeyChecking=yes "${EC2_USER}@${EC2_HOST}" "mkdir -p '${EC2_APP_DIR}' && cat > '${EC2_APP_DIR}/.env.prod' && chmod 600 '${EC2_APP_DIR}/.env.prod'"
+            echo "Synced ENV_FILE secret to ${EC2_APP_DIR}/.env.prod"
+          else
+            echo "ENV_FILE secret not set; using existing .env.prod on EC2."
+          fi
 
       - name: Deploy via Docker Compose on EC2
         env:
