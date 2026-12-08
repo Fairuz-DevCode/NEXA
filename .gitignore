@@ -10,11 +10,14 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Environment files
+# Environment files & private keys
 .env
 .env.*
 !.env.example
+!.env.prod.example
 *.local
+*.pem
+*.key
 
 # Build outputs
 dist/

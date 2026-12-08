@@ -1,0 +1,36 @@
+# Git & IDE
+.git
+.gitignore
+.github
+.agents
+.vscode
+.idea
+*.swp
+.DS_Store
+
+# Dependencies & build outputs
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+*.tsbuildinfo
+
+# Environment & secrets (NEVER bake into Docker images)
+.env
+.env.*
+**/.env
+**/.env.*
+!*.env.example
+!**/.env.example
+*.pem
+*.key
+
+# Non-production folders
+apps/e2e
+docs
+backups
+**/backups
+*.dump
+*.log

@@ -1,0 +1,164 @@
+name: streetwear-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: streetwear_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-streetwear}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env.prod}
+      POSTGRES_DB: ${DB_NAME:-db_streetwear}
+    volumes:
+      - streetwear_pgdata:/var/lib/postgresql/data
+    networks:
+      - streetwear_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-streetwear} -d ${DB_NAME:-db_streetwear}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: streetwear_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - streetwear_redisdata:/data
+    networks:
+      - streetwear_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: streetwear_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ${ENV_FILE:-.env.prod}
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_HOST: db
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PUBLIC_ASSET_DIR: /app/public
+      DATABASE_URL: "postgresql://${DB_USER:-streetwear}:${DB_PASSWORD}@db:5432/${DB_NAME:-db_streetwear}"
+      DIRECT_URL: "postgresql://${DB_USER:-streetwear}:${DB_PASSWORD}@db:5432/${DB_NAME:-db_streetwear}"
+    volumes:
+      - streetwear_uploads:/app/public
+    networks:
+      - streetwear_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://streetwear.fairuzirhab.my.id/api}
+        VITE_AWS_S3_URL: ${VITE_AWS_S3_URL:-}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    container_name: streetwear_web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # Hanya bind ke localhost agar tidak bentrok dengan host Nginx (fairuzirhab.my.id)
+      - "127.0.0.1:${STREETWEAR_HTTP_PORT:-8081}:80"
+    networks:
+      - streetwear_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ── Optional Observability Stack (aktifkan hanya jika RAM EC2 mencukupi) ──
+  # Jalankan dengan: docker compose -f docker-compose.prod.yml --profile observability up -d
+  elasticsearch:
+    profiles: ["observability"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: streetwear_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - streetwear_esdata:/usr/share/elasticsearch/data
+    networks:
+      - streetwear_net
+
+  filebeat:
+    profiles: ["observability"]
+    image: docker.elastic.co/beats/filebeat:8.15.3
+    container_name: streetwear_filebeat
+    restart: unless-stopped
+    user: root
+    command: ["-e", "-strict.perms=false"]
+    depends_on:
+      - elasticsearch
+      - api
+    volumes:
+      - ./infra/logging/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - streetwear_filebeat_data:/usr/share/filebeat/data
+    networks:
+      - streetwear_net
+
+  kibana:
+    profiles: ["observability"]
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    container_name: streetwear_kibana
+    restart: unless-stopped
+    depends_on:
+      - elasticsearch
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=streetwear-kibana
+    ports:
+      - "127.0.0.1:5601:5601"
+    networks:
+      - streetwear_net
+
+networks:
+  streetwear_net:
+    driver: bridge
+
+volumes:
+  streetwear_pgdata:
+  streetwear_redisdata:
+  streetwear_uploads:
+  streetwear_esdata:
+  streetwear_filebeat_data:

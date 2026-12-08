@@ -3,14 +3,19 @@
   "private": true,
   "version": "1.0.0",
   "description": "Nexa Streetwear Enterprise Monorepo with Multi-Tier Testing",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev:frontend": "npm --prefix frontend run dev",
-    "dev:backend": "npm --prefix backend run dev",
-    "build:frontend": "npm --prefix frontend run build",
-    "build:backend": "npm --prefix backend run build",
-    "test": "npm run test:backend && npm run test:frontend",
-    "test:backend": "npm --prefix backend test",
-    "test:frontend": "npm --prefix frontend test",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "build:web": "npm --prefix apps/web run build",
+    "build:api": "npm --prefix apps/api run build",
+    "build": "npm run build:api && npm run build:web",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "npm --prefix apps/api test",
+    "test:web": "npm --prefix apps/web test",
     "test:e2e": "playwright test",
     "test:all": "npm run test && npm run test:e2e"
   },
