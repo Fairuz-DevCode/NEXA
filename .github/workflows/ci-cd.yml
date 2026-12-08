@@ -50,10 +50,9 @@ jobs:
         with:
           node-version: 22
           cache: "npm"
-          cache-dependency-path: apps/api/package-lock.json
+          cache-dependency-path: package-lock.json
 
-      - name: Install API Dependencies
-        working-directory: ./apps/api
+      - name: Install Workspace Dependencies
         run: npm ci
 
       - name: Generate Prisma Client & Verify Migrations
@@ -87,10 +86,9 @@ jobs:
         with:
           node-version: 22
           cache: "npm"
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: package-lock.json
 
-      - name: Install Web Dependencies
-        working-directory: ./apps/web
+      - name: Install Workspace Dependencies
         run: npm ci
 
       - name: TypeScript Type Check
