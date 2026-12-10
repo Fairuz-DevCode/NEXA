@@ -295,13 +295,43 @@ export class PaymentService {
       }
     }
 
+    let currentPayment = payment;
+    let currentOrderStatus = order.status;
+
+    // Sinkronkan status langsung dari Midtrans jika masih pending (penting untuk local dev tanpa webhook)
+    if (
+      currentPayment.transaction_status === 'pending' &&
+      this.midtrans.isConfigured()
+    ) {
+      const midtransOrderId =
+        parsedExtra.transaction_order_id || order.order_number;
+      const remoteStatus =
+        await this.midtrans.getTransactionStatus(midtransOrderId);
+      const remoteTxStatus = remoteStatus?.transaction_status;
+
+      if (remoteTxStatus && remoteTxStatus !== 'pending') {
+        await this.processNotification({
+          order_id: remoteStatus?.order_id || midtransOrderId,
+          transaction_status: remoteTxStatus,
+          fraud_status: remoteStatus?.fraud_status,
+        });
+
+        const [refreshedOrder, refreshedPayment] = await Promise.all([
+          this.prisma.orders.findUnique({ where: { id: orderId } }),
+          this.prisma.payments.findUnique({ where: { id: payment.id } }),
+        ]);
+        if (refreshedOrder) currentOrderStatus = refreshedOrder.status;
+        if (refreshedPayment) currentPayment = refreshedPayment;
+      }
+    }
+
     return {
-      id: payment.id,
-      order_id: payment.order_id,
-      order_status: order.status,
-      payment_type: payment.payment_type || 'bank_transfer',
-      transaction_status: payment.transaction_status || 'pending',
-      payment_url: payment.payment_url || '',
+      id: currentPayment.id,
+      order_id: currentPayment.order_id,
+      order_status: currentOrderStatus,
+      payment_type: currentPayment.payment_type || 'bank_transfer',
+      transaction_status: currentPayment.transaction_status || 'pending',
+      payment_url: currentPayment.payment_url || '',
       transaction_order_id: parsedExtra.transaction_order_id,
       va_number: parsedExtra.va_number,
       bank: parsedExtra.bank,
@@ -310,7 +340,7 @@ export class PaymentService {
       qr_code_url: parsedExtra.qr_code_url,
       expiry_time: parsedExtra.expiry_time,
       gross_amount: Number(order.total_amount),
-      created_at: payment.created_at || new Date(),
+      created_at: currentPayment.created_at || new Date(),
     };
   }
 

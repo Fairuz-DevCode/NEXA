@@ -45,6 +45,22 @@ export class MidtransService {
     return hash === params.signatureKey;
   }
 
+  async getTransactionStatus(transactionOrderId: string): Promise<{
+    transaction_status?: string;
+    fraud_status?: string;
+    order_id?: string;
+  } | null> {
+    if (!this.isConfigured()) return null;
+    try {
+      return await this.coreApi.transaction.status(transactionOrderId);
+    } catch (err) {
+      this.logger.warn(
+        `Midtrans status check failed for ${transactionOrderId}: ${err}`,
+      );
+      return null;
+    }
+  }
+
   async charge(params: MidtransChargeDto): Promise<MidtransChargeResultDto> {
     const { paymentType, transactionOrderId, grossAmount, customerDetails } =
       params;

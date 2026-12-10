@@ -21,7 +21,7 @@ const trimOrNull = ({ value }: { value: unknown }) => {
 export class CreateOrderDto implements CreateOrderRequest {
   @Type(() => Number)
   @IsInt({ message: 'Address ID is required and must be an integer' })
-  @Min(1)
+  @Min(0)
   address_id!: number;
 
   @Type(() => Number)

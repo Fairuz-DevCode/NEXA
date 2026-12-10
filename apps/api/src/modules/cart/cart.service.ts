@@ -16,7 +16,7 @@ export class CartService {
     let resolvedVariantId = product_variant_id;
 
     // Jika variant belum ditentukan (Quick Add dari Product Card), pilih variant tersedia pertama
-    if (!resolvedVariantId) {
+    if (resolvedVariantId === undefined || resolvedVariantId === null) {
       const defaultVariant =
         (await this.prisma.product_variants.findFirst({
           where: {

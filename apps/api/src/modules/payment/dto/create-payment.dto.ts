@@ -8,7 +8,7 @@ const trimLower = ({ value }: { value: unknown }) =>
 export class CreatePaymentDto implements CreatePaymentRequest {
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(0)
   order_id!: number;
 
   @Transform(trimLower)

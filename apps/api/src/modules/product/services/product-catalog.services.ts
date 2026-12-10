@@ -37,7 +37,8 @@ export class ProductCatalogService {
 
   async findAll(query: ProductQueryDto) {
     const limit = query.limit ?? 10;
-    const offset = query.offset ?? 0;
+    const offset =
+      query.offset ?? (query.page && query.page > 1 ? (query.page - 1) * limit : 0);
     const { filter, category, gender, minPrice, maxPrice, search, sort } =
       query;
 
@@ -60,6 +61,14 @@ export class ProductCatalogService {
           OR: [
             { slug: { contains: catSlug, mode: 'insensitive' } },
             { name: { contains: catSlug, mode: 'insensitive' } },
+            {
+              categories: {
+                OR: [
+                  { slug: { contains: catSlug, mode: 'insensitive' } },
+                  { name: { contains: catSlug, mode: 'insensitive' } },
+                ],
+              },
+            },
           ],
         };
       }

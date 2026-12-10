@@ -32,6 +32,20 @@ export async function seedVouchers() {
       is_active: true,
       distribution_type: 'all_users',
     },
+    {
+      code: 'FREESHIP',
+      description: 'Gratis ongkir hingga Rp 30.000 minimal belanja Rp 200.000',
+      discount_type: 'Gratis Ongkir',
+      discount_label: 'Gratis Ongkir',
+      discount_value: 30000,
+      max_discount: 30000,
+      min_purchase: 200000,
+      quota: 100,
+      period_label: 'Always On',
+      valid_until: new Date('2027-12-31T23:59:59Z'),
+      is_active: true,
+      distribution_type: 'all_users',
+    },
   ];
 
   for (const v of vouchers) {

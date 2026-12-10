@@ -86,21 +86,6 @@ const rawProducts: RawProductData[] = [
   },
   {
     categorySlug: "boots",
-    sku: "BOT-CHEL-W-07",
-    name: "Sleek Chelsea Ankle Boots Women",
-    slug: "sleek-chelsea-ankle-boots-women",
-    gender: "women",
-    description: "Refined pointed Chelsea boots with elastic gussets and low stacked heel.",
-    price: 1100000,
-    variants: [
-      { size: "36", stock: 6 },
-      { size: "37", stock: 10 },
-      { size: "38", stock: 14 },
-      { size: "39", stock: 8 },
-    ],
-  },
-  {
-    categorySlug: "boots",
     sku: "BOT-CHK-M-08",
     name: "Desert Chukka Suede Men",
     slug: "desert-chukka-suede-men",
@@ -158,7 +143,7 @@ const rawProducts: RawProductData[] = [
 
   // --- ATHLETIC (6 Produk) ---
   {
-    categorySlug: "athletic",
+    categorySlug: "running",
     sku: "ATH-RUN-M-12",
     name: "Pro Speed Carbon Runner Men",
     slug: "pro-speed-carbon-runner-men",
@@ -173,7 +158,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "running",
     sku: "ATH-RUN-W-13",
     name: "Aeroflow Cloud Runner Women",
     slug: "aeroflow-cloud-runner-women",
@@ -188,7 +173,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "basketball",
     sku: "ATH-BSK-M-14",
     name: "Air Pivot Basketball High Men",
     slug: "air-pivot-basketball-high-men",
@@ -203,7 +188,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "basketball",
     sku: "ATH-BSK-W-15",
     name: "Fastbreak Basketball Shoes Women",
     slug: "fastbreak-basketball-shoes-women",
@@ -217,7 +202,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "training-gym",
     sku: "ATH-GYM-M-16",
     name: "Powerlift Gym Trainer Men",
     slug: "powerlift-gym-trainer-men",
@@ -231,7 +216,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "training-gym",
     sku: "ATH-GYM-W-17",
     name: "Flex Matrix Workout Shoes Women",
     slug: "flex-matrix-workout-shoes-women",
@@ -247,7 +232,7 @@ const rawProducts: RawProductData[] = [
 
   // --- FORMAL (4 Produk) ---
   {
-    categorySlug: "formal",
+    categorySlug: "formal-dress-shoes",
     sku: "FRM-OXF-18",
     name: "Heritage Oxford Cap-Toe",
     slug: "heritage-oxford-cap-toe",
@@ -261,7 +246,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "formal",
+    categorySlug: "formal-dress-shoes",
     sku: "FRM-DRB-19",
     name: "Classic Derby Blucher",
     slug: "classic-derby-blucher",
@@ -275,7 +260,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "formal",
+    categorySlug: "formal-dress-shoes",
     sku: "FRM-LOA-20",
     name: "Penny Loafers Hand-Stitched",
     slug: "penny-loafers-hand-stitched",
@@ -289,7 +274,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "formal",
+    categorySlug: "formal-dress-shoes",
     sku: "FRM-MONK-21",
     name: "Double Monk Strap Formal",
     slug: "double-monk-strap-formal",
@@ -316,20 +301,6 @@ const rawProducts: RawProductData[] = [
       { size: "36", stock: 6 },
       { size: "37", stock: 12 },
       { size: "38", stock: 14 },
-    ],
-  },
-  {
-    categorySlug: "heels-flats",
-    sku: "HLS-WDG-23",
-    name: "Casual Comfort Wedge",
-    slug: "casual-comfort-wedge",
-    gender: "women",
-    description: "Espadrille-style wedge sandals offering all-day stability and summer style.",
-    price: 680000,
-    variants: [
-      { size: "36", stock: 8 },
-      { size: "37", stock: 10 },
-      { size: "38", stock: 10 },
     ],
   },
   {
@@ -411,7 +382,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "running",
     sku: "BRD-HOKA-CLIF-04",
     name: "Hoka Clifton 9 All White",
     slug: "hoka-clifton-9-all-white",
@@ -443,7 +414,7 @@ const rawProducts: RawProductData[] = [
     ],
   },
   {
-    categorySlug: "athletic",
+    categorySlug: "running",
     sku: "BRD-910-GEIST-06",
     name: "910 Nineten Geist Ekiden Hyperpulse",
     slug: "910-nineten-geist-ekiden-hyperpulse",

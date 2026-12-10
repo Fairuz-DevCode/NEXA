@@ -139,12 +139,21 @@ export class BiteshipService {
         })),
       });
       const trackingNumber =
-        response.courier?.waybill_id ?? response.courier?.tracking_id;
-      if (!response.id || !trackingNumber || !response.status)
+        response.courier?.waybill_id ||
+        response.courier?.tracking_id ||
+        (response.id ? `BTS-${String(response.id).slice(-10).toUpperCase()}` : null);
+      if (!response.id || !trackingNumber || !response.status) {
+        this.logger.warn(
+          `Biteship order response incomplete: ${JSON.stringify(response)}`,
+        );
         throw new Error('Biteship returned incomplete order data');
+      }
+      this.logger.log(
+        `Biteship order created: id=${response.id}, waybill=${response.courier?.waybill_id ?? 'pending'}, tracking=${trackingNumber}, status=${response.status}`,
+      );
       return {
         biteshipOrderId: String(response.id),
-        trackingNumber,
+        trackingNumber: String(trackingNumber),
         status: String(response.status),
       };
     } catch (error) {

@@ -14,13 +14,19 @@ export class ProductQueryDto implements ProductQuery {
   @IsOptional()
   @IsInt()
   @Min(1)
+  page?: number;
+
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
   limit?: number = 10;
 
   @Type(() => Number)
   @IsOptional()
   @IsInt()
   @Min(0)
-  offset?: number = 0;
+  offset?: number;
 
   @Transform(trim)
   @IsOptional()

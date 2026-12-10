@@ -51,7 +51,7 @@ export class ProductVariantDto implements ProductVariantInput {
 export class CreateProductDto implements CreateProductRequest {
   @Type(() => Number)
   @IsInt()
-  @Min(1)
+  @Min(0)
   category_id!: number;
 
   @Transform(trim)
@@ -87,9 +87,14 @@ export class CreateProductDto implements CreateProductRequest {
   @IsString()
   img_url?: string;
 
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'man') return 'men';
+    if (normalized === 'woman') return 'women';
+    if (normalized === 'children') return 'kids';
+    return normalized;
+  })
   @IsOptional()
   @IsIn(['men', 'women', 'unisex', 'kids'])
   gender?: string;

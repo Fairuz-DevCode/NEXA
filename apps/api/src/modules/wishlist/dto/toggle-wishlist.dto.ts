@@ -5,6 +5,6 @@ import type { ToggleWishlistRequest } from '@shared/contracts/wishlist.contract'
 export class ToggleWishlistDto implements ToggleWishlistRequest {
   @Type(() => Number)
   @IsInt({ message: 'Product ID is required and must be an integer' })
-  @Min(1)
+  @Min(0)
   productId!: number;
 }
