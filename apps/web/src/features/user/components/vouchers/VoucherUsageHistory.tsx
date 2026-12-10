@@ -25,7 +25,7 @@ export const VoucherUsageHistory: React.FC<VoucherUsageHistoryProps> = ({ histor
           return (
             <div
               key={h.id}
-              className="p-3.5 rounded-xl border border-gray-100 bg-gray-50/70 hover:bg-gray-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              className="p-3.5 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-800/40 hover:bg-gray-50 dark:hover:bg-slate-800/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
             >
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -61,7 +61,7 @@ export const VoucherUsageHistory: React.FC<VoucherUsageHistoryProps> = ({ histor
         })}
       </div>
     ) : (
-      <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/70 text-xs text-gray-500">
+      <div className="p-4 rounded-xl border border-gray-100 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-800/40 text-xs text-gray-500 dark:text-slate-400">
         Belum ada riwayat pemakaian voucher atau penukaran poin. Salin salah satu kode promo aktif di atas untuk digunakan saat checkout!
       </div>
     )}

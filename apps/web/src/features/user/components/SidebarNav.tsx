@@ -119,7 +119,7 @@ const NavMenuList: React.FC<NavMenuListProps> = ({
             className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-xs font-label font-bold transition-all cursor-pointer text-left ${
               isSelected
                 ? 'bg-sky-500 text-white shadow-md shadow-sky-500/20'
-                : 'text-gray-600 hover:bg-gray-100/70 hover:text-gray-900'
+                : 'text-gray-600 hover:bg-gray-100/70 dark:hover:bg-slate-800/70 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
             <div className="flex items-center gap-3">
@@ -160,7 +160,7 @@ const NavLogoutButton: React.FC<NavLogoutButtonProps> = ({ onOpenLogoutModal }) 
     <button
       type="button"
       onClick={onOpenLogoutModal}
-      className="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50/50 transition-all cursor-pointer text-left text-xs font-label font-medium"
+      className="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all cursor-pointer text-left text-xs font-label font-bold shadow-xs"
     >
       <LogOut size={18} />
       <span>Sign Out</span>

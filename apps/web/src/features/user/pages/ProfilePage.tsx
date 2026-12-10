@@ -1,5 +1,5 @@
 import React from 'react';
-import { Loader2, CheckCircle2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useProfilePage } from '../hooks/useProfilePage';
 import { PersonalInfoSection } from '../components/PersonalInfoSection';
 
@@ -26,29 +26,19 @@ export const ProfilePage: React.FC = () => {
     preferredStyle,
     setPreferredStyle,
     profileSaving,
-    profileSuccess,
     handleSaveProfile,
   } = useProfilePage();
 
   return (
     <div className="space-y-6">
-      {/* 1. Header & Status Banner */}
-      <div className="space-y-4">
-        <div className="pb-6 border-b border-gray-100">
-          <h1 className="text-xl sm:text-2xl font-black font-headline text-gray-900 tracking-tight">
-            Personal Information
-          </h1>
-          <p className="text-xs text-gray-400 mt-1 leading-relaxed max-w-xl">
-            Perbarui rincian akun, preferensi ukuran streetwear, dan informasi kontak pribadi Anda untuk kemudahan verifikasi dan pengiriman pesanan.
-          </p>
-        </div>
-
-        {profileSuccess && (
-          <div className="flex items-center gap-2 p-3.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-label font-bold">
-            <CheckCircle2 size={16} />
-            <span>Data profil berhasil disimpan!</span>
-          </div>
-        )}
+      {/* 1. Header */}
+      <div className="pb-6 border-b border-gray-100">
+        <h1 className="text-xl sm:text-2xl font-black font-headline text-gray-900 tracking-tight">
+          Personal Information
+        </h1>
+        <p className="text-xs text-gray-400 mt-1 leading-relaxed max-w-xl">
+          Perbarui rincian akun, preferensi ukuran streetwear, dan informasi kontak pribadi Anda untuk kemudahan verifikasi dan pengiriman pesanan.
+        </p>
       </div>
 
       <form onSubmit={handleSaveProfile} className="space-y-6 pt-2">

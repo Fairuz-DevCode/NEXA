@@ -155,7 +155,7 @@ export const SessionsCard: React.FC<SessionsCardProps> = ({
           Sesi Aktif: <strong>{sessionsInfo?.activeCount ?? 1} perangkat</strong>
         </span>
       </div>
-      <span className="text-[11px] font-label font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <span className="text-[11px] font-label font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/25">
         HTTP-Only Cookie {sessionsInfo?.httpOnlyCookieActive ? 'Aktif' : 'Terverifikasi'}
       </span>
     </div>
@@ -198,7 +198,7 @@ export const DataPrivacyCard: React.FC<DataPrivacyCardProps> = ({
         <button
           type="button"
           onClick={onOpenDeleteAccountModal}
-          className="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-label font-bold transition flex items-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-label font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
         >
           <Trash2 size={14} />
           <span>Hapus Akun</span>

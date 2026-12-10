@@ -1,7 +1,8 @@
 import React from 'react';
-import { Eye, CheckCircle2, Star } from 'lucide-react';
+import { Eye, CheckCircle2, Star, CreditCard } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui';
-import { Price, ProductImage } from '@/systems/ui';
+import { Price, ProductImage } from '@/components/shared';
 import { formatRupiah } from '@/lib/currency';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import {
@@ -62,11 +63,11 @@ const OrderItemRow: React.FC<OrderItemRowProps> = ({ item }) => {
 
   return (
     <div className="flex items-center gap-3.5">
-      <div className="w-14 h-14 rounded-xl bg-gray-50 overflow-hidden shrink-0 border border-gray-100 flex items-center justify-center p-1.5">
+      <div className="w-14 h-14 rounded-xl bg-[#F1F3F6] dark:bg-[#ECEFF3] overflow-hidden shrink-0 border border-gray-200/80 dark:border-slate-700 flex items-center justify-center p-1.5">
         <ProductImage
           src={imageUrl}
           alt={productName}
-          className="w-full h-full object-contain"
+          className="w-full h-full object-contain mix-blend-multiply"
         />
       </div>
       <div className="flex-1 min-w-0">
@@ -123,6 +124,7 @@ const OrderCardFooter: React.FC<OrderCardFooterProps> = ({
   onReviewOrder,
 }) => {
   const normalizedStatus = (status || '').toUpperCase();
+  const navigate = useNavigate();
 
   return (
     <div
@@ -170,6 +172,18 @@ const OrderCardFooter: React.FC<OrderCardFooterProps> = ({
             icon={Star}
           >
             Beri Ulasan
+          </Button>
+        )}
+
+        {normalizedStatus === 'PENDING' && (
+          <Button
+            type="button"
+            variant="blue"
+            size="sm"
+            onClick={() => navigate(`/checkout?payOrderId=${orderId}`)}
+            icon={CreditCard}
+          >
+            Bayar Sekarang
           </Button>
         )}
 

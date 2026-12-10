@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2, CheckCircle2, Star, Sparkles } from 'lucide-react';
 import Modal from '@/components/ui/modal';
-import { ProductImage } from '@/systems/ui';
+import { ProductImage } from '@/components/shared';
 import { useToast } from '@/systems/ui/Toast';
 import { createProductReviewApi } from '@/features/product-detail';
 import { OrderReviewModalProps } from '@/types';
@@ -141,7 +141,7 @@ const ReviewProductSelector: React.FC<ReviewProductSelectorProps> = ({
 
           return (
             <button
-              key={item.id || idx}
+              key={item.id ?? idx}
               type="button"
               onClick={() => onSelectIndex(idx)}
               className={`flex items-center gap-2.5 p-2 rounded-xl border text-left shrink-0 transition-all cursor-pointer ${

@@ -116,7 +116,7 @@ export const useAddressesPage = () => {
         phone: normalizeIndonesianPhone(newAddr.phone),
       };
 
-      if (editingAddressId) {
+      if (editingAddressId !== null) {
         const updated = await updateAddress(editingAddressId, payload);
         if (updated?.is_default && updated.id) {
           localStorage.setItem('nexa_default_address_id', String(updated.id));
@@ -153,7 +153,7 @@ export const useAddressesPage = () => {
   };
 
   const executeDeleteAddress = async () => {
-    if (!deletingAddressId) return;
+    if (deletingAddressId === null) return;
     try {
       setIsDeletingAddress(true);
       await deleteAddress(deletingAddressId);

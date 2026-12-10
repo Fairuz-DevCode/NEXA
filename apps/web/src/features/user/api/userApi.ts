@@ -25,15 +25,15 @@ export type { OrderPagination, OrderStatusCounts, OrderHistoryResult, WishlistIt
 // ============================================================================
 
 export const getUserProfile = async (): Promise<User> => {
-  const res = await API.get('/users/me');
-  return res.data.payload;
+  const res = await API.get('/users/profile');
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const uploadUserAvatar = async (file: File): Promise<User> => {
   const formData = new FormData();
   formData.append('avatar', file);
-  const res = await API.post('/users/me/avatar', formData);
-  return res.data.payload;
+  const res = await API.patch('/users/avatar', formData);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 // ============================================================================
@@ -45,8 +45,8 @@ export const updateUserProfile = async (
     notification_prefs?: NotificationPreferences;
   }
 ): Promise<User> => {
-  const res = await API.patch('/users/me', payload);
-  return res.data.payload;
+  const res = await API.patch('/users/profile', payload);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 // ============================================================================
@@ -55,12 +55,13 @@ export const updateUserProfile = async (
 
 export const getAddresses = async (): Promise<Address[]> => {
   const res = await API.get('/addresses');
-  return res.data.payload;
+  const data = res.data?.payload ?? res.data?.data ?? res.data;
+  return Array.isArray(data) ? data : [];
 };
 
 export const createAddress = async (payload: Omit<Address, 'id' | 'user_id'>): Promise<Address> => {
   const res = await API.post('/addresses', payload);
-  return res.data.payload;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const updateAddress = async (
@@ -68,12 +69,12 @@ export const updateAddress = async (
   payload: Partial<Omit<Address, 'id' | 'user_id'>>
 ): Promise<Address> => {
   const res = await API.patch(`/addresses/${id}`, payload);
-  return res.data.payload;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const setDefaultAddressApi = async (id: number | string): Promise<Address> => {
   const res = await API.patch(`/addresses/${id}/default`);
-  return res.data.payload;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const deleteAddress = async (id: number | string) => {
@@ -86,15 +87,20 @@ export const deleteAddress = async (id: number | string) => {
 
 export const getOrderHistory = async (params?: UserOrderQuery): Promise<OrderHistoryResult> => {
   const res = await API.get('/orders', { params });
-  const rawOrders = Array.isArray(res.data.data) ? res.data.data : [];
-  const pagination: OrderPagination = res.data.pagination || {
+  const body = res.data?.payload ?? res.data;
+  const rawOrders = Array.isArray(body?.orders)
+    ? body.orders
+    : Array.isArray(body?.data)
+      ? body.data
+      : [];
+  const pagination: OrderPagination = body?.pagination || {
     total: rawOrders.length,
     page: params?.page || 1,
     limit: params?.limit || rawOrders.length || 4,
     totalPages: 1,
     hasMore: false,
   };
-  const counts: OrderStatusCounts = res.data.counts || {
+  const counts: OrderStatusCounts = body?.counts || {
     ALL: rawOrders.length,
     PENDING: 0,
     PROCESSING: 0,
@@ -111,12 +117,12 @@ export const getOrderHistory = async (params?: UserOrderQuery): Promise<OrderHis
 
 export const getOrderDetail = async (orderId: number | string): Promise<Order> => {
   const res = await API.get(`/orders/${orderId}`);
-  return res.data.data;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const cancelOrder = async (orderId: number | string) => {
   const res = await API.patch(`/orders/${orderId}/cancel`);
-  return res.data.data;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 // ============================================================================
@@ -124,8 +130,8 @@ export const cancelOrder = async (orderId: number | string) => {
 // ============================================================================
 
 export const getUserVouchersApi = async () => {
-  const res = await API.get('/users/me/vouchers');
-  return res.data.payload;
+  const res = await API.get('/users/vouchers-points');
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 // ============================================================================
@@ -139,28 +145,28 @@ export const changePassword = async (
     currentPassword: payload.currentPassword || payload.oldPassword || '',
     newPassword: payload.newPassword || '',
   };
-  const res = await API.put('/users/me/change-password', body);
-  return res.data;
+  const res = await API.patch('/users/password', body);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const getActiveSessions = async () => {
-  const res = await API.get('/users/me/sessions');
-  return res.data.payload;
+  const res = await API.get('/users/sessions');
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const logoutAllSessionsApi = async () => {
-  const res = await API.post('/users/me/logout-all');
-  return res.data;
+  const res = await API.post('/users/sessions/logout-all');
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const exportUserDataApi = async () => {
-  const res = await API.get('/users/me/export');
-  return res.data.payload;
+  const res = await API.get('/users/export');
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const deleteUserAccountApi = async (payload: DeleteAccountRequest) => {
-  const res = await API.delete('/users/me', { data: payload });
-  return res.data;
+  const res = await API.delete('/users/account', { data: payload });
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 // ============================================================================
@@ -168,8 +174,8 @@ export const deleteUserAccountApi = async (payload: DeleteAccountRequest) => {
 // ============================================================================
 
 export const submitFeedback = async (payload: SubmitFeedbackRequest) => {
-  const res = await API.post('/users/me/feedback', payload);
-  return res.data;
+  const res = await API.post('/users/feedback', payload);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 // ============================================================================
@@ -178,7 +184,8 @@ export const submitFeedback = async (payload: SubmitFeedbackRequest) => {
 
 export const getWishlistApi = async (): Promise<WishlistItem[]> => {
   const res = await API.get('/wishlist');
-  return res.data?.data || [];
+  const data = res.data?.payload ?? res.data?.data ?? res.data;
+  return Array.isArray(data) ? data : [];
 };
 
 export const toggleWishlistApi = async (
@@ -186,10 +193,12 @@ export const toggleWishlistApi = async (
 ): Promise<{ inWishlist: boolean; message: string }> => {
   const payload: ToggleWishlistRequest = { productId };
   const res = await API.post('/wishlist/toggle', payload);
+  const body = res.data?.payload ?? res.data?.data ?? res.data;
+  const inWishlist = Boolean(body?.inWishlist);
   return {
-    inWishlist: Boolean(res.data?.data?.inWishlist),
+    inWishlist,
     message:
       res.data?.message ||
-      (res.data?.data?.inWishlist ? 'Ditambahkan ke Wishlist' : 'Dihapus dari Wishlist'),
+      (inWishlist ? 'Ditambahkan ke Wishlist' : 'Dihapus dari Wishlist'),
   };
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWishlistPage } from '../hooks/useWishlistPage';
-import { ProductCardSkeleton } from '@/systems/ui/SkeletonLoader';
+import { ProductCardSkeleton } from '@/components/shared';
 import {
   WishlistEmptyState,
   WishlistCardItem,

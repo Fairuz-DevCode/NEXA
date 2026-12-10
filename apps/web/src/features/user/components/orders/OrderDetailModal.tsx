@@ -14,7 +14,7 @@ interface OrderDetailStatusProps {
 }
 
 const OrderDetailStatus: React.FC<OrderDetailStatusProps> = ({ status, createdAt }) => (
-  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-gray-50/90 p-4 rounded-2xl border border-gray-100">
+  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 pb-4 border-b border-gray-100 dark:border-slate-800">
     <div>
       <span className="text-[11px] text-gray-500 block uppercase font-label font-bold">
         Status Transaksi
@@ -61,7 +61,7 @@ const OrderDetailAddress: React.FC<OrderDetailAddressProps> = ({ address }) => {
     .join(', ');
 
   return (
-    <div className="bg-gray-50/90 p-4 rounded-2xl border border-gray-100 space-y-1.5">
+    <div className="pb-4 border-b border-gray-100 dark:border-slate-800 space-y-1.5">
       <div className="flex items-center gap-1.5 text-gray-500 uppercase font-label font-bold text-[11px]">
         <MapPin size={13} className="text-sky-500" />
         <span>Alamat Pengiriman</span>
@@ -111,26 +111,26 @@ const OrderDetailShipping: React.FC<OrderDetailShippingProps> = ({
       : 'PENDING');
 
   return (
-    <div className="p-4 bg-purple-50/60 border border-purple-100 rounded-2xl space-y-2">
+    <div className="pb-4 border-b border-gray-100 dark:border-slate-800 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-purple-900 font-bold text-sm">
-          <Truck size={16} className="text-purple-600" />
+        <div className="flex items-center gap-2 text-gray-900 dark:text-slate-100 font-bold text-sm">
+          <Truck size={15} className="text-gray-500 dark:text-slate-400" />
           <span>Ekspedisi: {courierName}</span>
         </div>
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-800 border border-purple-200">
+        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700">
           {shippingStatus}
         </span>
       </div>
 
       {shipping?.tracking_number ? (
-        <p className="text-xs text-gray-700 font-mono">
+        <p className="text-xs text-gray-600 dark:text-slate-400 font-mono">
           No. Resi:{' '}
-          <strong className="text-gray-900 bg-white px-2 py-0.5 rounded border border-purple-200">
+          <strong className="text-gray-900 dark:text-slate-100 px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700">
             {shipping.tracking_number}
           </strong>
         </p>
       ) : (
-        <p className="text-xs text-purple-700/80">
+        <p className="text-xs text-gray-500 dark:text-slate-400">
           {orderStatus === 'pending'
             ? 'Nomor resi akan diterbitkan setelah pembayaran diverifikasi.'
             : 'Pesanan sedang disiapkan di gudang/toko untuk penyerahan ke kurir.'}
@@ -171,14 +171,14 @@ const OrderDetailItemsList: React.FC<OrderDetailItemsListProps> = ({
         return (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-4 border-b border-gray-100 pb-3"
+            className="flex items-center justify-between gap-4 border-b border-gray-100 pb-3 last:border-b-0 last:pb-0"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-13 h-13 rounded-xl bg-gray-50 overflow-hidden shrink-0 border border-gray-100 flex items-center justify-center p-1">
+              <div className="w-13 h-13 rounded-xl bg-[#F1F3F6] dark:bg-[#ECEFF3] overflow-hidden shrink-0 border border-gray-200/80 dark:border-slate-700 flex items-center justify-center p-1">
                 <img
                   src={itemImg}
                   alt={item.product_name || item.Product?.name || 'Produk'}
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-contain mix-blend-multiply"
                 />
               </div>
               <div className="min-w-0">

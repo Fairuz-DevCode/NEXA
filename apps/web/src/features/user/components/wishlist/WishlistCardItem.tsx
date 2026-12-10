@@ -1,7 +1,7 @@
 import React from 'react';
 import { Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ProductImage } from '@/systems/ui';
+import { ProductImage } from '@/components/shared';
 import { WishlistCardItemProps } from '@/types';
 
 export const WishlistCardItem: React.FC<WishlistCardItemProps> = ({ item, onRemove }) => {
@@ -9,12 +9,12 @@ export const WishlistCardItem: React.FC<WishlistCardItemProps> = ({ item, onRemo
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200/80 p-3 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all flex flex-col justify-between group">
-      <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-50 mb-3 flex items-center justify-center p-3.5">
+      <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#F1F3F6] dark:bg-[#ECEFF3] mb-3 flex items-center justify-center p-3.5">
         <Link to={productPath} className="w-full h-full flex items-center justify-center">
           <ProductImage
             src={item.img_url}
             alt={item.name}
-            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
           />
         </Link>
         <button

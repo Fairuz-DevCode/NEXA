@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useSecurityPage } from '../hooks/useSecurityPage';
 import {
   ChangePasswordForm,
@@ -52,18 +52,13 @@ export const SecurityPage: React.FC = () => {
     <div className="space-y-8">
       {/* 1. Header & Status Banner */}
       <div className="space-y-4">
-        <div className="flex items-center gap-4 pb-6 border-b border-gray-100">
-          <div className="w-14 h-14 rounded-2xl bg-sky-50 flex items-center justify-center text-sky-600 shrink-0 border border-sky-100/80">
-            <ShieldCheck size={28} className="stroke-[1.8]" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black font-headline text-gray-900 tracking-tight">
-              Security & Password
-            </h1>
-            <p className="text-xs text-gray-400 mt-1">
-              Lindungi akun Anda dengan kata sandi kuat, 2FA, manajemen sesi, dan kontrol privasi data
-            </p>
-          </div>
+        <div className="pb-6 border-b border-gray-100">
+          <h1 className="text-xl sm:text-2xl font-black font-headline text-gray-900 tracking-tight">
+            Security & Password
+          </h1>
+          <p className="text-xs text-gray-400 mt-1">
+            Lindungi akun Anda dengan kata sandi kuat, 2FA, manajemen sesi, dan kontrol privasi data
+          </p>
         </div>
 
         {passwordSuccess && (

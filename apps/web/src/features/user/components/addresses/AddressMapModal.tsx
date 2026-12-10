@@ -1,6 +1,6 @@
 import React from 'react';
 import { MapPin } from 'lucide-react';
-import { MiniMapPreview } from '@/systems/ui/MiniMapPreview';
+import { MiniMapPreview } from '@/components/shared';
 import { AddressMapModalProps } from '@/types';
 
 export const AddressMapModal: React.FC<AddressMapModalProps> = ({

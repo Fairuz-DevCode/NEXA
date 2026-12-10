@@ -19,7 +19,7 @@ export interface ProfileNavLink {
 
 export const PROFILE_NAV_LINKS: ProfileNavLink[] = [
   { id: 'profile', label: 'Personal Information', icon: Info, routeTo: '/profile/personal' },
-  { id: 'orders', label: 'My orders', icon: Package, routeTo: '/profile/orders' },
+  { id: 'orders', label: 'My Orders', icon: Package, routeTo: '/profile/orders' },
   { id: 'wishlist', label: 'Wishlist', icon: Heart, routeTo: '/profile/wishlist' },
   { id: 'address', label: 'Addresses', icon: MapPin, routeTo: '/profile/addresses' },
   { id: 'vouchers', label: 'Vouchers & Promo', icon: Ticket, routeTo: '/profile/vouchers' },

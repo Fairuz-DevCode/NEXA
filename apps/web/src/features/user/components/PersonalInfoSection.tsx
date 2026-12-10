@@ -61,7 +61,7 @@ export const BasicInfoFields: React.FC<BasicInfoFieldsProps> = ({
         type="email"
         value={displayEmail}
         disabled
-        className="w-full px-4 py-3 border border-gray-200 bg-gray-50/70 rounded-xl text-xs sm:text-sm text-gray-500 cursor-not-allowed outline-none"
+        className="w-full px-4 py-3 border border-gray-200 dark:border-slate-700/80 bg-gray-50/70 dark:bg-slate-800/60 rounded-xl text-xs sm:text-sm text-gray-500 dark:text-slate-300 cursor-not-allowed outline-none"
       />
     </div>
 

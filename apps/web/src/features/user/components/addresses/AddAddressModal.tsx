@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Modal from '@/components/ui/modal';
-import { MapPinPicker, SelectedLocationData } from '@/systems/ui/MapPinPicker';
+import { MapPinPicker, type SelectedLocationData } from '@/components/shared';
 import { AddAddressModalProps } from '@/types';
 import { AddressMapModal } from './AddressMapModal';
 import { AddressContactModal } from './AddressContactModal';
@@ -23,7 +23,9 @@ const useAddAddressModal = (
       latitude: data.latitude,
       longitude: data.longitude,
       street_address: data.street_address || prev.street_address,
+      province: data.province || prev.province,
       city: data.city || prev.city,
+      district: data.district || prev.district,
       postal_code: data.postal_code || prev.postal_code,
     }));
   };

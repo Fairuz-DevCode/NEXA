@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, Loader2, MessageSquare, Star } from 'lucide-react';
+import { Send, Loader2, Star } from 'lucide-react';
 import { useFeedbackPage } from '../hooks/useFeedbackPage';
 
 export const FeedbackPage: React.FC = () => {
@@ -17,18 +17,13 @@ export const FeedbackPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-xl">
       {/* 1. Header */}
-      <div className="flex items-center gap-4 pb-6 border-b border-gray-100">
-        <div className="w-14 h-14 rounded-2xl bg-sky-50 flex items-center justify-center text-sky-600 shrink-0 border border-sky-100/80">
-          <MessageSquare size={28} className="stroke-[1.8]" />
-        </div>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black font-headline text-gray-900 tracking-tight">
-            Need Help & Feedback
-          </h1>
-          <p className="text-xs text-gray-400 mt-1">
-            Sampaikan pertanyaan atau masukan untuk layanan NEXA Streetwear
-          </p>
-        </div>
+      <div className="pb-6 border-b border-gray-100">
+        <h1 className="text-xl sm:text-2xl font-black font-headline text-gray-900 tracking-tight">
+          Need Help & Feedback
+        </h1>
+        <p className="text-xs text-gray-400 mt-1">
+          Sampaikan pertanyaan atau masukan untuk layanan NEXA Streetwear
+        </p>
       </div>
 
       <form onSubmit={handleSubmitFeedback} className="space-y-5">
