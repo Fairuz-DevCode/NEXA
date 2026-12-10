@@ -67,6 +67,7 @@ export const Dashboard: React.FC = () => {
           refreshing={refreshing}
           isNotifOpen={isNotifOpen}
           setIsNotifOpen={setIsNotifOpen}
+          onSelectTab={handleTabChange}
         />
 
         {/* Error Banner if API request failed */}

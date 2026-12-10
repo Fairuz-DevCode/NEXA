@@ -1,12 +1,37 @@
 import React from 'react';
 import { Edit3, Printer, CheckCircle2, XCircle, Truck } from 'lucide-react';
 import { AdminOrderStatusBadge } from './AdminOrderStatusBadge';
+import api from '@/lib/api';
 import {
   AdminOrderTableRowProps,
   OrderItemCellProps,
   QuickActionApproveProps,
   QuickActionCancelProps,
 } from '@/types';
+
+const handlePrintLabel = async (orderId: number) => {
+  try {
+    const res = await api.get(`/shippings/order/${orderId}/label`, { responseType: 'text' });
+    const printWin = window.open('', '_blank', 'width=480,height=640');
+    if (printWin) {
+      printWin.document.open();
+      printWin.document.write(res.data);
+      printWin.document.close();
+      printWin.focus();
+      setTimeout(() => printWin.print(), 250);
+    }
+  } catch (err: any) {
+    console.error('Gagal mencetak resi:', err);
+    let msg = 'Gagal memuat label resi pengiriman dari Biteship.';
+    try {
+      const parsed = typeof err?.response?.data === 'string' ? JSON.parse(err.response.data) : err?.response?.data;
+      if (parsed?.message) msg = parsed.message;
+    } catch {
+      // ignore parse error
+    }
+    window.alert(msg);
+  }
+};
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -37,7 +62,7 @@ const OrderItemCell: React.FC<OrderItemCellProps> = ({ items, isCancelled, mode 
     return (
       <div className="divide-y divide-gray-100">
         {items.map((item: any, idx: number) => (
-          <div key={item.id || idx} className="py-2.5 px-4 min-h-[40px] flex items-center">
+          <div key={item.id ?? idx} className="py-2.5 px-4 min-h-[40px] flex items-center">
             <p
               className="font-bold text-gray-900 text-xs leading-snug truncate max-w-[240px]"
               title={item.product_name}
@@ -63,7 +88,7 @@ const OrderItemCell: React.FC<OrderItemCellProps> = ({ items, isCancelled, mode 
       {items.map((item: any, idx: number) => {
         const val = mode === 'qty' ? item.quantity || 1 : item.size || '-';
         return (
-          <div key={item.id || idx} className="py-2.5 px-3 min-h-[40px] flex items-center justify-center">
+          <div key={item.id ?? idx} className="py-2.5 px-3 min-h-[40px] flex items-center justify-center">
             <span className="text-xs font-black font-headline text-gray-900">{val}</span>
           </div>
         );
@@ -100,18 +125,17 @@ const QuickActionApprove: React.FC<QuickActionApproveProps> = ({ order, isCancel
       </button>
     );
   }
-  if (!isCancelled && order.tracking_number) {
+  if (!isCancelled && (status === 'shipped' || status === 'completed')) {
     return (
-      <a
-        href={`http://localhost:5001/api/shippings/order/${order.id}/label`}
-        target="_blank"
-        rel="noreferrer"
-        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-all inline-flex items-center gap-1 cursor-pointer"
-        title="Cetak Label Resi Pengiriman (Biteship Thermal)"
+      <button
+        type="button"
+        onClick={() => handlePrintLabel(order.id)}
+        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-slate-700 text-white hover:bg-slate-600 transition-all inline-flex items-center gap-1 cursor-pointer shadow-xs"
+        title="Cetak Label Resi Pengiriman"
       >
         <Printer size={13} />
-        <span>Label</span>
-      </a>
+        <span>Cetak Resi</span>
+      </button>
     );
   }
   return <span className="text-gray-300 text-xs font-bold">-</span>;
@@ -128,7 +152,7 @@ const QuickActionCancel: React.FC<QuickActionCancelProps> = ({ order, onQuickSta
             onQuickStatusChange?.(order.id, 'cancel');
           }
         }}
-        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-all inline-flex items-center gap-1 cursor-pointer"
+        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-rose-600 text-white hover:bg-rose-700 transition-all inline-flex items-center gap-1 cursor-pointer shadow-xs"
         title="Batalkan pesanan & pulihkan stok"
       >
         <XCircle size={13} />
@@ -136,18 +160,17 @@ const QuickActionCancel: React.FC<QuickActionCancelProps> = ({ order, onQuickSta
       </button>
     );
   }
-  if (status === 'packing' && order.tracking_number) {
+  if (status === 'packing') {
     return (
-      <a
-        href={`http://localhost:5001/api/shippings/order/${order.id}/label`}
-        target="_blank"
-        rel="noreferrer"
-        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-all inline-flex items-center gap-1 cursor-pointer"
-        title="Cetak Label Resi Pengiriman (Biteship Thermal)"
+      <button
+        type="button"
+        onClick={() => handlePrintLabel(order.id)}
+        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold font-label bg-slate-700 text-white hover:bg-slate-600 transition-all inline-flex items-center gap-1 cursor-pointer shadow-xs"
+        title="Cetak Label Resi Pengiriman"
       >
         <Printer size={13} />
-        <span>Label</span>
-      </a>
+        <span>Cetak Resi</span>
+      </button>
     );
   }
   return <span className="text-gray-300 text-xs font-bold">-</span>;
@@ -239,7 +262,7 @@ export const AdminOrderTableRow: React.FC<AdminOrderTableRowProps> = ({
             <span className="text-[10px] text-gray-400 line-through">
               Rp {originalGrossTotal.toLocaleString('id-ID')}
             </span>
-            <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1 py-0.2 rounded">
+            <span className="text-[9px] font-bold text-white bg-emerald-600 px-1.5 py-0.5 rounded">
               Hemat Rp {totalSavings.toLocaleString('id-ID')}
             </span>
           </div>

@@ -38,7 +38,7 @@ export const useManageProduct = () => {
         }).catch(() => ({ products: [], total: 0, totalPages: 1 })),
         categories.length === 0
           ? API.get('/categories')
-              .then((res) => res.data.payload)
+              .then((res) => res.data?.payload ?? res.data?.data ?? res.data)
               .catch(() => ({ categories: [] }))
           : Promise.resolve(categories),
       ]);

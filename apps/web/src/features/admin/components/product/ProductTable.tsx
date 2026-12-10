@@ -61,7 +61,7 @@ const ProductTableRow: React.FC<ProductTableRowProps> = ({
         {variantsList.length > 0 && (
           <div className="text-[10px] text-gray-500 font-mono mt-0.5 flex flex-wrap justify-center gap-x-1.5 gap-y-0.5 max-w-[150px] mx-auto">
             {variantsList.map((v: any, vIdx: number) => (
-              <span key={v.id || vIdx} className="whitespace-nowrap">
+              <span key={v.id ?? `${v.size ?? 'var'}-${vIdx}`} className="whitespace-nowrap">
                 {v.size}:{' '}
                 <span
                   className={

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronDown, Check } from 'lucide-react';
 import Modal from '@/components/ui/modal';
 import { Button } from '@/components/ui';
 import {
@@ -8,6 +9,76 @@ import {
   FinanceCardProps,
   AdminOrderFinanceModalProps,
 } from '@/types';
+
+// ─── Custom Styled Select ─────────────────────────────────────────────────────
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+const CustomSelect: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+}> = ({ value, onChange, options }) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectedOption = options.find((opt) => opt.value === value);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full px-3.5 py-2.5 border border-gray-300 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-[#131b2b] text-gray-900 dark:text-slate-100 font-label flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all cursor-pointer text-left"
+      >
+        <span className="truncate">{selectedOption?.label || value}</span>
+        <ChevronDown
+          size={16}
+          className={`shrink-0 text-gray-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute z-50 mt-1.5 w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-[#0f172a] shadow-xl overflow-hidden py-1">
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-3.5 py-2 text-left text-xs font-label flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-600 text-white font-bold'
+                    : 'text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isSelected && <Check size={14} className="shrink-0 text-white" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // ─── Shared Sub-components ────────────────────────────────────────────────────
 
@@ -67,15 +138,15 @@ export const AdminOrderShippingModal: React.FC<AdminOrderShippingModalProps> = (
       </div>
       <div>
         <label className="block text-xs font-label font-bold text-gray-700 mb-1">Status Pengiriman</label>
-        <select
+        <CustomSelect
           value={form.shipping_status}
-          onChange={(e) => setForm({ ...form, shipping_status: e.target.value })}
-          className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none bg-white font-label"
-        >
-          <option value="PROCESSING">PROCESSING (Sedang Diproses)</option>
-          <option value="SHIPPED">SHIPPED (Dalam Pengiriman)</option>
-          <option value="DELIVERED">DELIVERED (Telah Diterima)</option>
-        </select>
+          onChange={(val) => setForm({ ...form, shipping_status: val })}
+          options={[
+            { value: 'PROCESSING', label: 'PROCESSING (Sedang Diproses)' },
+            { value: 'SHIPPED', label: 'SHIPPED (Dalam Pengiriman)' },
+            { value: 'DELIVERED', label: 'DELIVERED (Telah Diterima)' },
+          ]}
+        />
       </div>
       <Button type="submit" variant="blue" size="lg" fullWidth isLoading={submitting} loadingText="Menyimpan..." className="mt-2">
         Simpan Update Resi
@@ -134,15 +205,11 @@ export const AdminOrderStatusModal: React.FC<AdminOrderStatusModalProps> = ({
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-label font-bold text-gray-700 mb-1">Pilih Status Baru</label>
-            <select
+            <CustomSelect
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-black outline-none bg-white font-label"
-            >
-              {ORDER_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
+              onChange={(val) => setStatus(val)}
+              options={ORDER_STATUS_OPTIONS}
+            />
           </div>
           <p className="text-[11px] text-gray-500">
             *Catatan: Mengubah status ke <strong>cancel</strong> akan secara otomatis mengembalikan stok produk serta me-refund koin/poin member pembeli.
@@ -194,13 +261,13 @@ export const AdminOrderFinanceModal: React.FC<AdminOrderFinanceModalProps> = ({ 
             label="Total Diterima (Dari Pembeli)"
             amount={`Rp ${netPaidAmount.toLocaleString('id-ID')}`}
             note="Uang masuk via Midtrans / Pembayaran"
-            colorClass="bg-sky-50/70 border-sky-100 text-sky-700"
+            colorClass="bg-gray-50 border-gray-200 text-gray-500"
           />
           <FinanceCard
             label={`Wajib Setor Kurir (${order.courier_name || 'JNE'})`}
             amount={`Rp ${shippingCost.toLocaleString('id-ID')}`}
-            note={isShippingSubsidized ? '⚠️ Wajib disetor (Subsidi Toko)' : 'Sudah ditanggung pembeli'}
-            colorClass="bg-amber-50/70 border-amber-100 text-amber-700"
+            note={isShippingSubsidized ? 'Wajib disetor (Subsidi Toko)' : 'Sudah ditanggung pembeli'}
+            colorClass="bg-gray-50 border-gray-200 text-gray-500"
           />
         </div>
 
@@ -241,15 +308,15 @@ export const AdminOrderFinanceModal: React.FC<AdminOrderFinanceModalProps> = ({ 
         </div>
 
         {/* 2. Store Reconciliation */}
-        <div className="bg-emerald-50/50 p-4 rounded-xl border border-emerald-200/80 space-y-2">
-          <h4 className="font-bold font-headline uppercase text-[11px] tracking-wider text-emerald-800 border-b border-emerald-100 pb-2">
+        <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
+          <h4 className="font-bold font-headline uppercase text-[11px] tracking-wider text-gray-500 border-b border-gray-100 pb-2">
             2. Rekonsiliasi Kas Toko & Beban Biaya
           </h4>
           <FinanceRow label="Uang Bersih Masuk Kasir/Rekening Toko" value={`Rp ${netPaidAmount.toLocaleString('id-ID')}`} className="text-gray-700" />
           <FinanceRow
             label={`Biaya Logistik ke Kurir ${isShippingSubsidized ? '(Disisihkan Kas Toko)' : '(Diteruskan ke Kurir)'}`}
             value={`-Rp ${shippingCost.toLocaleString('id-ID')}`}
-            className="text-amber-700 font-medium"
+            className="text-amber-500 font-medium"
           />
           {totalDiscount > 0 && (
             <FinanceRow
@@ -258,9 +325,9 @@ export const AdminOrderFinanceModal: React.FC<AdminOrderFinanceModalProps> = ({ 
               className="text-gray-500 text-[11px]"
             />
           )}
-          <div className="border-t border-emerald-200/80 pt-2 flex justify-between items-center text-sm font-bold">
-            <span className="text-emerald-900">Hak Bersih Produk Toko (Net Revenue)</span>
-            <span className="text-emerald-700 font-headline font-black text-base">
+          <div className="border-t border-gray-100 pt-2 flex justify-between items-center text-sm font-bold">
+            <span className="text-gray-900">Hak Bersih Produk Toko (Net Revenue)</span>
+            <span className="text-emerald-500 font-headline font-black text-base">
               Rp {netStoreRevenue.toLocaleString('id-ID')}
             </span>
           </div>

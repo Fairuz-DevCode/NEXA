@@ -91,7 +91,7 @@ export const buildFallbackDashboardFromExistingApis = async (params: {
   const [ordersRes, productsRes, categoriesRes] = await Promise.all([
     adminGetOrders({ page: 1, limit: 100 }).catch(() => ({ orders: [], total: 0 })),
     getProducts(1, 100).catch(() => ({ products: [], totalItems: 0 })),
-    API.get('/categories').then((r) => r.data.payload).catch(() => ({ categories: [] })),
+    API.get('/categories').then((r) => r.data?.payload ?? r.data?.data ?? r.data).catch(() => ({ categories: [] })),
   ]);
 
   const orders: any[] = ordersRes?.orders || [];

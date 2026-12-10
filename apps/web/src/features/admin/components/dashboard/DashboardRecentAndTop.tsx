@@ -27,11 +27,13 @@ const TopProductCard: React.FC<TopProductCardProps> = ({ product }) => {
   return (
     <div className="p-3 bg-gray-50/80 rounded-2xl border border-gray-100 flex items-center justify-between gap-3 hover:bg-gray-100/60 transition-colors">
       <div className="flex items-center gap-3 min-w-0">
-        <img
-          src={getImageUrl(product.img_url)}
-          alt={product.name}
-          className="w-11 h-11 object-contain mix-blend-multiply shrink-0"
-        />
+        <div className="w-11 h-11 rounded-xl bg-[#F1F3F6] dark:bg-[#ECEFF3] p-1 flex items-center justify-center shrink-0">
+          <img
+            src={getImageUrl(product.img_url)}
+            alt={product.name}
+            className="w-full h-full object-contain mix-blend-multiply"
+          />
+        </div>
         <div className="min-w-0">
           <h4 className="text-xs font-extrabold text-gray-900 leading-tight truncate">
             {product.name}
@@ -49,7 +51,7 @@ const TopProductCard: React.FC<TopProductCardProps> = ({ product }) => {
         <span className="text-xs font-black font-headline text-gray-900 leading-tight">
           Rp {product.price.toLocaleString('id-ID')}
         </span>
-        <span className="inline-block text-[9px] font-bold text-rose-600 bg-rose-50 border border-rose-200/80 rounded px-1 mt-0.5">
+        <span className="inline-block text-[9px] font-bold text-white bg-rose-600 rounded px-1.5 py-0.5 mt-0.5">
           Anchor 10%
         </span>
       </div>

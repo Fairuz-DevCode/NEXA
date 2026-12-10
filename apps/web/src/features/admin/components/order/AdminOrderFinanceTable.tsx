@@ -24,37 +24,37 @@ const AdminOrderFinanceSummary: React.FC<AdminOrderFinanceSummaryProps> = ({ tot
       title: 'Beban Promo & Poin',
       amount: `-Rp ${totals.promoExpense.toLocaleString('id-ID')}`,
       subtitle: 'Diskon Toko & Subsidi',
-      bg: 'bg-rose-50/60 border-rose-100',
-      titleColor: 'text-rose-700',
-      amountColor: 'text-rose-700',
-      subColor: 'text-rose-500',
+      bg: 'bg-gray-50 border-gray-200/80',
+      titleColor: 'text-gray-500',
+      amountColor: 'text-rose-500',
+      subColor: 'text-gray-400',
     },
     {
       title: 'Kas Masuk (Pembeli)',
       amount: `Rp ${totals.cashInflow.toLocaleString('id-ID')}`,
       subtitle: 'Total Ditransfer Pembeli',
-      bg: 'bg-sky-50/60 border-sky-100',
-      titleColor: 'text-sky-700',
-      amountColor: 'text-sky-900',
-      subColor: 'text-sky-600',
+      bg: 'bg-gray-50 border-gray-200/80',
+      titleColor: 'text-gray-500',
+      amountColor: 'text-gray-900',
+      subColor: 'text-gray-400',
     },
     {
       title: 'Kewajiban Kurir (JNE)',
       amount: `Rp ${totals.courierTotal.toLocaleString('id-ID')}`,
       subtitle: 'Wajib Disetor ke Kurir',
-      bg: 'bg-amber-50/60 border-amber-100',
-      titleColor: 'text-amber-700',
-      amountColor: 'text-amber-900',
-      subColor: 'text-amber-700',
+      bg: 'bg-gray-50 border-gray-200/80',
+      titleColor: 'text-gray-500',
+      amountColor: 'text-amber-500',
+      subColor: 'text-gray-400',
     },
     {
       title: 'Bersih Produk Toko',
       amount: `Rp ${totals.netRevenue.toLocaleString('id-ID')}`,
       subtitle: 'Setelah Sisih Ongkir',
-      bg: 'bg-emerald-50/60 border-emerald-100 col-span-2 lg:col-span-1',
-      titleColor: 'text-emerald-700',
-      amountColor: 'text-emerald-800',
-      subColor: 'text-emerald-600',
+      bg: 'bg-gray-50 border-gray-200/80 col-span-2 lg:col-span-1',
+      titleColor: 'text-gray-500',
+      amountColor: 'text-emerald-500',
+      subColor: 'text-gray-400',
     },
   ];
 
@@ -149,13 +149,13 @@ const AdminOrderFinanceRow: React.FC<AdminOrderFinanceRowProps> = ({
           <span className="text-gray-400">-</span>
         )}
       </td>
-      <td className="py-3 px-4 text-right whitespace-nowrap border-l border-gray-100 font-black font-headline text-gray-900 bg-sky-50/20">
+      <td className="py-3 px-4 text-right whitespace-nowrap border-l border-gray-100 font-black font-headline text-gray-900">
         Rp {netPaid.toLocaleString('id-ID')}
       </td>
-      <td className="py-3 px-4 text-right whitespace-nowrap border-l border-gray-100 font-bold font-mono text-amber-700 bg-amber-50/20">
+      <td className="py-3 px-4 text-right whitespace-nowrap border-l border-gray-100 font-bold font-mono text-amber-500">
         Rp {courierObligation.toLocaleString('id-ID')}
       </td>
-      <td className="py-3 px-4 text-right whitespace-nowrap border-l border-gray-100 font-black font-headline text-emerald-700 bg-emerald-50/20">
+      <td className="py-3 px-4 text-right whitespace-nowrap border-l border-gray-100 font-black font-headline text-emerald-500">
         Rp {storeNet.toLocaleString('id-ID')}
       </td>
       <td className="py-3 px-3 text-center whitespace-nowrap border-l border-gray-100">
@@ -165,7 +165,7 @@ const AdminOrderFinanceRow: React.FC<AdminOrderFinanceRowProps> = ({
         <button
           type="button"
           onClick={() => onOpenFinanceModal(order)}
-          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition flex items-center gap-1 mx-auto cursor-pointer"
+          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 transition flex items-center gap-1 mx-auto cursor-pointer shadow-xs"
           title="Lihat Invoice & Rekap Lengkap"
         >
           <ReceiptText size={12} />

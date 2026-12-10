@@ -61,7 +61,7 @@ export const useAdminProfileModals = () => {
       setLoading2Fa(true);
       setError2Fa('');
       const res = await api.post('/auth/2fa/setup');
-      setQrData(res.data.payload);
+      setQrData(res.data?.payload ?? res.data?.data ?? res.data);
       setVerificationCode('');
       setIs2FaModalOpen(true);
     } catch (err: any) {

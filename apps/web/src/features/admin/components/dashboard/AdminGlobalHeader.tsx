@@ -76,7 +76,9 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ searchQuery, searchResu
   );
 };
 
-const NotificationPopover: React.FC<NotificationPopoverProps> = ({ notifications, onClose, navigate }) => (
+const NotificationPopover: React.FC<
+  NotificationPopoverProps & { onSelectTab?: (tab: 'overview' | 'products' | 'orders' | 'discounts' | 'customers') => void }
+> = ({ notifications, onClose, navigate, onSelectTab }) => (
   <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl border border-gray-200 shadow-xl z-40 p-3">
     <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100">
       <span className="text-xs font-extrabold text-gray-900">
@@ -96,8 +98,14 @@ const NotificationPopover: React.FC<NotificationPopoverProps> = ({ notifications
             type="button"
             onClick={() => {
               onClose();
-              if (n.type === 'order') navigate('/admin/orders');
-              if (n.type === 'stock') navigate('/admin/products');
+              if (n.type === 'order') {
+                if (onSelectTab) onSelectTab('orders');
+                else navigate('/admin/orders');
+              }
+              if (n.type === 'stock') {
+                if (onSelectTab) onSelectTab('products');
+                else navigate('/admin/products');
+              }
             }}
             className="w-full text-left p-2.5 rounded-xl bg-gray-50 hover:bg-blue-50/60 border border-gray-100 transition-colors cursor-pointer"
           >
@@ -112,7 +120,9 @@ const NotificationPopover: React.FC<NotificationPopoverProps> = ({ notifications
 
 // ─── Main Export ───────────────────────────────────────────────────────────────
 
-export const AdminGlobalHeader: React.FC<AdminGlobalHeaderProps> = ({
+export const AdminGlobalHeader: React.FC<
+  AdminGlobalHeaderProps & { onSelectTab?: (tab: 'overview' | 'products' | 'orders' | 'discounts' | 'customers') => void }
+> = ({
   searchQuery = '',
   setSearchQuery,
   searchResults,
@@ -121,6 +131,7 @@ export const AdminGlobalHeader: React.FC<AdminGlobalHeaderProps> = ({
   refreshing = false,
   isNotifOpen: propIsNotifOpen,
   setIsNotifOpen: propSetIsNotifOpen,
+  onSelectTab,
 }) => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
@@ -201,6 +212,7 @@ export const AdminGlobalHeader: React.FC<AdminGlobalHeaderProps> = ({
               notifications={notifications}
               onClose={() => setIsNotifOpen(false)}
               navigate={navigate}
+              onSelectTab={onSelectTab}
             />
           )}
         </div>

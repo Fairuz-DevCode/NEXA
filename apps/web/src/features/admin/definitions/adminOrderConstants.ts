@@ -47,9 +47,9 @@ export const ADMIN_FINANCE_TABLE_COLUMNS: TableColumnHeader[] = [
   { label: 'DISKON TOKO', align: 'right', className: 'border-l border-gray-200/80' },
   { label: 'SUBSIDI ONGKIR', align: 'right', className: 'border-l border-gray-200/80' },
   { label: 'POIN', align: 'right', className: 'border-l border-gray-200/80' },
-  { label: 'DIBAYAR PEMBELI', align: 'right', className: 'border-l border-gray-200/80 bg-sky-50/40' },
-  { label: 'SETOR KURIR', align: 'right', className: 'border-l border-gray-200/80 bg-amber-50/40' },
-  { label: 'BERSIH TOKO', align: 'right', className: 'border-l border-gray-200/80 bg-emerald-50/40' },
+  { label: 'DIBAYAR PEMBELI', align: 'right', className: 'border-l border-gray-200/80' },
+  { label: 'SETOR KURIR', align: 'right', className: 'border-l border-gray-200/80' },
+  { label: 'BERSIH TOKO', align: 'right', className: 'border-l border-gray-200/80' },
   { label: 'STATUS', align: 'center', className: 'border-l border-gray-200/80' },
   { label: 'AKSI', align: 'center', className: 'border-l border-gray-200/80' },
 ];

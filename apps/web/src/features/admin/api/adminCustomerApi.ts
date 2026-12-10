@@ -6,12 +6,13 @@ export const adminGetCustomers = async (
   params?: PaginationQuery
 ): Promise<{ customers: CustomerItem[]; total: number; page: number; totalPages: number }> => {
   const res = await API.get('/admin/customers', { params });
-  const data = res.data.data;
+  const raw = res.data?.data ?? res.data;
+  const customers = Array.isArray(raw) ? raw : Array.isArray(raw?.customers) ? raw.customers : [];
   return {
-    customers: Array.isArray(data) ? data : [],
-    total: res.data.pagination?.total ?? (Array.isArray(data) ? data.length : 0),
-    page: res.data.pagination?.page ?? 1,
-    totalPages: res.data.pagination?.totalPages ?? 1,
+    customers,
+    total: res.data?.pagination?.total ?? raw?.total ?? customers.length,
+    page: res.data?.pagination?.page ?? raw?.page ?? 1,
+    totalPages: res.data?.pagination?.totalPages ?? raw?.totalPages ?? 1,
   };
 };
 
@@ -25,12 +26,13 @@ export const adminGetFeedbacks = async (
   stats?: { totalFeedback: number; averageRating: string };
 }> => {
   const res = await API.get('/admin/feedbacks', { params });
-  const data = res.data.data;
+  const raw = res.data?.data ?? res.data;
+  const feedbacks = Array.isArray(raw) ? raw : Array.isArray(raw?.feedbacks) ? raw.feedbacks : [];
   return {
-    feedbacks: Array.isArray(data) ? data : [],
-    total: res.data.pagination?.total ?? (Array.isArray(data) ? data.length : 0),
-    page: res.data.pagination?.page ?? 1,
-    totalPages: res.data.pagination?.totalPages ?? 1,
-    stats: res.data.stats,
+    feedbacks,
+    total: res.data?.pagination?.total ?? raw?.total ?? feedbacks.length,
+    page: res.data?.pagination?.page ?? raw?.page ?? 1,
+    totalPages: res.data?.pagination?.totalPages ?? raw?.totalPages ?? 1,
+    stats: res.data?.stats ?? raw?.stats,
   };
 };

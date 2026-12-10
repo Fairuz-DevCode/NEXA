@@ -12,8 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import Modal from '@/components/ui/modal';
-import { MapPinPicker, SelectedLocationData } from '@/systems/ui/MapPinPicker';
-import { MiniMapPreview } from '@/systems/ui/MiniMapPreview';
+import { MapPinPicker, MiniMapPreview, type SelectedLocationData } from '@/components/shared';
 import { useAdminDashboard } from '../../hooks/useAdminDashboard';
 import {
   StoreAddressData,

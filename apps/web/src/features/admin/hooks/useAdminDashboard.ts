@@ -15,6 +15,55 @@ import {
 
 const POLL_INTERVAL_MS = 15_000;
 
+const normalizeDashboardPayload = (
+  payload: Partial<AdminDashboardPayload> | null | undefined
+): AdminDashboardPayload => {
+  const fallback = createDefaultDashboard();
+  if (!payload) return fallback;
+
+  return {
+    ...fallback,
+    ...payload,
+    stats: {
+      ...fallback.stats,
+      ...(payload.stats || {}),
+      revenueSparkline: payload.stats?.revenueSparkline ?? fallback.stats.revenueSparkline,
+      ordersSparkline: payload.stats?.ordersSparkline ?? fallback.stats.ordersSparkline,
+      productsSparkline: payload.stats?.productsSparkline ?? fallback.stats.productsSparkline,
+      customersSparkline: payload.stats?.customersSparkline ?? fallback.stats.customersSparkline,
+      statusBreakdown: {
+        ...fallback.stats.statusBreakdown,
+        ...(payload.stats?.statusBreakdown || {}),
+      },
+    },
+    salesChart: {
+      ...fallback.salesChart,
+      ...(payload.salesChart || {}),
+      series: payload.salesChart?.series ?? fallback.salesChart.series,
+      peak: payload.salesChart?.peak ?? fallback.salesChart.peak,
+    },
+    categorySales: {
+      ...fallback.categorySales,
+      ...(payload.categorySales || {}),
+      categories: payload.categorySales?.categories ?? fallback.categorySales.categories,
+    },
+    topProducts: {
+      ...fallback.topProducts,
+      ...(payload.topProducts || {}),
+      items: payload.topProducts?.items ?? fallback.topProducts.items,
+    },
+    recentOrders: Array.isArray(payload.recentOrders) ? payload.recentOrders : fallback.recentOrders,
+    securitySummary: {
+      ...fallback.securitySummary,
+      ...(payload.securitySummary || {}),
+      admins: payload.securitySummary?.admins ?? fallback.securitySummary.admins,
+    },
+    auditLogs: Array.isArray(payload.auditLogs) ? payload.auditLogs : fallback.auditLogs,
+    notifications: Array.isArray(payload.notifications) ? payload.notifications : fallback.notifications,
+    searchResults: payload.searchResults ?? null,
+  };
+};
+
 export const useAdminDashboard = () => {
   const [dashboard, setDashboard] = useState<AdminDashboardPayload>(() => createDefaultDashboard());
   const [loading, setLoading] = useState(true);
@@ -62,9 +111,26 @@ export const useAdminDashboard = () => {
           orderStatus,
           search: debouncedSearch || undefined,
         });
-        setDashboard(data);
-        if (data.auditLogs) {
-          syncAuditLogs(data.auditLogs);
+        if (!data || !data.stats) {
+          const fallbackData = await buildFallbackDashboardFromExistingApis({
+            salesRange,
+            categoryRange,
+            topRange,
+            orderStatus,
+            search: debouncedSearch,
+          });
+          setDashboard(normalizeDashboardPayload(fallbackData));
+          if (fallbackData.auditLogs) {
+            syncAuditLogs(fallbackData.auditLogs);
+          }
+          setError(null);
+          hasLoadedRef.current = true;
+          return;
+        }
+        const normalized = normalizeDashboardPayload(data);
+        setDashboard(normalized);
+        if (normalized.auditLogs) {
+          syncAuditLogs(normalized.auditLogs);
         }
         setError(null);
         hasLoadedRef.current = true;
@@ -78,7 +144,7 @@ export const useAdminDashboard = () => {
               orderStatus,
               search: debouncedSearch,
             });
-            setDashboard(fallbackData);
+            setDashboard(normalizeDashboardPayload(fallbackData));
             if (fallbackData.auditLogs) {
               syncAuditLogs(fallbackData.auditLogs);
             }
@@ -138,10 +204,10 @@ export const useAdminDashboard = () => {
   }, [fetchDashboard]);
 
   const stats = {
-    totalProducts: dashboard.stats.totalProducts ?? 0,
-    totalCategories: dashboard.stats.totalCategories ?? 0,
-    totalOrders: dashboard.stats.totalOrders ?? 0,
-    activeCustomers: dashboard.stats.activeCustomers ?? 0,
+    totalProducts: dashboard?.stats?.totalProducts ?? 0,
+    totalCategories: dashboard?.stats?.totalCategories ?? 0,
+    totalOrders: dashboard?.stats?.totalOrders ?? 0,
+    activeCustomers: dashboard?.stats?.activeCustomers ?? 0,
   };
 
   return {

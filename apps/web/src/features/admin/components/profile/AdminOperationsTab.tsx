@@ -54,10 +54,10 @@ export const AdminOperationsTab: React.FC = () => {
       .then((data) => {
         if (!mounted) return;
         setStoreSummary({
-          totalProducts: data.stats.totalProducts,
-          totalOrders: data.stats.totalOrders,
-          totalRevenue: data.stats.totalRevenue,
-          activeCustomers: data.stats.activeCustomers,
+          totalProducts: data?.stats?.totalProducts ?? 0,
+          totalOrders: data?.stats?.totalOrders ?? 0,
+          totalRevenue: data?.stats?.totalRevenue ?? 0,
+          activeCustomers: data?.stats?.activeCustomers ?? 0,
         });
       })
       .catch(() => {})
