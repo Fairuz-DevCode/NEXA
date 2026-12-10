@@ -1,8 +1,8 @@
-import categorySneakers from '@/assets/img/categories-sneakers.webp';
-import categoryFormal from '@/assets/img/category-formal.webp';
-import categoryBoots from '@/assets/img/category-boots.webp';
-import categoryHeels from '@/assets/img/category-heels.webp';
-import categoryAtletic from '@/assets/img/category-athletic.webp';
+import categorySneakers from '@/assets/img/home/categories-sneakers.webp';
+import categoryFormal from '@/assets/img/home/category-formal.webp';
+import categoryBoots from '@/assets/img/home/category-boots.webp';
+import categoryHeels from '@/assets/img/home/category-heels.webp';
+import categoryAtletic from '@/assets/img/home/category-athletic.webp';
 
 export interface CategoryItem {
   id: number;
@@ -32,14 +32,6 @@ export const BASE_CATEGORIES: CategoryItem[] = [
   },
   {
     id: 3,
-    name: 'Boots',
-    tagline: 'Tangguh, berkarakter & tahan segala cuaca',
-    image: categoryBoots,
-    slug: 'boots',
-    itemCount: '12+ Koleksi',
-  },
-  {
-    id: 4,
     name: 'Heels & Flats',
     tagline: 'Sentuhan anggun modern & proporsional harian',
     image: categoryHeels,
@@ -47,7 +39,7 @@ export const BASE_CATEGORIES: CategoryItem[] = [
     itemCount: '15+ Koleksi',
   },
   {
-    id: 5,
+    id: 4,
     name: 'Athletic',
     tagline: 'Performa responsif untuk lari & latihan dinamis',
     image: categoryAtletic,

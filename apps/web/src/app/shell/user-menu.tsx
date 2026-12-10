@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   User as UserIcon,
-  ClipboardList,
+  Package,
   Heart,
   LayoutDashboard,
   LogOut,
@@ -91,7 +91,7 @@ export const UserMenu: React.FC = () => {
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-muted transition-colors"
           >
             <UserIcon className="w-4 h-4" />
-            <span>Profil Saya</span>
+            <span>My Profile</span>
           </Link>
 
           {!isAdmin && (
@@ -101,8 +101,8 @@ export const UserMenu: React.FC = () => {
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-muted transition-colors"
               >
-                <ClipboardList className="w-4 h-4" />
-                <span>Pesanan Saya</span>
+                <Package className="w-4 h-4" />
+                <span>My Orders</span>
               </Link>
               <Link
                 to="/profile/wishlist"
@@ -120,10 +120,10 @@ export const UserMenu: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-            <span>Keluar</span>
+            <span>Sign Out</span>
           </button>
         </div>
       )}

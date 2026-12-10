@@ -15,7 +15,9 @@ export interface SelectedLocationData {
   latitude: number;
   longitude: number;
   street_address?: string;
+  province?: string;
   city?: string;
+  district?: string;
   postal_code?: string;
 }
 
@@ -66,16 +68,62 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
         const data = await response.json();
         const addr = data.address || {};
 
+        const isoProvinceMap: Record<string, string> = {
+          'ID-JK': 'DKI Jakarta',
+          'ID-YO': 'DI Yogyakarta',
+          'ID-AC': 'Aceh',
+          'ID-JB': 'Jawa Barat',
+          'ID-JT': 'Jawa Tengah',
+          'ID-JI': 'Jawa Timur',
+          'ID-BT': 'Banten',
+          'ID-BA': 'Bali',
+        };
         const road = addr.road || addr.pedestrian || addr.suburb || '';
-        const city = addr.city || addr.town || addr.municipality || addr.city_district || addr.county || '';
+        const isoCode = addr['ISO3166-2-lvl4'] || '';
+        const province = addr.state || addr.region || isoProvinceMap[isoCode] || '';
+        const city = addr.city || addr.county || addr.town || addr.municipality || '';
+        const rawDistrict =
+          addr.city_district ||
+          addr.municipality ||
+          addr.suburb ||
+          addr.district ||
+          addr.town ||
+          addr.village ||
+          '';
+        const district = rawDistrict && rawDistrict !== city ? rawDistrict : '';
         const postal = addr.postcode || '';
 
-        const fullStreet = [road, addr.village, addr.suburb].filter(Boolean).join(', ') || data.display_name;
-        setAddressPreview(fullStreet || data.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+        // Ambil bagian alamat spesifik (nama tempat, jalan, kelurahan) tanpa mengulang kecamatan/kota/provinsi/kode pos/negara
+        const redundantParts = new Set(
+          [
+            district,
+            city,
+            province,
+            province === 'DKI Jakarta' ? 'Daerah Khusus Ibukota Jakarta' : '',
+            postal,
+            addr.country,
+            'Indonesia',
+          ]
+            .filter(Boolean)
+            .map((v: string) => v.toLowerCase().trim())
+        );
+        const specificParts = (data.display_name || '')
+          .split(',')
+          .map((p: string) => p.trim())
+          .filter((p: string) => p && !redundantParts.has(p.toLowerCase()));
+
+        const fullStreet =
+          specificParts.join(', ') ||
+          [road, addr.village, addr.suburb].filter(Boolean).join(', ') ||
+          data.display_name ||
+          '';
+        setAddressPreview(data.display_name || fullStreet || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
 
         return {
           street_address: fullStreet,
+          province,
           city,
+          district,
           postal_code: postal,
         };
       }
@@ -206,7 +254,9 @@ export const MapPinPicker: React.FC<MapPinPickerProps> = ({
       latitude: currentCoords.lat,
       longitude: currentCoords.lng,
       street_address: geocoded?.street_address,
+      province: geocoded?.province,
       city: geocoded?.city,
+      district: geocoded?.district,
       postal_code: geocoded?.postal_code,
     });
     onClose();

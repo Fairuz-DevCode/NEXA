@@ -1,5 +1,5 @@
 import React from 'react';
-import lifestyleImg from '@/assets/img/feature-lifestyle.webp';
+import lifestyleImg from '@/assets/img/home/feature-lifestyle.webp';
 import { AuthHeroBannerProps } from '@/types';
 
 export const AuthHeroBanner: React.FC<AuthHeroBannerProps> = ({

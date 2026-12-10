@@ -109,7 +109,8 @@ export const refreshAccessToken = async (): Promise<string | null> => {
       { withCredentials: true }
     );
 
-    const newAccessToken = response.data?.payload?.accessToken ?? null;
+    const newAccessToken =
+      response.data?.payload?.accessToken ?? response.data?.accessToken ?? null;
     setAccessToken(newAccessToken);
     processQueue(null, newAccessToken);
     return newAccessToken;

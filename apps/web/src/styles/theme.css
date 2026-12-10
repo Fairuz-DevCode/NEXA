@@ -88,8 +88,8 @@
   --surface-card: #192234;
   --surface-subtle: #151d2e;
   --surface-muted: #1f2a3f;
-  --surface-border: #26334a;
-  --surface-border-strong: #334155;
+  --surface-border: #2d3c56;
+  --surface-border-strong: #3b4d6b;
   --background: #111827;
   --foreground: #f1f5f9;
   --card: #192234;
@@ -135,12 +135,111 @@
   background-color: var(--surface-card);
 }
 
-.dark .bg-gray-50:not([class*="dark:bg-"]) {
+.dark .bg-gray-50:not([class*="dark:bg-"]),
+.dark .bg-gray-50\/50:not([class*="dark:bg-"]),
+.dark .bg-gray-50\/60:not([class*="dark:bg-"]),
+.dark .bg-gray-50\/70:not([class*="dark:bg-"]),
+.dark .bg-gray-50\/80:not([class*="dark:bg-"]),
+.dark .bg-gray-50\/90:not([class*="dark:bg-"]),
+.dark .bg-slate-50:not([class*="dark:bg-"]),
+.dark .bg-slate-50\/50:not([class*="dark:bg-"]),
+.dark .bg-slate-50\/60:not([class*="dark:bg-"]),
+.dark .bg-slate-50\/70:not([class*="dark:bg-"]),
+.dark .bg-slate-50\/80:not([class*="dark:bg-"]) {
   background-color: var(--surface-subtle);
 }
 
-.dark .bg-gray-100:not([class*="dark:bg-"]) {
+.dark .bg-gray-100:not([class*="dark:bg-"]),
+.dark .bg-gray-100\/70:not([class*="dark:bg-"]),
+.dark .bg-gray-100\/80:not([class*="dark:bg-"]),
+.dark .bg-gray-100\/90:not([class*="dark:bg-"]),
+.dark .bg-slate-100:not([class*="dark:bg-"]),
+.dark .bg-slate-100\/70:not([class*="dark:bg-"]),
+.dark .bg-slate-100\/80:not([class*="dark:bg-"]) {
   background-color: var(--surface-muted);
+}
+
+.dark .bg-gray-200:not([class*="dark:bg-"]),
+.dark .bg-gray-200\/60:not([class*="dark:bg-"]),
+.dark .bg-gray-200\/70:not([class*="dark:bg-"]),
+.dark .bg-gray-200\/80:not([class*="dark:bg-"]),
+.dark .bg-slate-200:not([class*="dark:bg-"]),
+.dark .bg-slate-200\/70:not([class*="dark:bg-"]) {
+  background-color: #243047;
+}
+
+/* Adaptasi terpusat untuk soft-tinted surface (sky, blue, emerald, rose, amber, purple) */
+.dark .bg-sky-50:not([class*="dark:bg-"]),
+.dark .bg-sky-50\/40:not([class*="dark:bg-"]),
+.dark .bg-sky-50\/50:not([class*="dark:bg-"]),
+.dark .bg-sky-50\/60:not([class*="dark:bg-"]),
+.dark .bg-sky-50\/70:not([class*="dark:bg-"]),
+.dark .bg-blue-50:not([class*="dark:bg-"]),
+.dark .bg-blue-50\/40:not([class*="dark:bg-"]),
+.dark .bg-blue-50\/50:not([class*="dark:bg-"]),
+.dark .bg-blue-50\/60:not([class*="dark:bg-"]),
+.dark .bg-blue-50\/70:not([class*="dark:bg-"]),
+.dark .bg-blue-50\/80:not([class*="dark:bg-"]) {
+  background-color: rgba(14, 165, 233, 0.12);
+}
+
+.dark .bg-emerald-50:not([class*="dark:bg-"]),
+.dark .bg-emerald-50\/40:not([class*="dark:bg-"]),
+.dark .bg-emerald-50\/50:not([class*="dark:bg-"]),
+.dark .bg-emerald-50\/60:not([class*="dark:bg-"]),
+.dark .bg-emerald-50\/70:not([class*="dark:bg-"]),
+.dark .bg-emerald-50\/80:not([class*="dark:bg-"]) {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+.dark .bg-rose-50:not([class*="dark:bg-"]),
+.dark .bg-rose-50\/50:not([class*="dark:bg-"]),
+.dark .bg-rose-50\/70:not([class*="dark:bg-"]),
+.dark .bg-red-50:not([class*="dark:bg-"]) {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
+.dark .bg-amber-50:not([class*="dark:bg-"]),
+.dark .bg-amber-50\/40:not([class*="dark:bg-"]),
+.dark .bg-amber-50\/50:not([class*="dark:bg-"]),
+.dark .bg-amber-50\/70:not([class*="dark:bg-"]) {
+  background-color: rgba(245, 158, 11, 0.12);
+}
+
+.dark .bg-purple-50:not([class*="dark:bg-"]),
+.dark .bg-purple-50\/60:not([class*="dark:bg-"]),
+.dark .bg-purple-50\/70:not([class*="dark:bg-"]),
+.dark .bg-purple-50\/80:not([class*="dark:bg-"]) {
+  background-color: rgba(168, 85, 247, 0.12);
+}
+
+.dark .border-sky-100:not([class*="dark:border-"]),
+.dark .border-sky-200:not([class*="dark:border-"]),
+.dark .border-blue-100:not([class*="dark:border-"]),
+.dark .border-blue-200:not([class*="dark:border-"]) {
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.dark .border-emerald-100:not([class*="dark:border-"]),
+.dark .border-emerald-200:not([class*="dark:border-"]) {
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.dark .border-rose-100:not([class*="dark:border-"]),
+.dark .border-rose-200:not([class*="dark:border-"]),
+.dark .border-red-100:not([class*="dark:border-"]),
+.dark .border-red-200:not([class*="dark:border-"]) {
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+.dark .border-amber-100:not([class*="dark:border-"]),
+.dark .border-amber-200:not([class*="dark:border-"]) {
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+.dark .border-purple-100:not([class*="dark:border-"]),
+.dark .border-purple-200:not([class*="dark:border-"]) {
+  border-color: rgba(192, 132, 252, 0.28);
 }
 
 .dark .bg-gray-200:not([class*="dark:bg-"]),
@@ -152,28 +251,103 @@
 .dark .border-gray-100\/80:not([class*="dark:border-"]),
 .dark .border-gray-150\/80:not([class*="dark:border-"]),
 .dark .border-gray-200:not([class*="dark:border-"]),
-.dark .border-gray-200\/90:not([class*="dark:border-"]) {
+.dark .border-gray-200\/90:not([class*="dark:border-"]),
+.dark .border-slate-100:not([class*="dark:border-"]),
+.dark .border-slate-200:not([class*="dark:border-"]),
+.dark .border-slate-200\/80:not([class*="dark:border-"]) {
   border-color: var(--surface-border);
 }
 
-.dark .border-gray-300:not([class*="dark:border-"]) {
+.dark .border-gray-300:not([class*="dark:border-"]),
+.dark .border-slate-300:not([class*="dark:border-"]) {
   border-color: var(--surface-border-strong);
 }
 
+.dark .text-black:not([class*="dark:text-"]),
 .dark .text-gray-950:not([class*="dark:text-"]),
-.dark .text-gray-900:not([class*="dark:text-"]) {
-  color: #f1f5f9;
+.dark .text-gray-900:not([class*="dark:text-"]),
+.dark .text-slate-950:not([class*="dark:text-"]),
+.dark .text-slate-900:not([class*="dark:text-"]) {
+  color: #f8fafc;
 }
 
-.dark .text-gray-800:not([class*="dark:text-"]) {
+/* Adaptasi terpusat untuk hover surface di mode dark */
+.dark .hover\:bg-gray-50:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-50\/50:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-50\/60:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-50\/70:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-50\/80:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-50:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-50\/50:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-50\/60:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-50\/70:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-50\/80:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-100:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-100\/70:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-gray-100\/80:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-100:not([class*="dark:hover:bg-"]):hover,
+.dark .hover\:bg-slate-100\/80:not([class*="dark:hover:bg-"]):hover {
+  background-color: var(--surface-muted);
+}
+
+/* Adaptasi terpusat untuk shadow terang (shadow-gray-200*) agar tidak jadi glow putih di mode dark */
+.dark .shadow-gray-200:not([class*="dark:shadow-"]),
+.dark .shadow-gray-200\/40:not([class*="dark:shadow-"]),
+.dark .shadow-gray-200\/50:not([class*="dark:shadow-"]),
+.dark .shadow-gray-200\/70:not([class*="dark:shadow-"]),
+.dark .shadow-slate-200:not([class*="dark:shadow-"]) {
+  --tw-shadow-color: rgba(0, 0, 0, 0.35);
+}
+
+/* Garis pemisah tabel & list (divide-*) agar seragam dan kontras seimbang */
+.dark .divide-gray-100:not([class*="dark:divide-"]) > *,
+.dark .divide-gray-200:not([class*="dark:divide-"]) > *,
+.dark .divide-slate-100:not([class*="dark:divide-"]) > *,
+.dark .divide-slate-200:not([class*="dark:divide-"]) > * {
+  border-color: var(--surface-border);
+}
+
+.dark .text-gray-800:not([class*="dark:text-"]),
+.dark .text-slate-800:not([class*="dark:text-"]) {
   color: #e2e8f0;
 }
 
-.dark .text-gray-700:not([class*="dark:text-"]) {
+.dark .text-gray-700:not([class*="dark:text-"]),
+.dark .text-slate-700:not([class*="dark:text-"]) {
   color: #cbd5e1;
 }
 
 .dark .text-gray-600:not([class*="dark:text-"]),
-.dark .text-gray-500:not([class*="dark:text-"]) {
+.dark .text-gray-500:not([class*="dark:text-"]),
+.dark .text-slate-600:not([class*="dark:text-"]),
+.dark .text-slate-500:not([class*="dark:text-"]) {
   color: #94a3b8;
+}
+
+/* Adaptasi terpusat untuk teks aksen gelap (-900/-950) agar terbaca di mode dark */
+.dark .text-blue-950:not([class*="dark:text-"]),
+.dark .text-blue-900:not([class*="dark:text-"]),
+.dark .text-sky-950:not([class*="dark:text-"]),
+.dark .text-sky-900:not([class*="dark:text-"]) {
+  color: #bae6fd;
+}
+
+.dark .text-emerald-950:not([class*="dark:text-"]),
+.dark .text-emerald-900:not([class*="dark:text-"]) {
+  color: #a7f3d0;
+}
+
+.dark .text-purple-950:not([class*="dark:text-"]),
+.dark .text-purple-900:not([class*="dark:text-"]) {
+  color: #e9d5ff;
+}
+
+.dark .text-amber-950:not([class*="dark:text-"]),
+.dark .text-amber-900:not([class*="dark:text-"]) {
+  color: #fde68a;
+}
+
+.dark .text-rose-950:not([class*="dark:text-"]),
+.dark .text-rose-900:not([class*="dark:text-"]) {
+  color: #fecdd3;
 }

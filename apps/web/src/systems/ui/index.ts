@@ -4,9 +4,4 @@ export { RowActions, type RowActionItem, type RowActionsProps } from './row-acti
 export { default as EmptyState } from './EmptyState';
 export { ErrorBoundary } from './ErrorBoundary';
 export { default as LoadingSpinner } from './LoadingSpinner';
-export { MapPinPicker } from './MapPinPicker';
-export { MiniMapPreview } from './MiniMapPreview';
-export { Price, type PriceProps } from './Price';
-export { ProductImage, type ProductImageProps } from './ProductImage';
-export * from './SkeletonLoader';
 export { ToastProvider, useToast } from './Toast';

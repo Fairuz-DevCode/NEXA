@@ -7,7 +7,7 @@ import CategorySection from '../components/CategorySection';
 import FeatureGrid from '../components/FeatureGrid';
 import TopProductsSection from '../components/TopProductsSection';
 
-import heroBootsSky from '@/assets/img/hero-boots-sky.webp';
+import heroBootsSky from '@/assets/img/home/hero-boots-sky.webp';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,12 +23,12 @@ export const LandingPage: React.FC = () => {
           <img
             src={heroBootsSky}
             alt="NEXA Streetwear - Kick in the Sky"
-            className="w-full h-full object-cover object-[25%_center] md:object-center filter brightness-[1.02] dark:brightness-[0.65] dark:contrast-[1.05] transition-all duration-300"
+            className="w-full h-full object-cover object-[25%_center] md:object-center filter brightness-[1.02] dark:brightness-[0.85] dark:contrast-[1.03] transition-all duration-300"
           />
           {/* Balanced soft overlay: smooth bottom dissolve to page base + gentle light/dark scrim on the right text area */}
-          <div className="absolute inset-0 bg-white/10 dark:bg-slate-950/35" />
-          <div className="absolute bottom-0 inset-x-0 h-44 bg-linear-to-t from-[#F6F7F9] via-[#F6F7F9]/50 to-transparent dark:from-[#111827] dark:via-[#111827]/75 dark:to-transparent" />
-          <div className="absolute inset-y-0 right-0 w-full sm:w-1/2 lg:w-5/12 bg-linear-to-l from-white/35 via-white/15 to-transparent dark:from-slate-950/65 dark:via-slate-950/30 dark:to-transparent" />
+          <div className="absolute inset-0 bg-white/10 dark:bg-slate-950/15" />
+          <div className="absolute bottom-0 inset-x-0 h-44 bg-linear-to-t from-[#F6F7F9] via-[#F6F7F9]/50 to-transparent dark:from-[#111827] dark:via-[#111827]/55 dark:to-transparent" />
+          <div className="absolute inset-y-0 right-0 w-full sm:w-1/2 lg:w-5/12 bg-linear-to-l from-white/35 via-white/15 to-transparent dark:from-slate-950/40 dark:via-slate-950/15 dark:to-transparent" />
         </div>
 
         {/* ── MAIN CONTENT CONTAINER (Left: Open Boots View, Right: Giant Stacked Title & CTA) ── */}

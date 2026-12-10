@@ -49,29 +49,34 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={contextValue}>
       {children}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-xs sm:max-w-sm w-full pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border backdrop-blur-md transition-all animate-in slide-in-from-bottom-3 ${
-              t.type === "success"
-                ? "bg-emerald-950/90 border-emerald-700/50 text-emerald-200"
-                : t.type === "error"
-                ? "bg-rose-950/90 border-rose-700/50 text-rose-200"
-                : "bg-neutral-900/90 border-neutral-700/50 text-neutral-200"
-            }`}
+            role="status"
+            className="pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl bg-white dark:bg-[#111827] border border-gray-200 dark:border-slate-800 shadow-lg shadow-black/8 dark:shadow-black/40 transition-all animate-in slide-in-from-bottom-3"
           >
-            {t.type === "success" && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />}
-            {t.type === "error" && <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />}
-            {t.type === "info" && <Info className="w-5 h-5 text-neutral-400 shrink-0 mt-0.5" />}
-            
-            <p className="text-sm font-medium leading-snug flex-1">{t.message}</p>
-            
+            {t.type === "success" && (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            )}
+            {t.type === "error" && (
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+            )}
+            {t.type === "info" && (
+              <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+            )}
+
+            <p className="text-[13px] font-medium text-gray-900 dark:text-slate-100 leading-snug flex-1">
+              {t.message}
+            </p>
+
             <button
+              type="button"
               onClick={() => removeToast(t.id)}
-              className="text-neutral-400 hover:text-white transition-colors"
+              aria-label="Tutup notifikasi"
+              className="p-0.5 rounded-md text-gray-400 hover:text-gray-700 dark:text-slate-500 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         ))}

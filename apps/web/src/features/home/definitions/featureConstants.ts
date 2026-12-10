@@ -1,7 +1,7 @@
-import featureRunning from '@/assets/img/feature-running.webp';
-import featureLifestyle from '@/assets/img/feature-lifestyle.webp';
-import featureTraining from '@/assets/img/feature-training.webp';
-import featureBasket from '@/assets/img/feature-basket.webp';
+import featureRunning from '@/assets/img/home/feature-running.webp';
+import featureLifestyle from '@/assets/img/home/feature-lifestyle.webp';
+import featureTraining from '@/assets/img/home/feature-training.webp';
+import featureBasket from '@/assets/img/home/feature-basket.webp';
 
 export interface FeaturedItem {
   id: number;
