@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import LoadingSpinner from '@/systems/ui/LoadingSpinner';
+import { useToast } from '@/systems/ui/Toast';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import { useCartPage } from '../hooks/useCartPage';
 import { CartEmptyState, CartItemRow, CartOrderSummary } from '../components';
 
@@ -14,6 +16,27 @@ export const CartPage: React.FC = () => {
     removeItem,
     handleProceedCheckout,
   } = useCartPage();
+  const toast = useToast();
+
+  const [pendingRemoveItem, setPendingRemoveItem] = useState<{
+    id: number | string;
+    name: string;
+  } | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  const handleConfirmRemove = async () => {
+    if (!pendingRemoveItem) return;
+    setIsRemoving(true);
+    try {
+      await removeItem(pendingRemoveItem.id);
+      toast.success(`${pendingRemoveItem.name} berhasil dihapus dari keranjang!`);
+      setPendingRemoveItem(null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Gagal menghapus produk dari keranjang.');
+    } finally {
+      setIsRemoving(false);
+    }
+  };
 
   if (cartLoading) {
     return <LoadingSpinner text="Memuat keranjang belanja..." />;
@@ -45,7 +68,12 @@ export const CartPage: React.FC = () => {
               key={item.id}
               item={item}
               onUpdateQuantity={updateQuantity}
-              onRemoveItem={removeItem}
+              onRemoveItem={(itemId) =>
+                setPendingRemoveItem({
+                  id: itemId,
+                  name: item.product_name || item.Product?.name || item.product?.name || 'produk ini',
+                })
+              }
             />
           ))}
         </div>
@@ -56,6 +84,26 @@ export const CartPage: React.FC = () => {
           onProceedCheckout={handleProceedCheckout}
         />
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(pendingRemoveItem)}
+        onClose={() => {
+          if (!isRemoving) setPendingRemoveItem(null);
+        }}
+        onConfirm={handleConfirmRemove}
+        title="Hapus Produk?"
+        message={
+          <>
+            Apakah Anda yakin ingin menghapus{' '}
+            <strong className="font-bold text-gray-900">{pendingRemoveItem?.name}</strong> dari
+            keranjang belanja?
+          </>
+        }
+        confirmText="Ya, Hapus"
+        cancelText="Batal"
+        variant="danger"
+        loading={isRemoving}
+      />
     </div>
   );
 };

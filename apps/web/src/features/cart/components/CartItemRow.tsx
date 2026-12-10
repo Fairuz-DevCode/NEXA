@@ -16,7 +16,7 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
   return (
     <div className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition-all">
       {/* Image */}
-      <div className="w-20 h-20 rounded-xl overflow-hidden bg-gray-50 shrink-0 flex items-center justify-center border border-gray-100">
+      <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#F1F3F6] dark:bg-[#ECEFF3] shrink-0 flex items-center justify-center border border-gray-200/70 dark:border-slate-700/30">
         <img
           src={image}
           alt={item.product_name || product?.name}
@@ -30,7 +30,7 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
               }
             }
           }}
-          className="w-full h-full object-contain p-2"
+          className="w-full h-full object-contain p-2 mix-blend-multiply"
         />
       </div>
 
@@ -53,22 +53,22 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
 
       {/* Counter & Action */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden bg-gray-50/50">
+        <div className="flex items-center border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden bg-gray-50/50 dark:bg-slate-800/70">
           <button
             type="button"
             onClick={() => onUpdateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
-            className="p-1.5 hover:bg-gray-200 transition-colors cursor-pointer text-gray-600"
+            className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors cursor-pointer text-gray-600 dark:text-slate-300"
             aria-label="Kurangi kuantitas"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <span className="w-8 text-center text-xs font-bold text-gray-800 font-label">
+          <span className="w-8 text-center text-xs font-bold text-gray-800 dark:text-slate-100 font-label">
             {item.quantity || 1}
           </span>
           <button
             type="button"
             onClick={() => onUpdateQuantity(item.id, (item.quantity || 1) + 1)}
-            className="p-1.5 hover:bg-gray-200 transition-colors cursor-pointer text-gray-600"
+            className="p-1.5 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors cursor-pointer text-gray-600 dark:text-slate-300"
             aria-label="Tambah kuantitas"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -78,7 +78,7 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
         <button
           type="button"
           onClick={() => onRemoveItem(item.id)}
-          className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+          className="p-2 text-gray-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer"
           title="Hapus Produk"
           aria-label="Hapus produk dari keranjang"
         >

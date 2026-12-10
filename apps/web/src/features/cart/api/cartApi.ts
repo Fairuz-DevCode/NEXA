@@ -6,8 +6,8 @@ import type {
 } from "@shared/contracts/cart.contract";
 
 export const getCart = async () => {
-  const res = await API.get("/carts");
-  return res.data.data;
+  const res = await API.get("/cart");
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const addCartItem = async ({
@@ -46,16 +46,16 @@ export const addCartItem = async ({
     payload.product_variant_id = resolvedVariantId;
   }
 
-  const res = await API.post("/carts/items", payload);
-  return res.data.data;
+  const res = await API.post("/cart", payload);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const updateCartItem = async (itemId: number | string, quantity: number) => {
   const payload: UpdateCartItemRequest = { quantity };
-  const res = await API.patch(`/carts/items/${itemId}`, payload);
-  return res.data.data;
+  const res = await API.patch(`/cart/${itemId}`, payload);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const removeCartItem = async (itemId: number | string) => {
-  await API.delete(`/carts/items/${itemId}`);
+  await API.delete(`/cart/${itemId}`);
 };

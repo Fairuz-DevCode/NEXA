@@ -16,8 +16,8 @@ const PaymentOptionCard: React.FC<PaymentOptionCardProps> = ({
     onClick={onSelect}
     className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer relative flex items-center justify-between ${
       isSelected
-        ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600 shadow-2xs'
-        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50'
+        ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/35 ring-1 ring-blue-600 shadow-2xs'
+        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50 dark:hover:bg-slate-800/60'
     }`}
   >
     <div className="flex items-center gap-3.5 pr-2">
@@ -80,7 +80,7 @@ const PaymentCategorySection: React.FC<PaymentCategorySectionProps> = ({
     <button
       type="button"
       onClick={() => onToggle(category.id)}
-      className="w-full py-2.5 px-1.5 flex items-center justify-between text-left transition-colors cursor-pointer rounded-xl hover:bg-gray-50/70 group"
+      className="w-full py-2.5 px-1.5 flex items-center justify-between text-left transition-colors cursor-pointer rounded-xl hover:bg-gray-50/70 dark:hover:bg-slate-800/60 group"
     >
       <div className="pr-2">
         <div className="flex items-center gap-2 flex-wrap">
@@ -100,12 +100,12 @@ const PaymentCategorySection: React.FC<PaymentCategorySectionProps> = ({
 
       <div className="flex items-center gap-2.5 shrink-0 pl-2">
         {selectedOption && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-label bg-blue-600 text-white shadow-2xs">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-label bg-gray-100 dark:bg-[#ECEFF3] text-gray-900 dark:text-slate-900 border border-gray-200 dark:border-slate-700 shadow-2xs">
             {selectedOption.img_url ? (
               <img
                 src={selectedOption.img_url}
                 alt={selectedOption.name}
-                className="h-3.5 w-auto object-contain bg-white rounded px-0.5"
+                className="h-3.5 w-auto object-contain"
               />
             ) : (
               <BadgeCheck size={13} />
@@ -116,8 +116,8 @@ const PaymentCategorySection: React.FC<PaymentCategorySectionProps> = ({
         <div
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
             isOpen
-              ? 'bg-blue-100 text-blue-600 rotate-180'
-              : 'bg-gray-100 text-gray-500 group-hover:bg-gray-200'
+              ? 'bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 rotate-180'
+              : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 group-hover:bg-gray-200 dark:group-hover:bg-slate-700'
           }`}
         >
           <ChevronDown size={16} />

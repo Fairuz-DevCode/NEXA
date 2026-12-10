@@ -8,15 +8,22 @@ import {
   PaymentMandiriCardProps,
   PaymentQrisCardProps,
 } from '@/types';
+import bcaLogo from '@/assets/img/payment/bca.svg';
+import bniLogo from '@/assets/img/payment/bni.svg';
+import briLogo from '@/assets/img/payment/bri.svg';
+import cimbLogo from '@/assets/img/payment/cimb.svg';
+import mandiriLogo from '@/assets/img/payment/mandiri.svg';
+import permataLogo from '@/assets/img/payment/permata.svg';
+import qrisLogo from '@/assets/img/payment/qris.svg';
 
 const getBankLogo = (name: string) => {
   const n = name.toLowerCase();
-  if (n.includes('bca')) return '/img/payment/bca.svg';
-  if (n.includes('mandiri')) return '/img/payment/mandiri.svg';
-  if (n.includes('bni')) return '/img/payment/bni.svg';
-  if (n.includes('bri')) return '/img/payment/bri.svg';
-  if (n.includes('permata')) return '/img/payment/permata.svg';
-  if (n.includes('cimb')) return '/img/payment/cimb.svg';
+  if (n.includes('bca')) return bcaLogo;
+  if (n.includes('mandiri')) return mandiriLogo;
+  if (n.includes('bni')) return bniLogo;
+  if (n.includes('bri')) return briLogo;
+  if (n.includes('permata')) return permataLogo;
+  if (n.includes('cimb')) return cimbLogo;
   return null;
 };
 
@@ -55,7 +62,7 @@ export const PaymentCountdownTimer: React.FC<PaymentCountdownTimerProps> = ({
       </span>
 
       <div className="flex flex-col items-center">
-        <span className="text-4xl sm:text-5xl md:text-6xl text-rose-600 tracking-tight leading-none animate-pulse">
+        <span className="text-4xl sm:text-5xl md:text-6xl text-rose-600 tracking-tight leading-none">
           {seconds}
         </span>
         <span className="text-[11px] sm:text-xs font-bold font-label uppercase tracking-widest text-rose-500 mt-2">
@@ -169,12 +176,12 @@ export const PaymentVaCard: React.FC<PaymentVaCardProps> = ({ bankName, vaNumber
       </div>
 
       {vaNumber ? (
-        <div className="bg-blue-50/40 p-4 rounded-xl border border-blue-100">
-          <span className="text-xs text-gray-500 font-label block mb-1">
+        <div className="bg-blue-50/40 dark:bg-[#0D1320] p-4 rounded-xl border border-blue-100 dark:border-slate-700/80">
+          <span className="text-xs text-gray-500 dark:text-slate-400 font-label block mb-1">
             Nomor Virtual Account
           </span>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-lg md:text-xl font-mono font-extrabold text-gray-900 tracking-wider select-all">
+            <span className="text-lg md:text-xl font-mono font-extrabold text-gray-900 dark:text-slate-100 tracking-wider select-all">
               {vaNumber}
             </span>
             <button
@@ -216,7 +223,7 @@ export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
         <div className="flex items-center gap-3">
           <img
-            src="/img/payment/mandiri.svg"
+            src={mandiriLogo}
             alt="Mandiri"
             className="h-7.5 sm:h-8.5 w-auto max-w-[85px] object-contain shrink-0"
           />
@@ -232,30 +239,30 @@ export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
 
       {billKey ? (
         <>
-          <div className="bg-amber-50/40 p-3.5 rounded-xl border border-amber-100 flex items-center justify-between">
+          <div className="bg-amber-50/40 dark:bg-[#0D1320] p-3.5 rounded-xl border border-amber-100 dark:border-slate-700/80 flex items-center justify-between">
             <div>
-              <span className="text-xs text-gray-500 font-label block">Kode Perusahaan (Biller Code)</span>
-              <span className="text-base font-mono font-bold text-gray-900">{billerCode || '70012'}</span>
+              <span className="text-xs text-gray-500 dark:text-slate-400 font-label block">Kode Perusahaan (Biller Code)</span>
+              <span className="text-base font-mono font-bold text-gray-900 dark:text-slate-100">{billerCode || '70012'}</span>
             </div>
             <button
               type="button"
               onClick={() => copy(billerCode || '70012', 'biller')}
-              className="px-3 py-1 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-label font-bold text-gray-800 flex items-center gap-1 transition cursor-pointer"
+              className="px-3 py-1 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-label font-bold text-gray-800 dark:text-slate-100 flex items-center gap-1 transition cursor-pointer"
             >
               {isCopied('biller') ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
               <span>Salin</span>
             </button>
           </div>
 
-          <div className="bg-amber-50/40 p-3.5 rounded-xl border border-amber-100 flex items-center justify-between">
+          <div className="bg-amber-50/40 dark:bg-[#0D1320] p-3.5 rounded-xl border border-amber-100 dark:border-slate-700/80 flex items-center justify-between">
             <div>
-              <span className="text-xs text-gray-500 font-label block">Nomor Pembayaran (Bill Key)</span>
-              <span className="text-base font-mono font-extrabold text-gray-900">{billKey}</span>
+              <span className="text-xs text-gray-500 dark:text-slate-400 font-label block">Nomor Pembayaran (Bill Key)</span>
+              <span className="text-base font-mono font-extrabold text-gray-900 dark:text-slate-100">{billKey}</span>
             </div>
             <button
               type="button"
               onClick={() => copy(billKey, 'billkey')}
-              className="px-3 py-1 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-label font-bold text-gray-800 flex items-center gap-1 transition cursor-pointer"
+              className="px-3 py-1 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-label font-bold text-gray-800 dark:text-slate-100 flex items-center gap-1 transition cursor-pointer"
             >
               {isCopied('billkey') ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
               <span>Salin</span>
@@ -263,7 +270,7 @@ export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
           </div>
         </>
       ) : (
-        <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800">
+        <div className="p-4 bg-amber-50 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
           Nomor Biller Mandiri sedang disiapkan oleh payment gateway.
         </div>
       )}
@@ -272,10 +279,10 @@ export const PaymentMandiriCard: React.FC<PaymentMandiriCardProps> = ({
 };
 
 export const PaymentQrisCard: React.FC<PaymentQrisCardProps> = ({ qrUrl }) => (
-  <div className="flex flex-col items-center justify-center p-6 bg-gray-50/60 rounded-xl border border-gray-150 text-center">
+  <div className="flex flex-col items-center justify-center p-6 bg-gray-50/60 dark:bg-[#0D1320] rounded-xl border border-gray-150 dark:border-slate-700/80 text-center">
     <div className="mb-3">
       <img
-        src="/img/payment/qris.svg"
+        src={qrisLogo}
         alt="QRIS Logo"
         className="h-7 w-auto object-contain mx-auto"
       />
@@ -293,13 +300,13 @@ export const PaymentQrisCard: React.FC<PaymentQrisCardProps> = ({ qrUrl }) => (
 );
 
 export const PaymentSimulatorBanner: React.FC = () => (
-  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-150 text-xs text-emerald-800 flex items-center justify-between">
+  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/35 rounded-xl border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between">
     <span>Gunakan simulator resmi Midtrans untuk simulasi pelunasan transfer di mode demo.</span>
     <a
       href="https://simulator.sandbox.midtrans.com/"
       target="_blank"
       rel="noreferrer"
-      className="underline font-bold text-emerald-700 hover:text-emerald-900 shrink-0 ml-2"
+      className="underline font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 shrink-0 ml-2"
     >
       Buka Simulator &gt;
     </a>

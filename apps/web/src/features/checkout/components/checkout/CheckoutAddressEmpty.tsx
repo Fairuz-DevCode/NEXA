@@ -13,7 +13,7 @@ export const CheckoutAddressEmpty: React.FC<CheckoutAddressEmptyProps> = ({ onOp
       </p>
       <Button
         type="button"
-        variant="primary"
+        variant="blue"
         size="sm"
         onClick={onOpenAddModal}
         icon={Plus}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, ChevronRight, AlertCircle } from 'lucide-react';
+import { MapPin, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { AddressSelectorProps } from '@/types';
 
@@ -18,15 +18,6 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
               1. Alamat Pengiriman
             </h2>
           </div>
-
-          <button
-            type="button"
-            onClick={onGoToAddressSelection}
-            className="text-xs font-bold font-label text-blue-600 hover:text-blue-700 flex items-center gap-0.5 group cursor-pointer transition-colors"
-          >
-            <span>{selectedAddress ? 'Pilih Alamat Lain' : 'Tambah Alamat'}</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </button>
         </div>
 
         {selectedAddress ? (
@@ -40,7 +31,7 @@ export const AddressSelector: React.FC<AddressSelectorProps> = ({
                   {selectedAddress.label || 'Utama'}
                 </span>
                 {selectedAddress.is_default && (
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold font-label border border-red-500 text-red-600 rounded uppercase">
+                  <span className="px-2 py-0.5 text-[9px] font-bold font-label bg-rose-600 text-white rounded uppercase">
                     Utama
                   </span>
                 )}

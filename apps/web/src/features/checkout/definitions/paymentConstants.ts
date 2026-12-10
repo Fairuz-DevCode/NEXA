@@ -6,6 +6,18 @@ import {
   Landmark,
 } from 'lucide-react';
 import { PaymentCategory } from '@/types';
+import alfamartLogo from '@/assets/img/payment/alfamart.svg';
+import bcaLogo from '@/assets/img/payment/bca.svg';
+import bniLogo from '@/assets/img/payment/bni.svg';
+import briLogo from '@/assets/img/payment/bri.svg';
+import cimbLogo from '@/assets/img/payment/cimb.svg';
+import creditCardLogo from '@/assets/img/payment/credit-card.svg';
+import gopayLogo from '@/assets/img/payment/gopay.svg';
+import indomaretLogo from '@/assets/img/payment/indomaret.svg';
+import mandiriLogo from '@/assets/img/payment/mandiri.svg';
+import permataLogo from '@/assets/img/payment/permata.svg';
+import qrisLogo from '@/assets/img/payment/qris.svg';
+import shopeepayLogo from '@/assets/img/payment/shopeepay.svg';
 
 export const DEFAULT_PAYMENT_TYPE = 'bca_va';
 
@@ -23,7 +35,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'BCA',
         badgeColor: 'bg-blue-600 text-white',
         desc: 'Bayar via m-BCA, KlikBCA, atau ATM BCA',
-        img_url: '/img/payment/bca.svg',
+        img_url: bcaLogo,
       },
       {
         id: 'mandiri_bill',
@@ -31,7 +43,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'MANDIRI',
         badgeColor: 'bg-amber-600 text-white',
         desc: 'Bayar via Livin by Mandiri atau ATM Mandiri',
-        img_url: '/img/payment/mandiri.svg',
+        img_url: mandiriLogo,
       },
       {
         id: 'bni_va',
@@ -39,7 +51,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'BNI',
         badgeColor: 'bg-teal-600 text-white',
         desc: 'Bayar via BNI Mobile Banking atau ATM BNI',
-        img_url: '/img/payment/bni.svg',
+        img_url: bniLogo,
       },
       {
         id: 'bri_va',
@@ -47,7 +59,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'BRI',
         badgeColor: 'bg-sky-700 text-white',
         desc: 'Bayar via BRImo atau ATM BRI',
-        img_url: '/img/payment/bri.svg',
+        img_url: briLogo,
       },
       {
         id: 'permata_va',
@@ -55,7 +67,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'PERMATA',
         badgeColor: 'bg-emerald-600 text-white',
         desc: 'Bayar via PermataMobile X atau ATM Permata',
-        img_url: '/img/payment/permata.svg',
+        img_url: permataLogo,
       },
       {
         id: 'cimb_va',
@@ -63,7 +75,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'CIMB',
         badgeColor: 'bg-red-700 text-white',
         desc: 'Bayar via OCTO Mobile atau ATM CIMB',
-        img_url: '/img/payment/cimb.svg',
+        img_url: cimbLogo,
       },
     ],
   },
@@ -79,7 +91,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'BCA',
         badgeColor: 'bg-blue-600 text-white',
         desc: 'No. Rek: 873-0129-441 a/n PT NEXA Streetwear',
-        img_url: '/img/payment/bca.svg',
+        img_url: bcaLogo,
       },
       {
         id: 'manual_mandiri',
@@ -87,7 +99,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'MANDIRI',
         badgeColor: 'bg-amber-600 text-white',
         desc: 'No. Rek: 142-00-9821-332 a/n PT NEXA Streetwear',
-        img_url: '/img/payment/mandiri.svg',
+        img_url: mandiriLogo,
       },
       {
         id: 'manual_bni',
@@ -95,7 +107,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'BNI',
         badgeColor: 'bg-teal-600 text-white',
         desc: 'No. Rek: 092-118-2930 a/n PT NEXA Streetwear',
-        img_url: '/img/payment/bni.svg',
+        img_url: bniLogo,
       },
       {
         id: 'manual_bri',
@@ -103,7 +115,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'BRI',
         badgeColor: 'bg-sky-700 text-white',
         desc: 'No. Rek: 0341-01-00281-509 a/n PT NEXA Streetwear',
-        img_url: '/img/payment/bri.svg',
+        img_url: briLogo,
       },
     ],
   },
@@ -121,7 +133,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badgeColor: 'bg-purple-600 text-white',
         desc: 'Scan kode QR langsung dari aplikasi e-wallet atau mobile banking favoritmu.',
         tags: ['GoPay', 'ShopeePay', 'Dana', 'OVO', 'BCA Mobile', 'Livin', 'BRImo'],
-        img_url: '/img/payment/qris.svg',
+        img_url: qrisLogo,
       },
       {
         id: 'gopay',
@@ -129,7 +141,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'GOPAY',
         badgeColor: 'bg-sky-500 text-white',
         desc: 'Bayar instan via aplikasi GoPay atau aplikasi Tokopedia/Gojek.',
-        img_url: '/img/payment/gopay.svg',
+        img_url: gopayLogo,
       },
       {
         id: 'shopeepay',
@@ -137,7 +149,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'SHOPEE',
         badgeColor: 'bg-orange-500 text-white',
         desc: 'Bayar praktis melalui aplikasi Shopee dengan saldo atau SPayLater.',
-        img_url: '/img/payment/shopeepay.svg',
+        img_url: shopeepayLogo,
       },
     ],
   },
@@ -154,7 +166,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badgeColor: 'bg-amber-600 text-white',
         desc: 'Mendukung kartu debit/kredit dengan proteksi enkripsi 3D Secure OTP.',
         tags: ['Visa', 'Mastercard', 'JCB', 'Amex'],
-        img_url: '/img/payment/credit-card.svg',
+        img_url: creditCardLogo,
       },
     ],
   },
@@ -170,7 +182,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'INDOMARET',
         badgeColor: 'bg-blue-700 text-amber-300 font-black',
         desc: 'Tunjukkan kode bayar ke kasir gerai Indomaret terdekat.',
-        img_url: '/img/payment/indomaret.svg',
+        img_url: indomaretLogo,
       },
       {
         id: 'alfamart',
@@ -178,7 +190,7 @@ export const PAYMENT_CATEGORIES: PaymentCategory[] = [
         badge: 'ALFAMART',
         badgeColor: 'bg-red-600 text-white',
         desc: 'Tunjukkan kode bayar ke kasir gerai Alfamart terdekat.',
-        img_url: '/img/payment/alfamart.svg',
+        img_url: alfamartLogo,
       },
     ],
   },

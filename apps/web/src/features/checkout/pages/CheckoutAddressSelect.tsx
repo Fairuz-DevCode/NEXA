@@ -13,11 +13,13 @@ import {
 
 // ── 1. Sub-Komponen: Header Pemilihan Alamat ──
 interface AddressHeaderProps {
+  showAddButton: boolean;
   onOpenAddModal: () => void;
   onBack: () => void;
 }
 
 const CheckoutAddressHeader: React.FC<AddressHeaderProps> = ({
+  showAddButton,
   onOpenAddModal,
   onBack,
 }) => (
@@ -53,14 +55,16 @@ const CheckoutAddressHeader: React.FC<AddressHeaderProps> = ({
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenAddModal}
-        className="inline-flex items-center gap-1.5 px-4 py-2 bg-black hover:bg-gray-800 text-white rounded-xl text-xs font-bold font-label transition-colors shadow-xs cursor-pointer shrink-0 self-start sm:self-center"
-      >
-        <Plus size={15} />
-        <span>Tambah Alamat Baru</span>
-      </button>
+      {showAddButton && (
+        <button
+          type="button"
+          onClick={onOpenAddModal}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold font-label transition-colors shadow-xs cursor-pointer shrink-0 self-start sm:self-center"
+        >
+          <Plus size={15} />
+          <span>Tambah Alamat Baru</span>
+        </button>
+      )}
     </div>
   </>
 );
@@ -148,6 +152,7 @@ export const CheckoutAddressSelect: React.FC = () => {
     <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body min-h-[calc(100vh-80px)] flex flex-col justify-between">
       <div>
         <CheckoutAddressHeader
+          showAddButton={addresses.length > 0}
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onBack={() => navigate('/checkout')}
         />

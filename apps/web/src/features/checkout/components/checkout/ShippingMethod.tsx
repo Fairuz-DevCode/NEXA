@@ -15,8 +15,8 @@ const ShippingOptionCard: React.FC<
     onClick={onSelect}
     className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between gap-2.5 ${
       isSelected
-        ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600 shadow-2xs'
-        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50'
+        ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/35 ring-1 ring-blue-600 shadow-2xs'
+        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50 dark:hover:bg-slate-800/60'
     }`}
   >
     <div className="flex items-center justify-between gap-2">
@@ -67,7 +67,7 @@ const ShippingCategorySection: React.FC<ShippingCategorySectionProps> = ({
     <button
       type="button"
       onClick={() => onToggle(category.id)}
-      className="w-full py-2.5 px-1.5 flex items-center justify-between text-left transition-colors cursor-pointer rounded-xl hover:bg-gray-50/70 group"
+      className="w-full py-2.5 px-1.5 flex items-center justify-between text-left transition-colors cursor-pointer rounded-xl hover:bg-gray-50/70 dark:hover:bg-slate-800/60 group"
     >
       <div className="pr-2">
         <div className="flex items-center gap-2 flex-wrap">
@@ -87,16 +87,19 @@ const ShippingCategorySection: React.FC<ShippingCategorySectionProps> = ({
 
       <div className="flex items-center gap-2.5 shrink-0 pl-2">
         {selectedOption && (
-          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold font-label bg-blue-600 text-white shadow-2xs">
-            <BadgeCheck size={13} />
-            <span className="truncate max-w-35">{selectedOption.full_name}</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-label bg-blue-600 text-white shadow-2xs">
+            <BadgeCheck size={13} className="shrink-0" />
+            <span className="truncate max-w-64">
+              {selectedOption.courier_name} {selectedOption.service_name}
+              {selectedOption.duration ? ` • ${selectedOption.duration}` : ''}
+            </span>
           </span>
         )}
         <div
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
             isOpen
-              ? 'bg-blue-100 text-blue-600 rotate-180'
-              : 'bg-gray-100 text-gray-500 group-hover:bg-gray-200'
+              ? 'bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 rotate-180'
+              : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400 group-hover:bg-gray-200 dark:group-hover:bg-slate-700'
           }`}
         >
           <ChevronDown size={16} />
@@ -149,21 +152,6 @@ export const ShippingMethod: React.FC<ShippingMethodProps> = ({
             Pilih kurir dan estimasi kecepatan pengiriman pesanan Anda
           </p>
         </div>
-
-        {storeConfigured && originInfo?.city && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 text-[11px] font-bold">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              Dikirim dari {originInfo.store_name ? `${originInfo.store_name} (` : ''}
-              {originInfo.city}
-              {originInfo.postal_code ? ` ${originInfo.postal_code}` : ''}
-              {originInfo.store_name ? ')' : ''}
-              {originInfo.distance_km !== null && originInfo.distance_km !== undefined
-                ? ` • ~${originInfo.distance_km} km terdekat`
-                : ''}
-            </span>
-          </span>
-        )}
       </div>
 
       {loading ? (
@@ -172,11 +160,11 @@ export const ShippingMethod: React.FC<ShippingMethodProps> = ({
           <span>Menghitung tarif ongkos kirim resmi...</span>
         </div>
       ) : !storeConfigured || categories.length === 0 ? (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 text-xs">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-slate-800/50 border border-amber-200 dark:border-slate-700 text-amber-900 dark:text-white flex items-start gap-3 text-xs">
+          <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold">Opsi pengiriman belum tersedia</p>
-            <p className="text-[11px] text-amber-800 mt-0.5">
+            <p className="text-[11px] text-amber-800 dark:text-slate-300 mt-0.5">
               {shippingNotice ||
                 'Alamat asal toko / gudang pengiriman belum diatur oleh admin. Silakan atur Store Address di Pengaturan Akun Admin.'}
             </p>

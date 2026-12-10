@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import LoadingSpinner from '@/systems/ui/LoadingSpinner';
 import { useCheckout } from '../hooks/useCheckout';
+import { getPaymentStatusByOrder } from '../api/checkoutApi';
+import { getOrderDetail } from '@/features/user/api/userApi';
 import AddressSelector from '../components/checkout/AddressSelector';
 import ShippingMethod from '../components/checkout/ShippingMethod';
 import PaymentMethod from '../components/checkout/PaymentMethod';
@@ -62,22 +65,64 @@ export const Checkout: React.FC = () => {
     now,
   } = useCheckout();
 
+  const [searchParams] = useSearchParams();
+  const payOrderId = searchParams.get('payOrderId');
+  const [resumedPaymentData, setResumedPaymentData] = useState<{
+    order: any;
+    payment: any;
+    totalAmount: number;
+  } | null>(null);
+  const [loadingResumedPayment, setLoadingResumedPayment] = useState(false);
+
+  useEffect(() => {
+    if (!payOrderId) {
+      setResumedPaymentData(null);
+      return;
+    }
+    let active = true;
+    setLoadingResumedPayment(true);
+    Promise.all([getOrderDetail(payOrderId), getPaymentStatusByOrder(payOrderId)])
+      .then(([order, payment]) => {
+        if (!active) return;
+        setResumedPaymentData({
+          order,
+          payment,
+          totalAmount: Number(order?.total_amount ?? payment?.gross_amount ?? 0),
+        });
+      })
+      .catch(() => {
+        if (active) navigate('/user/orders');
+      })
+      .finally(() => {
+        if (active) setLoadingResumedPayment(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [payOrderId, navigate]);
+
+  const activePaymentData = orderSuccessData || resumedPaymentData;
+
+  if (loadingResumedPayment) {
+    return <LoadingSpinner text="Memuat instruksi pembayaran..." />;
+  }
+
   if (cartLoading || loadingAddresses) {
     return <LoadingSpinner text="Memuat halaman checkout..." />;
   }
 
-  if (items.length === 0 && !orderSuccessData) {
+  if (items.length === 0 && !activePaymentData) {
     navigate('/cart');
     return null;
   }
 
   return (
     <div className="mx-5 px-5 md:px-10 lg:px-15 xl:px-30 py-8 font-body">
-      {orderSuccessData ? (
+      {activePaymentData ? (
         <PaymentInstruction
-          order={orderSuccessData.order}
-          payment={orderSuccessData.payment}
-          totalGrand={orderSuccessData.totalAmount || (orderSuccessData.order as any)?.total_amount || totalGrand}
+          order={activePaymentData.order}
+          payment={activePaymentData.payment}
+          totalGrand={activePaymentData.totalAmount || (activePaymentData.order as any)?.total_amount || totalGrand}
           navigate={navigate}
         />
       ) : (

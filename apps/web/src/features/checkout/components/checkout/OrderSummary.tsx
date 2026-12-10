@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, Ticket, Truck, Coins, Sparkles, X, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { Price, ProductImage } from '@/systems/ui';
+import { Price, ProductImage } from '@/components/shared';
 import {
   OrderSummaryProps,
   OrderSummaryItemListProps,
@@ -33,11 +33,11 @@ const OrderSummaryItemsList: React.FC<OrderSummaryItemListProps> = ({ items }) =
 
       return (
         <div key={item.id} className="flex items-center gap-3 text-xs">
-          <div className="w-12 h-12 rounded-lg bg-gray-50 border border-gray-100 overflow-hidden shrink-0 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-lg bg-[#F1F3F6] dark:bg-[#ECEFF3] border border-gray-200/70 dark:border-slate-700/30 overflow-hidden shrink-0 flex items-center justify-center">
             <ProductImage
               src={productImg}
               alt={productName}
-              className="w-full h-full object-contain p-1"
+              className="w-full h-full object-contain p-1 mix-blend-multiply"
             />
           </div>
           <div className="flex-1">
@@ -93,24 +93,24 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
       Promo & Poin Member
     </span>
 
-    <div className="rounded-2xl border border-gray-100 bg-gray-50/60 divide-y divide-gray-100/90 overflow-hidden shadow-xs">
+    <div className="rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-800/40 divide-y divide-gray-100/90 dark:divide-slate-800 overflow-hidden shadow-xs">
       {productVoucherCode ? (
-        <div className="p-3 bg-blue-50/40 hover:bg-blue-50/60 transition-colors flex items-center justify-between gap-3">
+        <div className="p-3 hover:bg-gray-100/70 dark:hover:bg-slate-800/70 transition-colors flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200 flex items-center justify-center shrink-0">
               <Ticket size={16} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-mono font-bold text-xs text-blue-900 truncate">
+                <span className="font-mono font-bold text-xs text-gray-900 dark:text-slate-100 truncate">
                   {productVoucherCode}
                 </span>
-                <span className="text-[10px] font-bold bg-blue-600 text-white px-1.5 py-0.5 rounded leading-none">
+                <span className="text-[10px] font-bold bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-200 px-1.5 py-0.5 rounded leading-none">
                   Aktif
                 </span>
               </div>
               {promoBreakdown?.productVoucher?.discountAmount ? (
-                <span className="text-[11px] text-emerald-600 font-bold block mt-0.5 font-label">
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5 font-label">
                   -Rp {promoBreakdown.productVoucher.discountAmount.toLocaleString('id-ID')}
                 </span>
               ) : null}
@@ -120,7 +120,7 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
             <button
               type="button"
               onClick={onOpenProductVoucherModal}
-              className="px-2.5 py-1 text-[11px] font-bold text-blue-600 hover:bg-blue-100/70 rounded-lg transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:bg-gray-200/70 dark:hover:bg-slate-700/70 rounded-lg transition-colors cursor-pointer"
             >
               Ubah
             </button>
@@ -128,7 +128,7 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
               type="button"
               onClick={onRemoveProductVoucher}
               title="Hapus voucher"
-              className="p-1 text-gray-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+              className="p-1 text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -138,7 +138,7 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
         <button
           type="button"
           onClick={onOpenProductVoucherModal}
-          className="w-full p-3 hover:bg-gray-100/70 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer group"
+          className="w-full p-3 hover:bg-gray-100/70 dark:hover:bg-slate-800/80 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 group-hover:bg-blue-50 group-hover:text-blue-600 flex items-center justify-center shrink-0 transition-colors">
@@ -157,22 +157,22 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
       )}
 
       {shippingVoucherCode ? (
-        <div className="p-3 bg-emerald-50/40 hover:bg-emerald-50/60 transition-colors flex items-center justify-between gap-3">
+        <div className="p-3 hover:bg-gray-100/70 dark:hover:bg-slate-800/70 transition-colors flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200 flex items-center justify-center shrink-0">
               <Truck size={16} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-mono font-bold text-xs text-emerald-900 truncate">
+                <span className="font-mono font-bold text-xs text-gray-900 dark:text-slate-100 truncate">
                   {shippingVoucherCode}
                 </span>
-                <span className="text-[10px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded leading-none">
+                <span className="text-[10px] font-bold bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-200 px-1.5 py-0.5 rounded leading-none">
                   Aktif
                 </span>
               </div>
               {promoBreakdown?.shippingVoucher?.discountAmount ? (
-                <span className="text-[11px] text-emerald-600 font-bold block mt-0.5 font-label">
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5 font-label">
                   -Rp {promoBreakdown.shippingVoucher.discountAmount.toLocaleString('id-ID')}
                 </span>
               ) : null}
@@ -182,7 +182,7 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
             <button
               type="button"
               onClick={onOpenShippingVoucherModal}
-              className="px-2.5 py-1 text-[11px] font-bold text-emerald-600 hover:bg-emerald-100/70 rounded-lg transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:bg-gray-200/70 dark:hover:bg-slate-700/70 rounded-lg transition-colors cursor-pointer"
             >
               Ubah
             </button>
@@ -200,10 +200,10 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
         <button
           type="button"
           onClick={onOpenShippingVoucherModal}
-          className="w-full p-3 hover:bg-gray-100/70 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer group"
+          className="w-full p-3 hover:bg-gray-100/70 dark:hover:bg-slate-800/80 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 group-hover:bg-emerald-50 group-hover:text-emerald-600 flex items-center justify-center shrink-0 transition-colors">
+            <div className="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 group-hover:bg-blue-50 group-hover:text-blue-600 flex items-center justify-center shrink-0 transition-colors">
               <Truck size={16} />
             </div>
             <div>
@@ -211,7 +211,7 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
               <p className="text-[10px] text-gray-400 font-label mt-0.5">Potongan biaya pengiriman</p>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 shrink-0 font-label">
+          <div className="flex items-center gap-1 text-[11px] font-bold text-blue-600 shrink-0 font-label">
             <span>Pilih</span>
             <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
           </div>
@@ -223,8 +223,8 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
           if (loyaltyPoints > 0) onTogglePoints?.(!usePoints);
         }}
         className={`p-3 transition-colors flex items-center justify-between gap-3 ${
-          loyaltyPoints > 0 ? 'cursor-pointer hover:bg-gray-100/60' : 'opacity-60 cursor-not-allowed'
-        } ${usePoints ? 'bg-amber-50/30' : ''}`}
+          loyaltyPoints > 0 ? 'cursor-pointer hover:bg-gray-100/60 dark:hover:bg-slate-800/80' : 'opacity-60 cursor-not-allowed'
+        } ${usePoints ? 'bg-amber-50/30 dark:bg-amber-950/25' : ''}`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
@@ -237,7 +237,7 @@ const OrderSummaryPromoSlots: React.FC<OrderSummaryPromoSlotsProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="text-xs font-bold text-gray-900 leading-tight">Poin Member</p>
-              <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60">
+              <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-200/60 dark:border-amber-800/50">
                 {loyaltyPoints.toLocaleString('id-ID')} Pts
               </span>
             </div>
