@@ -1,6 +1,6 @@
 import React from 'react';
 import { useProductCatalog } from '../hooks/useProductCatalog';
-import { CatalogSkeleton } from '@/systems/ui/SkeletonLoader';
+import { CatalogSkeleton } from '@/components/shared';
 import {
   CatalogHeader,
   FilterSidebar,

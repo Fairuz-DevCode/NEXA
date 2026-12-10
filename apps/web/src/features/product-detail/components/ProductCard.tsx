@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, ShoppingBag, Star } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { Price, ProductImage } from '@/systems/ui';
+import { Price, ProductImage } from '@/components/shared';
 import { PRODUCT_GUARANTEES } from '../definitions/productCardConstants';
 import {
   ProductActionButtonsProps,
@@ -44,24 +44,24 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
                 setSelectedIndex(idx);
                 onSelectImage(img);
               }}
-              className={`w-full h-20 sm:h-24 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-white ${
+              className={`w-full h-20 sm:h-24 rounded-xl overflow-hidden border-2 transition-all cursor-pointer bg-[#F1F3F6] dark:bg-[#ECEFF3] ${
                 isSelected
                   ? 'border-blue-600 shadow-sm ring-2 ring-blue-600/20 opacity-100'
-                  : 'border-gray-100 opacity-70 hover:opacity-100 hover:border-gray-300'
+                  : 'border-gray-200/70 dark:border-slate-700/30 opacity-75 hover:opacity-100 hover:border-gray-300'
               }`}
             >
-              <ProductImage src={img} alt="" className="w-full h-full object-contain p-1.5 sm:p-2" />
+              <ProductImage src={img} alt="" className="w-full h-full object-contain p-1.5 sm:p-2 mix-blend-multiply" />
             </button>
           );
         })}
       </div>
 
       {/* Main Product Image */}
-      <div className="relative flex-1 w-full h-80 sm:h-[450px] rounded-2xl overflow-hidden bg-white border border-gray-100 flex items-center justify-center">
+      <div className="relative flex-1 w-full h-80 sm:h-[450px] rounded-2xl overflow-hidden bg-[#F1F3F6] dark:bg-[#ECEFF3] border border-gray-200/70 dark:border-slate-700/30 flex items-center justify-center">
         <ProductImage
           src={selectedImage}
           alt={productName}
-          className="w-full h-full object-contain p-4"
+          className="w-full h-full object-contain p-4 mix-blend-multiply"
         />
         <button
           type="button"
@@ -84,6 +84,12 @@ export const ProductVariantPicker: React.FC<ProductVariantPickerProps> = ({
   selectedVariant,
   onSelectVariant,
 }) => {
+  const totalStock = variants.reduce((sum: number, v: any) => sum + Number(v.stock ?? 0), 0);
+  const activeStock =
+    selectedVariant !== null && selectedVariant !== undefined
+      ? Number(selectedVariant.stock ?? 0)
+      : totalStock;
+
   return (
     <div className="mb-6">
       <div className="flex justify-between items-center mb-2">
@@ -97,19 +103,54 @@ export const ProductVariantPicker: React.FC<ProductVariantPickerProps> = ({
       <div className="flex flex-wrap gap-2">
         {variants.map((v: any) => {
           const isSelected = selectedVariant?.id === v.id;
+          const isOutOfStock = Number(v.stock ?? 0) <= 0;
           return (
             <Button
               key={v.id}
               type="button"
               variant={isSelected ? 'blue' : 'outline'}
               size="sm"
-              className={isSelected ? 'scale-105' : 'bg-white'}
+              disabled={isOutOfStock}
+              className={`${isSelected ? 'scale-105' : 'bg-white'} ${
+                isOutOfStock ? 'opacity-45 line-through cursor-not-allowed' : ''
+              }`}
               onClick={() => onSelectVariant(v)}
             >
               EU {v.size}
             </Button>
           );
         })}
+      </div>
+
+      {/* Informasi Stok */}
+      <div className="mt-3 flex items-center gap-2 text-xs font-label">
+        {activeStock > 5 ? (
+          <>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <span className="text-gray-600 dark:text-slate-300">
+              Stok tersedia:{' '}
+              <strong className="text-gray-900 dark:text-white font-bold">
+                {activeStock}
+              </strong>{' '}
+              {selectedVariant ? `(EU ${selectedVariant.size})` : 'total'}
+            </span>
+          </>
+        ) : activeStock > 0 ? (
+          <>
+            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+            <span className="text-amber-600 dark:text-amber-400 font-semibold">
+              Stok terbatas: tersisa {activeStock}{' '}
+              {selectedVariant ? `(EU ${selectedVariant.size})` : 'total'}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+            <span className="text-rose-600 dark:text-rose-400 font-semibold">
+              Stok habis {selectedVariant ? `untuk ukuran EU ${selectedVariant.size}` : ''}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

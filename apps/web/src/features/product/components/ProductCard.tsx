@@ -1,11 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Maximize2, ShoppingCart, Star } from 'lucide-react';
-import { ProductImage, Price } from '@/systems/ui';
+import { ProductImage, Price } from '@/components/shared';
 import { ProductCardProps } from '@/types';
 import { useProductCard } from '../hooks/useProductCard';
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6F7F9' }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = 'var(--surface-page, #F6F7F9)' }) => {
   const {
     discountPct,
     primaryImage,
@@ -19,9 +19,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6
   } = useProductCard(product);
 
   return (
-    <div className="group relative flex flex-col w-full bg-white rounded-3xl p-3 sm:p-3.5 hover:-translate-y-1 transition-all duration-300 font-body select-none">
-      {/* ── IMAGE AREA ── */}
-      <div className="relative rounded-2xl bg-white overflow-hidden">
+    <div className="group relative flex flex-col w-full bg-white border border-gray-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md rounded-3xl p-3 sm:p-3.5 hover:-translate-y-1 transition-all duration-300 font-body select-none">
+      {/* ── IMAGE AREA (Soft Studio Frame) ── */}
+      <div className="relative rounded-2xl bg-[#F1F3F6] dark:bg-[#ECEFF3] overflow-hidden">
         {/* Discount badge */}
         {discountPct > 0 && (
           <span className="absolute top-3 left-3 z-10 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">
@@ -34,7 +34,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6
           {/* Wishlist */}
           <button
             onClick={handleToggleFavorite}
-            className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white dark:bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
             title="Wishlist"
           >
             <Heart
@@ -47,10 +47,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6
           {/* Expand / Quick View */}
           <Link
             to={productPath}
-            className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
+            className="w-8 h-8 rounded-full bg-white dark:bg-white shadow-sm flex items-center justify-center hover:scale-110 transition-transform"
             title="Lihat Detail"
           >
-            <Maximize2 className="w-3.5 h-3.5 text-gray-500" />
+            <Maximize2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-500" />
           </Link>
         </div>
 
@@ -59,7 +59,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, pageBg = '#F6
           <ProductImage
             src={primaryImage}
             alt={product.name}
-            className="w-full h-52 sm:h-60 object-contain rounded-2xl p-4 group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-52 sm:h-60 object-contain rounded-2xl p-4 mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
           />
         </Link>
       </div>

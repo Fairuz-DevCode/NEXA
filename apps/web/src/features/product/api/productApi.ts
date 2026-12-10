@@ -19,8 +19,15 @@ export const getProducts = async (
   }
 
   const query = new URLSearchParams();
-  if (params.page) query.set('page', String(params.page));
-  if (params.limit) query.set('limit', String(params.limit));
+  const limit = params.limit ?? 10;
+  const offset =
+    params.offset !== undefined
+      ? params.offset
+      : params.page && params.page > 1
+        ? (params.page - 1) * limit
+        : 0;
+  query.set('limit', String(limit));
+  query.set('offset', String(offset));
   if (params.filter) query.set('filter', params.filter);
   if (params.category && params.category !== 'All Product') query.set('category', params.category);
   if (params.gender) query.set('gender', params.gender);
@@ -32,20 +39,22 @@ export const getProducts = async (
   const queryString = query.toString();
   const url = `/products${queryString ? `?${queryString}` : ''}`;
   const res = await API.get(url);
-  return res.data.payload;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const getProductById = async (id: number | string) => {
   const res = await API.get(`/products/${id}`);
-  return res.data.payload;
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const getBySlugPath = async (slugPath: string) => {
-  const res = await API.get(`/products/${slugPath}`);
-  return res.data.payload;
+  const cleanSlug = slugPath.replace(/^\/+/, '');
+  const res = await API.get(`/products/slug/${cleanSlug}`);
+  return res.data?.payload ?? res.data?.data ?? res.data;
 };
 
 export const getTopProducts = async (limit = 5) => {
   const res = await API.get(`/products?limit=${limit}`);
-  return res.data?.payload?.products || [];
+  const data = res.data?.payload ?? res.data?.data ?? res.data;
+  return data?.products || [];
 };

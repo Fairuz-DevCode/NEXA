@@ -16,7 +16,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onSelectPriceRange,
 }) => {
   return (
-    <aside className="hidden lg:block w-64 shrink-0 space-y-6 bg-white p-6 rounded-3xl border border-gray-150 shadow-xl shadow-gray-200/70 h-fit sticky top-20 lg:top-22 xl:top-24">
+    <aside className="hidden lg:block w-64 shrink-0 space-y-6 bg-white p-6 rounded-3xl border border-gray-150 shadow-xl shadow-gray-200/70 dark:shadow-black/30 h-fit sticky top-20 lg:top-22 xl:top-24">
       {/* Header filter */}
       <div className="flex items-center justify-between border-b border-gray-100 pb-3">
         <h2 className="font-extrabold text-sm font-headline tracking-wider text-gray-900 uppercase">
@@ -108,7 +108,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                       : 'border-gray-300 bg-white group-hover:border-blue-400'
                   }`}
                 >
-                  {checked && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  {checked && <div className="w-1.5 h-1.5 rounded-full bg-white dark:bg-white" />}
                 </div>
               </label>
             );
