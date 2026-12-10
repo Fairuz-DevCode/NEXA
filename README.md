@@ -1,6 +1,6 @@
 <div align="center">
 
-# NEXA (OMNIMART) — Streetwear & Footwear E-Commerce Platform
+# NEXA — Streetwear & Footwear E-Commerce Platform
 
 **Production-grade Full-Stack E-Commerce Monorepo** built with **NestJS**, **React 19**, **PostgreSQL + PgBouncer**, **Redis**, **Midtrans Core API**, **Biteship Logistics**, **AWS S3**, and **ELK Stack Observability**.
 
@@ -19,7 +19,7 @@
 
 ## Overview
 
-**NEXA (OMNIMART)** is a full-stack streetwear & footwear e-commerce platform engineered with enterprise-ready patterns: ACID-compliant transactional checkout, real-time Midtrans payment integration, automated Biteship courier rate calculation & A6 thermal shipping label generation, multi-branch store management with interactive maps, centralized dark/light theming, and full-stack observability.
+**NEXA** is a full-stack streetwear & footwear e-commerce platform engineered with enterprise-ready patterns: ACID-compliant transactional checkout, real-time Midtrans payment integration, automated Biteship courier rate calculation & A6 thermal shipping label generation, multi-branch store management with interactive maps, centralized dark/light theming, and full-stack observability.
 
 ---
 
@@ -119,8 +119,8 @@ flowchart LR
 
 ### 1. Clone Repository
 ```bash
-git clone https://github.com/Fairuz-DevCode/OMNIMART.git
-cd OMNIMART
+git clone https://github.com/Fairuz-DevCode/NEXA.git
+cd NEXA
 npm install
 ```
 
