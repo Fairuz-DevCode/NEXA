@@ -25,20 +25,15 @@
 
 ## Application Preview
 
-### Admin Command Center — Order Fulfillment & Logistics
-Real-time order tracking, one-click approval (`Paid → Packing → Shipped`), financial reconciliation, and unified header with live search & notifications.
+### Storefront Hero Page
+Modern streetwear storefront with responsive dark/light theme, category navigation, live search, and studio-framed product presentation.
 
-![Admin Order Management](docs/screenshots/admin-orders.png)
+![Storefront Hero Page](docs/screenshots/hero-page.png)
 
 ### Automated Biteship Logistics & A6 Thermal Shipping Label
 Direct integration with **Biteship API** (`POST /v1/orders`) to generate official waybills and render print-ready **100×150mm A6 thermal labels** with SVG barcodes.
 
 ![Biteship Thermal Shipping Label](docs/screenshots/biteship-label.png)
-
-### Voucher, Promo & Drop Campaigns
-Manage percentage discounts, fixed-amount vouchers, free-shipping subsidies (`FREESHIP`), usage quotas, and member loyalty rewards.
-
-![Admin Voucher Management](docs/screenshots/admin-vouchers.png)
 
 ---
 
